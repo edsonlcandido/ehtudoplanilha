@@ -3,7 +3,7 @@
  * Gerencia o formulário de criação de nova conta
  */
 
-import { isAuthenticated, redirectToDashboard, redirectToLogin } from './services/auth';
+import { checkSession, clearSession, hasStoredSession, redirectToDashboard, redirectToLogin } from './services/auth';
 import { AuthOAuthService } from './services/auth-oauth';
 import { config } from './config/env';
 
@@ -308,10 +308,24 @@ async function init(): Promise<void> {
     return;
   }
 
-  // Verifica se já está autenticado
-  if (isAuthenticated()) {
-    redirectToDashboard();
-    return;
+  // Verifica se já está autenticado.
+  //
+  // ⚠️ Só redireciona se o SERVIDOR confirmar a sessão (mesmo motivo do
+  // login): o check local do SDK passa com token lixo e criava um loop
+  // (registro → dashboard → 401 → registro).
+  if (hasStoredSession()) {
+    const { status } = await checkSession();
+
+    if (status === 'valid') {
+      redirectToDashboard();
+      return;
+    }
+
+    if (status === 'invalid') {
+      console.warn('[Registro] Sessão inválida, limpando antes de mostrar o formulário');
+      clearSession();
+    }
+    // status 'offline' → não dá pra confirmar nada: mostra o formulário
   }
 
   // Obtém elementos do DOM

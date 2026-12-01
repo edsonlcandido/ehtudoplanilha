@@ -1,6 +1,6 @@
 import './main';
 import { pb } from './main';
-import { isAuthenticated, redirectToDashboard } from './services/auth';
+import { checkSession, clearSession, redirectToDashboard } from './services/auth';
 import { config } from './config/env';
 import { AuthOAuthService } from './services/auth-oauth';
 
@@ -39,10 +39,27 @@ async function init(): Promise<void> {
     return;
   }
 
-  // Se já estiver autenticado, redirecionar para dashboard
-  if (isAuthenticated()) {
-    redirectToDashboard();
-    return;
+  // Se já estiver autenticado, redirecionar para dashboard.
+  //
+  // ⚠️ Só redireciona se o SERVIDOR confirmar a sessão. O check local do
+  // SDK (`isAuthenticated`) olha só a claim `exp` do JWT: um token lixo
+  // com `exp` no futuro passa como autenticado e criava um loop
+  // (login → dashboard → 401 → login).
+  //
+  // Sem token nenhum não há o que validar: mostra o formulário direto.
+  if (pb.authStore.token) {
+    const { status } = await checkSession();
+
+    if (status === 'valid') {
+      redirectToDashboard();
+      return;
+    }
+
+    if (status === 'invalid') {
+      console.warn('[Login] Sessão inválida, limpando antes de mostrar o formulário');
+      clearSession();
+    }
+    // status 'offline' → não dá pra confirmar nada: mostra o formulário
   }
 
   // Obter elementos do DOM

@@ -87,7 +87,7 @@ ehtudoplanilha/
 - **State**: composables (`pwa/src/composables/useAppendEntry.ts`)
 - **Config**: `pwa/vite.config.js` define `base: '/pwa/'` e `outDir: 'pwa'`
 - **Build**: `pwa/pwa/` → copiado para `pb_public/pwa/` pelo Dockerfile
-- **Dev**: roda em `:5174` (porta fixa), proxy `/api` e os 21 custom
+- **Dev**: roda em `:5174` (porta fixa), proxy `/api` e os 22 custom
   endpoints do PB → PB em `:8090` (vide `vite.config.js`)
 
 ### Por que dois apps?
@@ -284,6 +284,7 @@ routerAdd('POST', '/append-entry', (c) => {
 
 | Método | Path | Hook | Função |
 |---|---|---|---|
+| GET | `/auth-check` | `auth-check.pb.js` | **Valida a sessão no servidor** (fonte da verdade). 200 = `{success, authenticated, user}`; 401 = token inválido/expirado. Usado pra limpar o `pocketbase_auth` lixo do localStorage. |
 | GET | `/google-oauth-callback` | `google-oauth-callback.pb.js` | Callback OAuth Google |
 | POST | `/google-refresh-token` | `google-refresh-token.pb.js` | Renova access_token |
 | POST | `/provision-sheet` | `provision-sheet.pb.js` | **Cria planilha do zero** no Drive do user (com abas `Lançamentos` + `Categorias` hardcoded, header de Lançamentos e categorias padrão). Idempotente — se já tem `sheet_id`, retorna existing. Nome do endpoint é legado. |
@@ -701,8 +702,26 @@ Os assets em `/assets/*` seguem no handler padrão do PB (sem
 - **PocketBase SDK** (cliente `pocketbase` v0.26+)
 - Token guardado no localStorage pelo SDK (chave `pocketbase_auth`)
 - Header: `Authorization: <token>` (NÃO cookie — confirmado via `/debug-auth`)
-- Validação no carregamento: `verifyTokenValidity()` em `src/services/auth.ts`
-  faz fallback `authRefresh()` se `authStore.isValid === false`
+- **A sessão é validada no SERVIDOR**: `GET /auth-check` (hook
+  `pb_hooks/auth-check.pb.js`). 200 = sessão ok, 401 = token inválido/expirado.
+  É a fonte da verdade da sessão.
+- ⚠️ `pb.authStore.isValid` (check local) olha **SÓ a claim `exp`** do JWT:
+  um token com assinatura inválida e `exp` no futuro passa como "válido".
+  Nunca decida sessão por ele — só por `checkSession()`.
+- **Sessão inválida → limpa o storage**: `clearSession()` (caches +
+  `pb.authStore.clear()`, que remove a chave `pocketbase_auth`) e redireciona
+  pro `/login.html`. É isso que destrava o app quando sobra um token lixo.
+- **Interceptor global de 401**: `src/services/auth.ts` (dashboard) e
+  `pwa/src/pocketbase.ts` (PWA) registram um `pb.afterSend` que limpa a
+  sessão em QUALQUER 401 e leva o user pro login (no PWA, via o evento
+  `pwa:sessao-invalida`, escutado em `pwa/src/App.vue`).
+  ⚠️ O `afterSend` **precisa devolver `data`** — o SDK substitui o corpo da
+  resposta pelo valor retornado; devolver `undefined` faz TODAS as chamadas
+  do SDK devolverem `undefined`.
+- **Erro de rede (status 0) NUNCA invalida a sessão** — só um 401 explícito
+  do PocketBase. Uma queda de internet não pode deslogar o usuário.
+- `authRefresh()` NÃO é usado pra renovar: no PB >= 0.42 ele devolve 401 pra
+  token expirado (não renova) e não limpa o `pocketbase_auth` do storage.
 - **Debug**: `pb_public/debug-localstorage.html` serve pra inspecionar localStorage
 
 ### Variáveis de ambiente (Vite)
@@ -741,6 +760,10 @@ Os assets em `/assets/*` seguem no handler padrão do PB (sem
 - `vue-router` com `createWebHistory('/pwa/')`
 - Rotas: `/` (HomePage, requiresAuth) e `/login` (LoginPage)
 - `testLogin` no sessionStorage: bypass de auth pra testes (NÃO usar em prod)
+- **Sessão validada no servidor**: `HomePage.vue` chama `GET /auth-check` no
+  `verificarToken()`; 401 → limpa o `pocketbase_auth` e volta pro `/login`.
+  O interceptor de 401 em `pwa/src/pocketbase.ts` cobre as outras chamadas
+  (evento `pwa:sessao-invalida` → `App.vue` redireciona pro `/login`).
 
 ### OAuth Login
 - Fluxo manual com `listAuthMethods()` + `authWithOAuth2Code()`
@@ -853,6 +876,11 @@ Frontend faz **DOIS POSTs** sequenciais em `/append-entry`:
    `pb_hooks/_lancamentos-domain.js` (`normalizeRows` + `serializeEntry`) —
    nunca montar o payload na mão
 9. **Reinicie o PocketBase** depois de mexer em hooks (PB 0.31 não recarrega)
+10. Registrar o path novo em **três** lugares, senão o endpoint não existe
+    em dev nem pro PWA:
+    - `src/config/env.ts` → `API_ENDPOINTS`
+    - `src/vite.config.ts` → `POCKETBASE_CUSTOM_ENDPOINTS` (proxy do dev)
+    - `pwa/vite.config.js` → `POCKETBASE_CUSTOM_ENDPOINTS` (proxy do dev)
 
 ### Adicionar/mudar uma regra de negócio de lançamentos
 1. Editar `pb_hooks/_lancamentos-domain.js` (é a fonte única)
@@ -935,7 +963,10 @@ Frontend faz **DOIS POSTs** sequenciais em `/append-entry`:
 | **`USER_ENTERED` no Sheets** | Permite enviar string `"31/10/2025 14:41"` e Sheets converte automaticamente pra serial. |
 | **OAuth login vs OAuth Sheets** | Dois fluxos distintos. Login usa PB nativo + redirect custom. Sheets/Drive usa hook custom `/google-oauth-callback`. |
 | **CLIENT_SECRET** | Só no PB (env var ou Admin UI). Nunca no frontend. |
-| **Token no localStorage** | Chave `pocketbase_auth` (gerenciado pelo SDK). NÃO cookie. |
+| **Token no localStorage** | Chave `pocketbase_auth` (gerenciado pelo SDK). NÃO cookie. Token lixo/expirado trava o app — a limpeza mora em `clearSession()` (`src/services/auth.ts`) e no interceptor de 401. |
+| **`afterSend` precisa devolver `data`** | O SDK faz `data = await pb.afterSend(res, data, opts)` — o corpo da resposta é **SUBSTITUÍDO** pelo retorno. Devolver `undefined` faz TODAS as chamadas do SDK devolverem `undefined` (quebra o app inteiro, silenciosamente). |
+| **Login com senha errada é 400** | `auth-with-password` devolve **400** ("Failed to authenticate."), não 401. Não tratar 400 como sessão inválida (não limpar o token do usuário). |
+| **Token inválido = 401 do próprio PB** | Com `Authorization` inválido/expirado, o PB responde 401 **antes** do handler do hook (middleware de record auth). O corpo é o default do PB, não o do hook — o frontend decide pelo **status**. |
 | **`authWithOAuth2()` automático** | Dá timeout (EventSource connect too long). Usar fluxo manual com `listAuthMethods()` + `authWithOAuth2Code()`. |
 | **dev vs prod env** | PWA usa estratégia "Opção C" — **zero .env files**,
 URLs derivadas em `pwa/src/config.ts` baseado em

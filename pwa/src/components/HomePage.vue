@@ -83,15 +83,16 @@ const logout = () => {
 
 // Verificação da validade do token
 //
-// Versão conservadora: confia em `pb.authStore.isValid` (checa expiração do JWT
-// localmente). NÃO chama `authRefresh()` porque isso estava deletando o
-// `pocketbase_auth` do localStorage quando o servidor rejeitava o token por
-// qualquer motivo (CORS, network, storage compartilhado entre o PWA e o
-// frontend legado em origens diferentes, etc).
+// A sessão é validada no SERVIDOR (GET /auth-check). O check local do SDK
+// (`pb.authStore.isValid`) olha SÓ a claim `exp` do JWT: um token com
+// assinatura inválida e `exp` no futuro passa como "válido" e o app só
+// quebra depois, espalhando erro pela tela.
 //
-// Se o token realmente expirar, o backend vai retornar 401 em alguma chamada
-// real (ex: `pb.collection('users').getList(...)`) e o handler de erro pode
-// decidir o que fazer.
+// NÃO chama `authRefresh()`: no PocketBase >= 0.42 o refresh de um token
+// EXPIRADO devolve 401 (não renova) e o SDK não limpa o `pocketbase_auth`
+// do localStorage na falha. Ele não resolve o problema, só mascara.
+//
+// Erro de rede NÃO invalida a sessão — só um 401 explícito do servidor.
 const verificarToken = async () => {
   isLoading.value = true
 
@@ -103,15 +104,34 @@ const verificarToken = async () => {
     return
   }
 
-  // Verifica token localmente (sem chamada de rede)
-  if (!pb.authStore.isValid) {
-    console.warn('[Auth] Usuário não autenticado localmente, redirecionando para /login')
+  // Sem token ou token expirado localmente: a sessão está morta.
+  // O PocketBase >= 0.42 não renova token expirado, então não adianta tentar.
+  if (!pb.authStore.token || !pb.authStore.isValid) {
+    console.warn('[Auth] Token ausente ou expirado, limpando a sessão')
+    pb.authStore.clear()
     router.push('/login')
     isLoading.value = false
     return
   }
 
-  console.log('[Auth] Token válido localmente ✓')
+  // Confere com o servidor (fonte da verdade da sessão)
+  try {
+    await pb.send('/auth-check', { method: 'GET' })
+    console.log('[Auth] Token válido no servidor ✓')
+  } catch (err: any) {
+    if (err?.status === 401) {
+      console.warn('[Auth] Token recusado pelo servidor, limpando a sessão')
+      pb.authStore.clear()
+      router.push('/login')
+      isLoading.value = false
+      return
+    }
+
+    // Falha de rede: mantém a sessão (o interceptor global de 401 já trata
+    // o caso de token recusado no meio de outras requisições).
+    console.error('[Auth] Falha de rede ao validar a sessão:', err)
+  }
+
   isLoading.value = false
 }
 
