@@ -357,8 +357,7 @@ routerAdd('POST', '/append-entry', (c) => {
   (`tipo`) tem 4 estados: `todos` (os dois checkboxes), `consolidado`,
   `futuro` e `nenhum` (os dois desmarcados).
 - **Resumo**: `summarize(entries)` soma **exatamente o conjunto que recebe**
-  (exceções: lançamento sem data-chave não entra; transferência entra só no
-  saldo, não como receita/despesa).
+  (exceção: lançamento sem data-chave não entra).
   - **Página de Lançamentos**: o conjunto já vem filtrado pela pilha de
     filtros, incluindo a camada de tipo → se o checkbox "mostrar futuros"
     estiver marcado os futuros entram na soma; se só "futuros" estiver
@@ -367,8 +366,15 @@ routerAdd('POST', '/append-entry', (c) => {
     futuros** — igual aos cards por orçamento e ao saldo por conta (mesma
     base). O "só executados" do legado era a camada de tipo `consolidado`
     (estado padrão da página de Lançamentos).
-- **Transferência**: categoria "Transferência" → entra **só no saldo**, não conta
-  como receita/despesa nem no `count` do resumo
+- **Transferência**: categoria "Transferência" → entra nos somatórios como
+  qualquer outro lançamento (pelo sinal do valor: entrada = receita, saída =
+  despesa) e conta no `count` do resumo. **Não** é receita nem despesa
+  "real" (é dinheiro trocando de conta), mas **tem de compor o total**:
+  quando o filtro isola UMA conta, só entra uma das duas pernas da
+  transferência — ignorar a perna deixava o "Total de filtros aplicados"
+  divergindo do saldo da conta e do card por orçamento do dashboard.
+  ⚠️ Isso vale para a página de Lançamentos E para o `resumo` do dashboard
+  (mesma função `summarize`) — as duas telas usam a mesma base.
 - **Resumo** (`resumo`): ignora lançamentos **sem orçamento** (data-chave)
 - **Intervalo do dashboard**: `hoje-5 .. hoje+35`, calculado a partir do
   `hoje` que o **cliente** manda (o fuso do servidor não pode decidir isso)

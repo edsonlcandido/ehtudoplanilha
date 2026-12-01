@@ -664,9 +664,14 @@ function aggregateByCategory(entries) {
  *   - dashboard: não tem filtro de tipo, então soma tudo (inclui futuros),
  *     igual aos cards por orçamento e ao saldo por conta.
  *
- * Exceções (iguais às do agrupamento orçamento→conta do frontend antigo):
- *  - lançamento SEM data-chave (orçamento) NÃO entra;
- *  - transferências entram só no saldo (não contam como receita/despesa).
+ * Exceção:
+ *  - lançamento SEM data-chave (orçamento) NÃO entra.
+ *
+ * TRANSFERÊNCIA: entra como QUALQUER outro lançamento — o valor da perna
+ * (entrada +X / saída -X) compõe o total pelo sinal, e conta no `count`.
+ * Antes a transferência era ignorada por completo, e o "Total de filtros
+ * aplicados" da página de Lançamentos não batia com o saldo por conta nem
+ * com o card por orçamento do dashboard (que já contavam a transferência).
  *
  * @param {Array<object>} entries conjunto (já filtrado, quando aplicável)
  */
@@ -680,11 +685,6 @@ function summarize(entries) {
     if (e.orcamentoSerial === null || e.orcamentoSerial === undefined) return;
 
     const valor = Number(e.valor) || 0;
-
-    if (e.isTransferencia) {
-      // só afeta o saldo
-      return;
-    }
 
     if (valor >= 0) {
       receitas += valor;

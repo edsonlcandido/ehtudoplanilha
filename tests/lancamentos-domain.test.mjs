@@ -198,7 +198,6 @@ function legacyGroupEntriesByBudgetAndAccount(entries) {
     if (!key) continue;
 
     const conta = (entry.conta && entry.conta.trim()) || 'Sem conta';
-    const isTransfer = (entry.categoria || '').trim().toLowerCase() === 'transferência';
 
     if (!budgetMap.has(key)) budgetMap.set(key, { orcamentoKey: key, accounts: new Map() });
     const budget = budgetMap.get(key);
@@ -210,19 +209,21 @@ function legacyGroupEntriesByBudgetAndAccount(entries) {
 
     const valor = Number(entry.valor) || 0;
 
-    if (isTransfer) {
-      account.saldo += valor;
+    // MUDANÇA INTENCIONAL (2026-12-01): a transferência passou a contar nos
+    // somatórios como qualquer outro lançamento (pelo sinal do valor) e a
+    // entrar no count. Antes ela só mexia no saldo da conta e ficava fora
+    // de receitas/despesas/count — o que fazia o "Total de filtros
+    // aplicados" da página de Lançamentos divergir do saldo por conta e do
+    // card por orçamento do dashboard (que sempre contaram a transferência).
+    if (valor >= 0) {
+      account.receitas += valor;
+      totals.receitas += valor;
     } else {
-      if (valor >= 0) {
-        account.receitas += valor;
-        totals.receitas += valor;
-      } else {
-        account.despesas += valor;
-        totals.despesas += valor;
-      }
-      account.count += 1;
-      totals.count += 1;
+      account.despesas += valor;
+      totals.despesas += valor;
     }
+    account.count += 1;
+    totals.count += 1;
     account.saldo += valor;
     account.entries.push(entry);
   }
@@ -498,13 +499,37 @@ check('resumo (summarize) bate com os totais do agrupamento legado', () => {
   assert.equal(novo.count, legacy.count);
 });
 
-check('transferência entra só no saldo (não conta como receita/despesa)', () => {
+check('transferência entra nos somatórios (receita/despesa/saldo/count)', () => {
   const resumo = domain.summarize(domain.filterByType(normalized, 'consolidado'));
-  // receitas: 2000 (salário) — transferências (100) e futuro (-50) fora
-  assert.equal(resumo.receitas, 2000);
-  // despesas: -150.5 (mercado) - 33.33 (café) - 75.25 (conta antiga) — transferências e futuro fora
-  assert.equal(resumo.despesas, -259.08);
-  assert.equal(resumo.count, 4);
+  // receitas: 2000 (salário) + 100 (perna de entrada da transferência)
+  assert.equal(resumo.receitas, 2100);
+  // despesas: -150.5 (mercado) - 100 (perna de saída da transferência)
+  //           - 33.33 (café) - 75.25 (conta antiga)
+  assert.equal(resumo.despesas, -359.08);
+  // as duas pernas da transferência se anulam no saldo (-100 + 100)
+  assert.equal(resumo.saldo, 1740.92);
+  // a transferência conta como lançamento (4 + 2 pernas)
+  assert.equal(resumo.count, 6);
+});
+
+check('transferência isolada compõe o total (bug do filtro por conta)', () => {
+  // Cenário real: filtro por CONTA + ORÇAMENTO pega só UMA perna da
+  // transferência (a da conta filtrada). O total precisa contar essa
+  // perna, senão o "Total de filtros aplicados" não bate com o saldo da
+  // conta e com o card por orçamento do dashboard.
+  const rows = [
+    ['data', 'conta', 'valor', 'descricao', 'categoria', 'orcamento', 'obs'],
+    [45966, 'NUBANK', -4806.6, 'Diversos', 'Moradia', 45991, ''],
+    [45966, 'NUBANK', 6402, 'Transferência de Nubank', 'Transferência', 45991, ''],
+    [45966, 'BANCO', -6402, 'Transferência para Banco', 'Transferência', 45991, '']
+  ];
+  const entries = domain.normalizeRows(rows);
+  const filtrado = domain.applyFilters(entries, { conta: 'NUBANK', orcamento: '45991' });
+  const resumo = domain.summarize(filtrado);
+
+  // -4806.6 + 6402 = 1595.4 (a perna de saída está em BANCO, fora do filtro)
+  assert.equal(resumo.saldo, 1595.4);
+  assert.equal(resumo.count, 2);
 });
 
 // --- filtros ----------------------------------------------------------------
@@ -783,14 +808,15 @@ check('resumo soma exatamente o que passou pelos filtros', () => {
   // conjunto sem filtro de tipo (caso do dashboard): soma tudo, inclusive
   // o futuro — igual aos cards por orçamento e ao saldo por conta
   const r = domain.summarize(normalized);
-  assert.equal(r.count, 5);
+  // 7 lançamentos com data-chave (2 pernas de transferência incluídas)
+  assert.equal(r.count, 7);
   assert.equal(r.saldo, 1690.92);
 });
 
 check('camada "consolidado": o resumo é só dos executados', () => {
   const executados = domain.filterByType(normalized, 'consolidado');
   const r = domain.summarize(executados);
-  assert.equal(r.count, 4);
+  assert.equal(r.count, 6);
   assert.equal(r.saldo, 1740.92);
 });
 
@@ -810,7 +836,7 @@ check('camada "todos": o resumo soma executados + futuros', () => {
   assert.equal(todos.length, normalized.length);
 
   const r = domain.summarize(todos);
-  assert.equal(r.count, 5);
+  assert.equal(r.count, 7);
 });
 
 check('camada "nenhum": não devolve lançamento nenhum', () => {
