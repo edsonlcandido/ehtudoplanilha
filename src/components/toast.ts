@@ -83,18 +83,6 @@ export function showInfoToast(message: string, title?: string): void {
 }
 
 /**
- * Exibe uma mensagem de aviso
- */
-export function showWarningToast(message: string, title?: string): void {
-  showToast({
-    message,
-    type: 'warning',
-    title: title || 'Aviso!',
-    duration: 5000
-  });
-}
-
-/**
  * Retorna o ícone apropriado para cada tipo de toast
  */
 function getIconForType(type: ToastType): string {

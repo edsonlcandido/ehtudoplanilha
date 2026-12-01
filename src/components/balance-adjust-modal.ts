@@ -14,8 +14,8 @@
  * Exemplo: saldo atual -3200, novo saldo -4000 -> lançamento de -800.
  */
 
-import type { OnEntryAddedCallback, SheetEntry, LancamentosMeta } from '../types';
-import lancamentosService, { primeiroDiaDoMes } from '../services/lancamentos';
+import type { OnEntryAddedCallback, LancamentosMeta } from '../types';
+import lancamentosService, { hojeLocal, primeiroDiaDoMes } from '../services/lancamentos';
 import { SheetsService } from '../services/sheets';
 import { formatarMoeda } from './financial-cards';
 
@@ -41,7 +41,6 @@ class BalanceAdjustModal {
   private modal: HTMLElement | null = null;
   private form: HTMLFormElement | null = null;
   private callback: OnEntryAddedCallback | undefined;
-  private entries: SheetEntry[] = [];
   /** opções/datas-chave calculadas pelo backend */
   private meta: LancamentosMeta | null = null;
   /** Contas disponíveis (para o autocomplete) */
@@ -307,42 +306,24 @@ class BalanceAdjustModal {
   }
 
   /**
-   * Carrega lançamentos e monta o mapa conta -> saldo
+   * Carrega o saldo por conta (calculado no backend) e as opções do modal
    */
   private async loadData(): Promise<void> {
     try {
-      const response = await lancamentosService.fetchEntries({ limit: 0 });
-      this.entries = response?.entries ?? [];
-      this.meta = response?.meta ?? null;
-      this.buildSaldoPorConta();
+      // O saldo por conta e as opções de filtro chegam PRONTOS do backend
+      // (/get-dashboard-data) — o frontend não soma mais os lançamentos.
+      const data = await lancamentosService.fetchDashboardData(hojeLocal());
+      const accounts = data.accounts || [];
+
+      this.meta = data.meta ?? null;
+      this.saldoPorConta = new Map(accounts.map(a => [a.conta, a.total]));
+      this.accounts = accounts.map(a => a.conta).sort((a, b) => a.localeCompare(b));
     } catch (error) {
       console.error('[BalanceAdjustModal] ⚠️ Erro ao carregar dados:', error);
-      this.entries = [];
       this.meta = null;
-      this.buildSaldoPorConta();
+      this.saldoPorConta = new Map();
+      this.accounts = [];
     }
-  }
-
-  /**
-   * Calcula o saldo por conta.
-   * Usa a MESMA base do dashboard (soma de todos os lançamentos da conta,
-   * inclusive os futuros), para que o resultado bata com o valor exibido.
-   */
-  private buildSaldoPorConta(): void {
-    const map = new Map<string, number>();
-
-    this.entries.forEach(entry => {
-      const conta = String(entry.conta || '').trim();
-      if (!conta) return;
-
-      const valor = Number(entry.valor) || 0;
-      map.set(conta, (map.get(conta) || 0) + valor);
-    });
-
-    this.saldoPorConta = map;
-
-    // Lista de contas para o autocomplete (mesma ordem do modal de lançamento)
-    this.accounts = Array.from(map.keys()).sort((a, b) => a.localeCompare(b));
   }
 
   /**

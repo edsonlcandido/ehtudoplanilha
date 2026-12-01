@@ -22,7 +22,6 @@ class EntryModal {
   private categories: string[] = [];
   private categoriesComplete: CategoryComplete[] = [];
   private descriptions: string[] = [];
-  private entries: SheetEntry[] = [];
   /** opções/datas-chave calculadas pelo backend */
   private meta: LancamentosMeta | null = null;
 
@@ -219,15 +218,16 @@ class EntryModal {
 
   /**
    * Auto-preenche categoria baseado na descrição
+   *
+   * O par descrição->categoria vem pronto do backend
+   * (`meta.descricoesCategorias`), com a chave normalizada em minúsculas.
    */
   private autoFillCategoryFromDescription(description: string): void {
-    const entry = this.entries.find(e => 
-      e.descricao && e.descricao.trim().toLowerCase() === description.toLowerCase()
-    );
-    if (entry && entry.categoria) {
+    const categoria = this.meta?.descricoesCategorias?.[description.trim().toLowerCase()];
+    if (categoria) {
       const categoryInput = document.getElementById('expenseCategory') as HTMLInputElement;
       if (categoryInput) {
-        categoryInput.value = entry.categoria;
+        categoryInput.value = categoria;
       }
     }
   }
@@ -374,31 +374,19 @@ class EntryModal {
     console.log('[EntryModal] Auth token:', pb.authStore.token ? 'Presente' : 'Ausente');
     
     try {
-      // Busca entries usando LancamentosService (com cache)
-      console.log('[EntryModal] Buscando entries com cache (limit=0)...');
-      const response = await lancamentosService.fetchEntries({ limit: 0 });
-      this.entries = response?.entries ?? [];
+      // O backend já devolve as listas de opções no `meta` (calculadas sobre
+      // TODOS os lançamentos) e o par descrição->categoria em
+      // `meta.descricoesCategorias`. Não precisa baixar a planilha inteira.
+      console.log('[EntryModal] Buscando meta com cache (limit=1)...');
+      const response = await lancamentosService.fetchEntries({ limit: 1 });
       this.meta = response?.meta ?? null;
-      
-      console.log('[EntryModal] Entries recebidos:', this.entries.length);
-      
-      // Extrai contas únicas
-      this.accounts = [...new Set(
-        this.entries
-          .map(e => e.conta)
-          .filter(c => c && c.trim())
-      )].sort();
-      
-      console.log('[EntryModal] Contas extraídas:', this.accounts);
-      
-      // Extrai descrições únicas
-      this.descriptions = [...new Set(
-        this.entries
-          .map(e => e.descricao)
-          .filter(d => d && d.trim())
-      )].sort();
-      
-      console.log('[EntryModal] Descrições extraídas:', this.descriptions.length);
+
+      // Contas e descrições vêm prontas do backend
+      this.accounts = this.meta?.contas ?? [];
+      this.descriptions = this.meta?.descricoes ?? [];
+
+      console.log('[EntryModal] Contas:', this.accounts.length);
+      console.log('[EntryModal] Descrições:', this.descriptions.length);
 
       // Busca categorias completas usando SheetsService (com cache)
       console.log('[EntryModal] Buscando categorias completas com cache...');
@@ -714,16 +702,8 @@ class EntryModal {
   private fillCurrentDateTime(): void {
     const dateInput = document.getElementById('expenseDate') as HTMLInputElement;
     if (!dateInput) return;
-    
-    const now = new Date();
-    // Formato: YYYY-MM-DDTHH:mm
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    
-    dateInput.value = `${year}-${month}-${day}T${hours}:${minutes}`;
+
+    dateInput.value = this.formatDateTimeLocal(new Date());
   }
 
   /**
@@ -782,23 +762,4 @@ export function openEntryModalWithData(data: Partial<SheetEntry>): void {
   }
   
   modalInstance.openWithData(data);
-}
-
-/**
- * Fecha o modal
- */
-export function closeEntryModal(): void {
-  if (!modalInstance) {
-    console.error('[EntryModal] Modal não inicializado.');
-    return;
-  }
-  
-  modalInstance.close();
-}
-
-/**
- * Retorna a instância do modal
- */
-export function getEntryModalInstance(): EntryModal | null {
-  return modalInstance;
 }

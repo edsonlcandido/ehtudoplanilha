@@ -672,6 +672,28 @@ check('meta lista contas, categorias e orçamentos', () => {
   );
 });
 
+check('meta expõe o par descrição->categoria pro autocomplete', () => {
+  const meta = domain.buildMeta(normalized);
+
+  // chave = descrição normalizada (trim + minúsculas), valor = categoria
+  assert.deepEqual(meta.descricoesCategorias, {
+    'mercado': 'Alimentação',
+    'salário': 'Renda',
+    'assinatura': 'Lazer',
+    'transferência para banco': 'Transferência',
+    'transferência para carteira': 'Transferência',
+    'conta de luz': 'Casa',
+    'café': 'Alimentação'
+  });
+
+  // lançamento sem descrição não entra no mapa
+  assert.equal(Object.keys(meta.descricoesCategorias).length, 7);
+
+  // a lista de descrições segue sem entradas vazias
+  assert.equal(meta.descricoes.includes(''), false);
+  assert.equal(meta.descricoes.includes('Mercado'), true);
+});
+
 // --- detalhes ---------------------------------------------------------------
 check('detalhes: top categorias, contas e gráfico por tipo', () => {
   const detalhes = domain.buildDetails(

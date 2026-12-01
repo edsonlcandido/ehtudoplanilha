@@ -133,8 +133,6 @@ const PB_CUSTOM_ENDPOINTS = [
   '/edit-sheet-entry',
   '/delete-sheet-entry',
   '/get-sheet-entries',
-  '/get-financial-summary',
-  '/get-available-months',
   '/get-sheet-categories',
   '/get-sheet-categories-complete',
   '/post-categories',

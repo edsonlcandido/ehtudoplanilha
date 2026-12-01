@@ -303,13 +303,21 @@ routerAdd('POST', '/append-entry', (c) => {
 | GET | `/get-sheet-entries` | `get-sheet-entries.pb.js` | Lançamentos **já filtrados/ordenados/normalizados** (ver §6.1) |
 | GET | `/get-dashboard-data` | `get-dashboard-data.pb.js` | Agregados do dashboard (cards, contas, orçamentos em destaque) |
 | GET | `/get-dashboard-details` | `get-dashboard-details.pb.js` | Detalhes (top 10 categorias, gráfico por tipo) dos orçamentos selecionados |
-| GET | `/get-sheet-categories` | `get-sheet-categories.pb.js` | Lista categorias (legado) |
+| GET | `/get-sheet-categories` | `get-sheet-categories.pb.js` | Lista categorias (legado — **só o PWA** consome) |
 | GET | `/get-sheet-categories-complete` | `get-sheet-categories-complete.pb.js` | Categorias com tipo + orcamento |
-| GET | `/get-available-months` | `get-available-months.pb.js` | Meses disponíveis (pelos lançamentos) |
-| GET | `/get-financial-summary` | `get-financial-summary.pb.js` | Resumo financeiro agregado |
 | POST | `/post-categories` | `post-categories.pb.js` | Sobrescreve aba Categorias |
 | GET | `/pwa/{path...}` | `pwa-spa-fallback.pb.js` | SPA fallback pro PWA |
 | GET | `/{$}`, rotas literais da raiz, `/dashboard/{path...}` | `static-html-cache.pb.js` | HTMLs do site com `Cache-Control: no-cache` (vide §9) |
+
+> **Endpoints legados removidos (2026-12-01):** `/get-financial-summary`
+> e `/get-available-months` (hooks `get-financial-summary.pb.js` e
+> `get-available-months.pb.js`) — eram o "resumo do mês" e a "lista de
+> meses" do frontend pré-migração. Ambos usavam a chave de orçamento no
+> formato **"MM/YYYY"**, que **não existe mais**: o orçamento é a
+> **DATA-CHAVE** (serial do dia, ex.: 45991 = 30/11/2025). Foram
+> substituídos por `/get-dashboard-data` + `/get-sheet-entries`.
+> **Não reintroduzir** — o `get-sheet-categories` também é legado, mas vive
+> porque o PWA ainda consome.
 
 ---
 
@@ -408,6 +416,10 @@ Resposta: `{ success, entries[], total, count, limit, offset, meta, resumo, filt
   `orcamentos`) calculadas sobre **todos** os lançamentos (não só os filtrados)
   + `proximoOrcamento` / `orcamentoMesAtual` (datas-chave sugeridas, prontas
   pro `<input type="date">`)
+  + `descricoesCategorias` = par **descrição → categoria** pro autocomplete
+  (chave = descrição normalizada em minúsculas, ex.: `"mercado": "Alimentação"`)
+  — com ele o modal preenche a categoria sozinho quando o usuário escolhe uma
+  descrição já usada, sem o front precisar baixar a planilha inteira
 - `resumo` = `{ receitas, despesas, saldo, count }` do conjunto filtrado
 - `filtros` = eco dos filtros + `ativos[]`: lista dos filtros realmente
   aplicados, cada um com `{tipo, rotulo, valor}` já escrito
@@ -613,14 +625,18 @@ import { API_ENDPOINTS } from '../config/env';
 import { CacheService, CACHE_KEYS } from './cache';
 
 export class SheetsService {
-  static async getSheetCategories(forceRefresh = false): Promise<string[]> {
+  static async getSheetCategoriesComplete(forceRefresh = false): Promise<CategoryComplete[]> {
     if (!forceRefresh) {
-      const cached = CacheService.get<{ categories: string[] }>(CACHE_KEYS.SHEET_CATEGORIES);
-      if (cached) return cached.categories || [];
+      const cached = CacheService.get<{ categoriesComplete: CategoryComplete[] }>(
+        CACHE_KEYS.SHEET_CATEGORIES_COMPLETE
+      );
+      if (cached) return cached.categoriesComplete || [];
     }
-    const response = await pb.send<{ categories: string[] }>(API_ENDPOINTS.getSheetCategories);
-    CacheService.set(CACHE_KEYS.SHEET_CATEGORIES, response);
-    return response.categories || [];
+    const response = await pb.send<{ categoriesComplete: CategoryComplete[] }>(
+      API_ENDPOINTS.getSheetCategoriesComplete
+    );
+    CacheService.set(CACHE_KEYS.SHEET_CATEGORIES_COMPLETE, response);
+    return response.categoriesComplete || [];
   }
 }
 ```
@@ -650,6 +666,9 @@ export class SheetsService {
 - **Logout**: `CacheService.clearAll()` antes de limpar auth
 - `CacheService.clearPrefix(prefix)` limpa todas as chaves com um prefixo
   (necessário porque a chave de lançamentos inclui os filtros)
+- ⚠️ `CacheService.clear(CACHE_KEYS.SHEET_ENTRIES)` **não invalida nada**: a
+  chave real é `ehtudoplanilha:sheet-entries:<query>`. Usar sempre
+  `clearPrefix` para `sheet-entries` (e para os caches do dashboard).
 
 ### Cache HTTP do site (`?v=` + `Cache-Control`)
 

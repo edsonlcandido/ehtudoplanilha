@@ -13,19 +13,6 @@ export interface User extends RecordModel {
   avatar?: string;
 }
 
-/**
- * Modelo de registro google_infos
- */
-export interface GoogleInfo extends RecordModel {
-  user_id: string;
-  access_token: string;
-  refresh_token: string;
-  expires_at: string;
-  sheet_id?: string;
-  sheet_name?: string;
-  last_success_append_at?: string;
-}
-
 // ============================================================================
 // DTO de lançamento (normalizado pelo backend)
 // ============================================================================
@@ -74,9 +61,6 @@ export interface SheetEntry {
   isDespesa: boolean;
 }
 
-/** Alias semântico do DTO */
-export type Lancamento = SheetEntry;
-
 /**
  * Modelo de categoria completa da planilha
  */
@@ -116,6 +100,14 @@ export interface LancamentosMeta {
   categorias: string[];
   descricoes: string[];
   orcamentos: OrcamentoOption[];
+  /**
+   * Par descrição -> categoria, pro autocomplete preencher a categoria
+   * automaticamente quando o usuário escolhe uma descrição já usada.
+   *
+   * A chave é a descrição normalizada (trim + minúsculas) — o frontend
+   * busca com `descricao.trim().toLowerCase()`.
+   */
+  descricoesCategorias: Record<string, string>;
   /** próxima data-chave sugerida ("YYYY-MM-DD") — já pronta pro <input type="date"> */
   proximoOrcamento: string;
   /** data-chave já existente no mês corrente ("YYYY-MM-DD") */

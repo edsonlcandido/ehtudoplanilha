@@ -418,17 +418,4 @@ export async function inicializarDetalhes(
     await renderizarDetalhes(selectedBudgets);
   });
 
-  // Ouvir evento de atualização dos cards (quando novo lançamento é adicionado)
-  document.addEventListener('cards:updated', async (ev) => {
-    const customEv = ev as CustomEvent<{
-      accounts?: AccountSummary[];
-      budgetsInInterval?: number[];
-    }>;
-
-    if (customEv.detail?.accounts) {
-      accounts = customEv.detail.accounts;
-      renderizarTodasAsContas();
-      await renderizarDetalhes(selectedBudgets);
-    }
-  });
 }

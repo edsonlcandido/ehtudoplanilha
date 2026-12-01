@@ -19,11 +19,6 @@ export function formatarMoeda(valor: number): string {
 }
 
 /**
- * Estado interno do módulo
- */
-let _summaryData: BudgetSummary[] = [];
-
-/**
  * Renderiza os cards de resumo dos orçamentos
  * @param summary - Resumos dos orçamentos (vindos do backend)
  */
@@ -31,13 +26,10 @@ export function renderizarCards(summary: BudgetSummary[]): void {
   const container = document.getElementById('summaryCards');
   if (!container) return;
 
-  // Armazena os dados para atualizações futuras
-  _summaryData = summary || [];
-
   container.className = 'financial-cards';
   container.innerHTML = '';
 
-  _summaryData.forEach(item => {
+  (summary || []).forEach(item => {
     // Cartão ativo (orçamento em destaque) mostra todos os detalhes
     if (item.inInterval) {
       container.appendChild(criarCardAtivo(item));

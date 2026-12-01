@@ -210,21 +210,6 @@ function normalizeWriteDate(raw, comHora) {
   return formatDateLabel(civil);
 }
 
-/**
- * Converte a data civil para o texto que o Sheets entende (USER_ENTERED).
- * Aceita "YYYY-MM-DDTHH:MM", "YYYY-MM-DD", "DD/MM/YYYY HH:mm", "DD/MM/YYYY"
- * e Excel Serial.
- *
- * @param {string|number} raw
- * @param {boolean} comHora - true: "DD/MM/YYYY HH:mm"; false: "DD/MM/YYYY"
- * @returns {string} string vazio se não houver data
- */
-function toSheetDate(raw, comHora) {
-  const civil = parseDateValue(raw);
-  if (!civil) return '';
-  return comHora ? formatDateTimeLabel(civil) : formatDateLabel(civil);
-}
-
 // ============================================================================
 // Linhas da planilha -> DTO
 // ============================================================================
@@ -718,11 +703,24 @@ function buildMeta(entries, hojeCivil) {
   const categorias = new Set();
   const descricoes = new Set();
   const orcamentos = new Map();
+  // Par descrição -> categoria, pro autocomplete do frontend preencher a
+  // categoria automaticamente quando o usuário escolhe uma descrição já usada.
+  // A chave é a descrição normalizada (trim + minúsculas) — o front faz a
+  // busca com `descricao.trim().toLowerCase()`.
+  const descricoesCategorias = {};
 
   (entries || []).forEach(function (e) {
     if (e.conta && e.conta.trim()) contas.add(e.conta.trim());
     if (e.categoria && e.categoria.trim()) categorias.add(e.categoria.trim());
-    if (e.descricao && e.descricao.trim()) descricoes.add(e.descricao.trim());
+    if (e.descricao && e.descricao.trim()) {
+      const descricao = e.descricao.trim();
+      descricoes.add(descricao);
+
+      const chave = descricao.toLowerCase();
+      if (chave !== '__proto__' && !Object.prototype.hasOwnProperty.call(descricoesCategorias, chave)) {
+        descricoesCategorias[chave] = e.categoria || '';
+      }
+    }
 
     if (e.orcamentoSerial !== null && e.orcamentoSerial !== undefined) {
       // Uma opção por DATA-chave (o orçamento é a data, não o mês).
@@ -743,6 +741,8 @@ function buildMeta(entries, hojeCivil) {
     categorias: Array.from(categorias).sort(compareText),
     descricoes: Array.from(descricoes).sort(compareText),
     orcamentos: orcamentosList,
+    // Par descrição -> categoria (chave normalizada) pro autocomplete
+    descricoesCategorias: descricoesCategorias,
     // Sugestões de data-chave pros formulários (prontas pro <input type="date">)
     proximoOrcamento: resolveProximoOrcamento(entries, hojeCivil),
     orcamentoMesAtual: resolveOrcamentoMesAtual(entries, hojeCivil)
@@ -1044,7 +1044,6 @@ module.exports = {
   formatDateTimeInput: formatDateTimeInput,
   parseDateValue: parseDateValue,
   normalizeWriteDate: normalizeWriteDate,
-  toSheetDate: toSheetDate,
   civilToday: civilToday,
 
   // entradas

@@ -5,9 +5,8 @@
  * (bloco de detalhes). Nenhuma agregação é feita aqui.
  */
 
-import { pb } from '../main';
 import { verifyTokenValidity } from '../services/auth';
-import { API_ENDPOINTS } from '../config/env';
+import { SheetsService } from '../services/sheets';
 import { renderUserMenu } from '../components/user-menu';
 import { initEntryModal, openEntryModal } from '../components/entry-modal';
 import { initFutureEntryModal, openFutureEntryModal } from '../components/future-entry-modal';
@@ -80,12 +79,6 @@ async function init(): Promise<void> {
     openBalanceAdjustModal(conta);
   });
 
-  // Verifica autenticação
-  if (!pb.authStore.isValid) {
-    console.log('⚠️ Usuário não autenticado');
-    return;
-  }
-
   // Verifica se a configuração do Google está completa
   const configStatus = await checkConfiguration();
 
@@ -125,31 +118,20 @@ async function init(): Promise<void> {
  * Verifica status da configuração
  */
 async function checkConfiguration(): Promise<{ isValid: boolean }> {
-  try {
-    // Usa `pb.send()` (NÃO fetch puro) porque o PB SDK adiciona
-    // automaticamente o header `Authorization: <authStore.token>`
-    // (lido do localStorage). PocketBase autentica via esse header
-    // — não usa cookie (cookie.hasPbAuth do /debug-auth = false).
-    //
-    // IMPORTANTE: `pb.send()` JÁ retorna o JSON parseado. Se der
-    // 401/4xx/5xx, o SDK joga `ClientResponseError`.
-    const data = await pb.send(`${API_ENDPOINTS.configStatus}`, {
-      method: 'GET'
-    });
-    return {
-      isValid: data.hasRefreshToken && data.hasSheetId
-    };
-  } catch (error) {
-    console.error('Erro ao verificar configuração:', error);
-    return { isValid: false };
-  }
+  // SheetsService.getConfigStatus() já devolve {hasRefreshToken:false,
+  // hasSheetId:false} quando a chamada falha — mesma semântica do check
+  // direto no endpoint /config-status.
+  const status = await SheetsService.getConfigStatus();
+  return {
+    isValid: status.hasRefreshToken && status.hasSheetId
+  };
 }
 
 /**
  * Mostra mensagem de configuração necessária
  */
 function showConfigurationRequired(): void {
-  const configBtn = document.getElementById('configBtn');
+  const configBtn = document.getElementById('configIntegrationBtn');
   if (configBtn) configBtn.style.display = '';
 
   const summaryCards = document.getElementById('summaryCards');
