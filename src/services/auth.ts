@@ -1,9 +1,48 @@
 import { pb } from '../main';
 import type { User } from '../types';
 import { CacheService } from './cache';
+import { API_ENDPOINTS } from '../config/env';
+
+/**
+ * Status da sessão, avaliado no SERVIDOR (endpoint /auth-check).
+ *
+ * - `valid`   → o PocketBase aceitou o token (fonte da verdade)
+ * - `invalid` → o token foi rejeitado (401): a sessão tem que ser limpa
+ * - `offline` → não deu pra falar com o servidor (rede/CORS): a sessão NÃO
+ *               pode ser destruída por causa de uma falha de rede
+ */
+export type SessionStatus = 'valid' | 'invalid' | 'offline';
+
+/**
+ * Dados do usuário devolvidos pelo endpoint /auth-check
+ */
+export interface SessionUser {
+  id: string;
+  email?: string;
+  name?: string;
+  avatar?: string;
+  verified?: boolean;
+}
+
+/** Caminho da página de login do dashboard */
+const LOGIN_PATH = '/login.html';
+
+/**
+ * Existe uma sessão salva no localStorage?
+ *
+ * Só olha se há token gravado — NÃO valida nada. Serve pra decidir se vale
+ * a pena perguntar pro servidor (`checkSession`).
+ */
+export function hasStoredSession(): boolean {
+  return !!pb.authStore.token;
+}
 
 /**
  * Verifica se o usuário está autenticado
+ *
+ * ⚠️ Check LOCAL (só a claim `exp` do JWT). Serve pra decidir o que
+ * DESENHAR na tela — nunca pra decidir se a sessão é válida de verdade.
+ * Pra isso use `checkSession()`, que pergunta pro servidor.
  */
 export function isAuthenticated(): boolean {
   return pb.authStore.isValid && pb.authStore.model !== null;
@@ -20,14 +59,31 @@ export function getCurrentUser(): User | null {
 }
 
 /**
+ * Limpa a sessão salva: caches + `pocketbase_auth` do localStorage.
+ *
+ * `pb.authStore.clear()` remove a chave `pocketbase_auth` do localStorage
+ * (LocalAuthStore do SDK). Sem isso, um token inválido continua no storage
+ * e o app entra em loop tentando usá-lo.
+ *
+ * Usado tanto no logout voluntário quanto na limpeza de sessão inválida.
+ */
+export function clearSession(): void {
+  // Limpa todos os caches antes de derrubar a sessão
+  console.log('[Auth] Limpando caches da sessão');
+  try {
+    CacheService.clearAll();
+  } catch (error) {
+    console.warn('[Auth] Falha ao limpar o cache:', error);
+  }
+
+  pb.authStore.clear();
+}
+
+/**
  * Realiza logout do usuário
  */
 export function logout(): void {
-  // Limpa todos os caches antes de fazer logout
-  console.log('[Auth] Limpando caches ao fazer logout');
-  CacheService.clearAll();
-
-  pb.authStore.clear();
+  clearSession();
 }
 
 /**
@@ -70,53 +126,171 @@ export function onAuthChange(callback: (isAuth: boolean) => void): void {
 }
 
 /**
- * Verifica se o token do PocketBase é válido
+ * Garante que o authStore tenha o model do usuário.
+ *
+ * Se o localStorage ficou com o token mas SEM o record (storage corrompido),
+ * o app "perde" o usuário mesmo com o token válido — o menu mostra "Login"
+ * e a tela fica pela metade. O endpoint /auth-check devolve os dados do
+ * usuário, então basta gravá-los de volta.
+ */
+function syncAuthModel(user?: SessionUser): void {
+  if (!user || pb.authStore.model) {
+    return;
+  }
+
+  pb.authStore.save(pb.authStore.token, user as unknown as User);
+}
+
+/**
+ * Verifica a sessão no SERVIDOR (GET /auth-check).
+ *
+ * POR QUE PRECISA DO SERVIDOR: `pb.authStore.isValid` olha SÓ a claim `exp`
+ * do JWT. Um token com assinatura inválida (ou vindo de outra instalação)
+ * e `exp` no futuro passa como "válido" — e só quebra depois, espalhando
+ * erro pela tela. Quem sabe se o token é válido é o servidor.
+ *
+ * Não chama `authRefresh()` de propósito: no PocketBase >= 0.42 o refresh
+ * de um token EXPIRADO devolve 401 (não renova) e o SDK não limpa o
+ * `pocketbase_auth` do localStorage na falha. Ele não resolve o problema,
+ * só mascara.
+ */
+export async function checkSession(): Promise<{ status: SessionStatus; user?: SessionUser }> {
+  try {
+    const response = await pb.send<{
+      success?: boolean;
+      authenticated?: boolean;
+      user?: SessionUser;
+    }>(API_ENDPOINTS.authCheck, { method: 'GET' });
+
+    if (response?.authenticated && response.user?.id) {
+      syncAuthModel(response.user);
+      return { status: 'valid', user: response.user };
+    }
+
+    return { status: 'invalid' };
+  } catch (error: any) {
+    // 401 = token recusado pelo PocketBase (inválido ou expirado)
+    if (error?.status === 401) {
+      return { status: 'invalid' };
+    }
+
+    // status 0 = rede/CORS; qualquer outro = falha inesperada do servidor.
+    // NENHUM dos dois invalida a sessão: perder o login por uma queda de
+    // internet seria pior do que o erro na tela.
+    console.warn('[Auth] Não foi possível validar a sessão no servidor:', error?.status, error?.message);
+    return { status: 'offline' };
+  }
+}
+
+/**
+ * Trata uma resposta 401 do PocketBase: a sessão não é mais válida.
+ *
+ * Idempotente — várias respostas 401 podem chegar ao mesmo tempo (várias
+ * requisições em paralelo). Só limpa se ainda houver token, então um
+ * segundo 401 não repete o trabalho.
+ */
+export function handleUnauthorized(): void {
+  if (pb.authStore.token) {
+    console.warn('[Auth] 401 do PocketBase: limpando a sessão inválida');
+    clearSession();
+  }
+
+  redirectToLoginIfNeeded();
+}
+
+/**
+ * Redireciona pro login, exceto se já estiver na página de login
+ * (evita loop de redirecionamento).
+ */
+function redirectToLoginIfNeeded(): void {
+  if (window.location.pathname.endsWith(LOGIN_PATH)) {
+    return;
+  }
+  redirectToLogin();
+}
+
+/**
+ * Registra o interceptor global de 401.
+ *
+ * O SDK chama `afterSend` ANTES de lançar o `ClientResponseError`, então dá
+ * pra interceptar o 401 de QUALQUER chamada (`pb.send`, `pb.collection(...)`,
+ * `authWithPassword`...) num lugar só.
+ *
+ * Regra: SÓ um 401 explícito invalida a sessão. Erro de rede (status 0)
+ * NÃO invalida — senão uma queda de internet desloga o usuário.
+ */
+function registerUnauthorizedInterceptor(): void {
+  const previous = pb.afterSend;
+
+  // ⚠️ cast: o SDK declara `afterSend` como interseção de duas assinaturas
+  // (com e sem `options`) e uma função de 3 parâmetros não é atribuível a ela.
+  pb.afterSend = ((response: Response, data: any, options: any) => {
+    // ⚠️ O SDK SUBSTITUI o corpo da resposta pelo valor devolvido aqui
+    // (`s = await this.afterSend(...)`). Devolver `undefined` faz TODAS as
+    // chamadas do SDK devolverem `undefined` — por isso o `return data`.
+    if (previous) {
+      const result = previous(response, data, options);
+      if (result !== undefined) {
+        data = result;
+      }
+    }
+
+    if (response.status === 401) {
+      handleUnauthorized();
+    }
+
+    return data;
+  }) as typeof pb.afterSend;
+}
+
+// Registra o interceptor assim que o módulo é carregado — todas as páginas
+// que precisam de sessão importam este arquivo.
+registerUnauthorizedInterceptor();
+
+/**
+ * Verifica se a sessão é válida (chamado no load das páginas protegidas).
  *
  * Fluxo:
- * 1. Se `authStore.isValid` local (token + model populados), retorna true
- * 2. Se NÃO, tenta `pb.collection('users').authRefresh()` pra obter
- *    um token novo a partir do localStorage
- * 3. Se refresh OK, retorna true
- * 4. Se refresh falhou, redireciona pro / e retorna false
- *
- * IMPORTANTE: PocketBase autentica via header `Authorization: <token>`
- * (lido do localStorage com chave `pocketbase_auth`). NÃO usa cookie
- * (confirmado via /debug-auth). O `pb.send` adiciona o header
- * automaticamente quando o `authStore.token` é truthy.
- *
- * POR QUE NÃO CHAMA authRefresh EM TODO LOAD: o bug original era
- * `authRefresh()` falhando e o app redirecionando pro login. Agora
- * só chamamos se o token local NÃO é válido (isValid = false), que
- * é o cenário onde o token provavelmente está expirado mesmo.
+ * 1. Sem token nenhum → não há sessão: vai pro login.
+ * 2. Token expirado localmente (`exp` já passou) → o PocketBase >= 0.42 NÃO
+ *    renova token expirado, então a sessão está morta: limpa e vai pro login.
+ * 3. Token parece válido localmente → pergunta pro servidor (/auth-check):
+ *    - 200 → sessão ok, segue.
+ *    - 401 → token recusado: limpa a sessão e vai pro login.
+ *    - rede falhou → NÃO invalida a sessão (pode ser só o servidor instável).
  *
  * Deve ser chamado no início do carregamento de páginas protegidas.
  */
 export async function verifyTokenValidity(): Promise<boolean> {
-  if (isAuthenticated()) {
-    console.log('[Auth] Token válido localmente ✓');
+  if (!pb.authStore.token) {
+    console.warn('[Auth] Sem token salvo, redirecionando para o login');
+    redirectToLogin();
+    return false;
+  }
+
+  if (!pb.authStore.isValid) {
+    console.warn('[Auth] Token expirado localmente, limpando a sessão');
+    clearSession();
+    redirectToLogin();
+    return false;
+  }
+
+  const { status } = await checkSession();
+
+  if (status === 'valid') {
+    console.log('[Auth] Token válido no servidor ✓');
     return true;
   }
 
-  console.log('[Auth] Token local inválido, tentando refresh via SDK...');
-  try {
-    const authData = await pb.collection('users').authRefresh();
-    if (authData?.token) {
-      console.log('[Auth] Refresh OK ✓');
-      return true;
-    }
-    console.warn('[Auth] Refresh retornou sem token');
-  } catch (e: any) {
-    console.warn('[Auth] Refresh falhou:', e?.status, e?.message);
+  if (status === 'invalid') {
+    console.warn('[Auth] Token recusado pelo servidor, limpando a sessão');
+    clearSession();
+    redirectToLogin();
+    return false;
   }
 
-  console.warn('[Auth] Não autenticado, redirecionando para /');
-  redirectToHome();
-  return false;
-}
-
-/**
- * Redireciona para a página inicial
- */
-function redirectToHome(): void {
-  window.location.href = '/';
+  // Falha de rede: mantém a sessão e deixa a página seguir (os carregamentos
+  // de dados vão mostrar o próprio erro de conexão).
+  console.error('[Auth] Servidor indisponível ao validar a sessão');
+  return true;
 }

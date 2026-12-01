@@ -14,6 +14,7 @@ const pkg = JSON.parse(readFileSync(pkgPath, { encoding: 'utf-8' }))
  * Em prod: PocketBase serve esses paths diretamente no mesmo domínio.
  */
 const POCKETBASE_CUSTOM_ENDPOINTS = [
+  '/auth-check',
   '/google-oauth-callback',
   '/google-refresh-token',
   '/env-variables',

@@ -18,6 +18,7 @@ import type {
   SheetEntry
 } from '../types';
 import { CacheService, CACHE_KEYS } from './cache';
+import { toApiError } from './api-error';
 
 /**
  * Filtros/ordenações aceitos pelo endpoint /get-sheet-entries
@@ -172,8 +173,7 @@ class LancamentosService {
       return response;
     } catch (error: any) {
       console.error('Erro ao buscar entradas da planilha:', error);
-      const msg = error?.data?.message || error?.message || 'Erro ao carregar entradas da planilha';
-      throw new Error(msg);
+      throw toApiError(error, 'Erro ao carregar entradas da planilha');
     }
   }
 
@@ -220,8 +220,7 @@ class LancamentosService {
       return response;
     } catch (error: any) {
       console.error('Erro ao buscar dados do dashboard:', error);
-      const msg = error?.data?.message || error?.message || 'Erro ao carregar dados do dashboard';
-      throw new Error(msg);
+      throw toApiError(error, 'Erro ao carregar dados do dashboard');
     }
   }
 
@@ -269,8 +268,7 @@ class LancamentosService {
       return response;
     } catch (error: any) {
       console.error('Erro ao buscar detalhes do dashboard:', error);
-      const msg = error?.data?.message || error?.message || 'Erro ao carregar detalhes do dashboard';
-      throw new Error(msg);
+      throw toApiError(error, 'Erro ao carregar detalhes do dashboard');
     }
   }
 
@@ -313,8 +311,7 @@ class LancamentosService {
       return data;
     } catch (error: any) {
       console.error('Erro ao editar lançamento:', error);
-      const msg = error?.data?.message || error?.message || 'Erro ao editar lançamento';
-      throw new Error(msg);
+      throw toApiError(error, 'Erro ao editar lançamento');
     }
   }
 
@@ -341,8 +338,7 @@ class LancamentosService {
       return data;
     } catch (error: any) {
       console.error('Erro ao deletar lançamento:', error);
-      const msg = error?.data?.message || error?.message || 'Erro ao deletar lançamento';
-      throw new Error(msg);
+      throw toApiError(error, 'Erro ao deletar lançamento');
     }
   }
 }

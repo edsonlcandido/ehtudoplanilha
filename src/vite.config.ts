@@ -6,6 +6,8 @@ import { resolve } from 'path';
  * Estes endpoints precisam ser proxied para o PocketBase em desenvolvimento
  */
 const POCKETBASE_CUSTOM_ENDPOINTS = [
+  // Sessão
+  '/auth-check',
   // Google OAuth
   '/google-oauth-callback',
   '/google-refresh-token',

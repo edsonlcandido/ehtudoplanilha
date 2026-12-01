@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRouter, useRoute } from 'vue-router'
-import pb from './pocketbase' // Import PocketBase instance
-import { computed } from 'vue'
+import pb, { SESSAO_INVALIDA_EVENT } from './pocketbase' // Import PocketBase instance
+import { computed, onMounted, onUnmounted } from 'vue'
 import { DASHBOARD_URL } from './config'
 
 const router = useRouter()
@@ -21,6 +21,21 @@ router.isReady().then(() => {
       router.push('/login')
     }
   }
+})
+
+// Sessão recusada pelo servidor (401): o interceptor global em
+// pocketbase.ts limpa o `pocketbase_auth` do localStorage e dispara este
+// evento. Aqui a gente só leva o usuário de volta pra tela de login.
+const onSessaoInvalida = () => {
+  router.push('/login')
+}
+
+onMounted(() => {
+  window.addEventListener(SESSAO_INVALIDA_EVENT, onSessaoInvalida)
+})
+
+onUnmounted(() => {
+  window.removeEventListener(SESSAO_INVALIDA_EVENT, onSessaoInvalida)
 })
 
 // Dashboard URL derivado (dev=localhost:5173, prod=relativo)

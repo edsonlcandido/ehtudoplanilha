@@ -48,6 +48,9 @@ export const config: EnvConfig = {
  * Baseados nos hooks em pb_hooks/*.pb.js
  */
 export const API_ENDPOINTS = {
+  // Sessão (auth-check.pb.js)
+  authCheck: '/auth-check',                            // GET  - Valida a sessão no servidor
+
   // Google OAuth (google-oauth-callback.pb.js, google-refresh-token.pb.js)
   googleOAuthCallback: '/google-oauth-callback',      // GET  - Callback OAuth Google
   googleRefreshToken: '/google-refresh-token',        // POST - Renovar access_token
