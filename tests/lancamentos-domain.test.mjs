@@ -865,4 +865,125 @@ check('camada "nenhum": não devolve lançamento nenhum', () => {
   assert.deepEqual(domain.filterByType(normalized, 'nenhum'), []);
 });
 
+// ============================================================================
+// CONTEXTO DO AGENTE DE IA (n8n)
+// ============================================================================
+
+// Cópia literal do node "Code in JavaScript" do workflow n8n
+// (workflows/planilha-eh-tudo-analise-chat). O backend precisa produzir o
+// MESMO contexto — a diferença está documentada nos testes abaixo.
+function n8nCodeNodeContext(entries) {
+  const categoriasUnicas = [...new Set(entries.map((entry) => entry.categoria))].sort();
+
+  const csvData = entries.map((entry) => ({
+    descricao: entry.descricao,
+    categoria: entry.categoria,
+    obs: entry.obs
+  }));
+
+  const contasUnicas = [...new Set(entries.map((e) => e.conta))]
+    .filter((c) => c !== null && c !== undefined && String(c).trim() !== '')
+    .map((c) => String(c).trim())
+    .sort();
+
+  const orcamentosUnicosExcel = [...new Set(entries.map((e) => e.orcamento))]
+    .filter((o) => o !== null && o !== undefined)
+    .sort();
+
+  const orcamentosUnicosDatas = orcamentosUnicosExcel.map((s) => excelEpochToDate(s));
+
+  const headers = ['descricao', 'categoria'];
+  const csvContent = [
+    headers.join(','),
+    ...csvData.map((row) =>
+      `"${row.descricao.replace(/"/g, '""')}","${row.categoria.replace(/"/g, '""')}"`
+    )
+  ].join('\n');
+
+  return {
+    csvDescricaoCategoria: csvContent,
+    categorias_unicas: categoriasUnicas,
+    contas_unicas: contasUnicas,
+    orcamentosUnicos: orcamentosUnicosDatas
+  };
+}
+
+function excelEpochToDate(serial) {
+  const excelEpoch = new Date(1899, 11, 30);
+  const date = new Date(excelEpoch.getTime() + serial * 86400000);
+  const dia = String(date.getDate()).padStart(2, '0');
+  const mes = String(date.getMonth() + 1).padStart(2, '0');
+  const ano = date.getFullYear();
+  return `${dia}/${mes}/${ano}`;
+}
+
+// O Code node do n8n recebia as entries no formato do DTO do backend
+const entriesParaN8n = normalized.map((e) => ({
+  descricao: e.descricao,
+  categoria: e.categoria,
+  obs: e.obs,
+  conta: e.conta,
+  orcamento: e.orcamento
+}));
+
+check('contexto do agente: o CSV descricao,categoria bate com o Code node do n8n', () => {
+  const novo = domain.buildAgentContext(normalized);
+  const legado = n8nCodeNodeContext(entriesParaN8n);
+  assert.equal(novo.csvDescricaoCategoria, legado.csvDescricaoCategoria);
+  assert.equal(
+    novo.csvDescricaoCategoria.split('\n')[0],
+    'descricao,categoria'
+  );
+});
+
+check('contexto do agente: contas únicas batem com o Code node do n8n', () => {
+  const novo = domain.buildAgentContext(normalized);
+  const legado = n8nCodeNodeContext(entriesParaN8n);
+  assert.deepEqual(novo.contas_unicas, legado.contas_unicas);
+  assert.deepEqual(novo.contas_unicas, ['Banco', 'Carteira', 'Conta Antiga']);
+});
+
+check('contexto do agente: as datas-chave batem com o Code node do n8n', () => {
+  const novo = domain.buildAgentContext(normalized);
+  const legado = n8nCodeNodeContext(entriesParaN8n);
+
+  // O Code node do n8n só sabia ler serial: a data que veio como TEXTO
+  // ("31/10/2024") virava "NaN/NaN/NaN". O backend parseia a data
+  // (parseDateValue) e RECUPERA esse dia — é uma melhoria, não um desvio.
+  const validas = legado.orcamentosUnicos.filter(
+    (d) => !d.endsWith('/1899') && !d.startsWith('NaN')
+  );
+  assert.deepEqual(validas, ['31/10/2025', '30/11/2025']);
+
+  // toda data que o Code node lia continua no contexto do backend...
+  validas.forEach((d) => assert.equal(novo.orcamentosUnicos.includes(d), true));
+
+  // ...e o backend ainda tem a data que o Code node destruía
+  assert.deepEqual(novo.orcamentosUnicos, ['31/10/2024', '31/10/2025', '30/11/2025']);
+});
+
+check('contexto do agente: descarta categoria vazia e data-chave inexistente', () => {
+  const novo = domain.buildAgentContext(normalized);
+  const legado = n8nCodeNodeContext(entriesParaN8n);
+
+  // o Code node do n8n mantinha a categoria vazia ("") na lista
+  assert.equal(legado.categorias_unicas.includes(''), true);
+  assert.equal(novo.categorias_unicas.includes(''), false);
+
+  // e gerava a data-chave fantasma "30/12/1899" pro lançamento sem
+  // orçamento (o bug antigo do Excel — ver AGENTS.md §6.1)
+  assert.equal(legado.orcamentosUnicos.some((d) => d.endsWith('/1899')), true);
+  assert.equal(novo.orcamentosUnicos.some((d) => d.endsWith('/1899')), false);
+
+  // e "NaN/NaN/NaN" quando a célula de orçamento veio como texto
+  assert.equal(legado.orcamentosUnicos.some((d) => d.startsWith('NaN')), true);
+  assert.equal(novo.orcamentosUnicos.some((d) => d.startsWith('NaN')), false);
+
+  // tirando esses dois ruídos, a lista é a mesma
+  assert.deepEqual(
+    novo.categorias_unicas,
+    legado.categorias_unicas.filter((c) => c !== '')
+  );
+});
+
 console.log(`\n${passed} verificações passaram.\n`);

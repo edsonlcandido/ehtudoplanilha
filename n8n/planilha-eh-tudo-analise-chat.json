@@ -1,0 +1,234 @@
+{
+  "name": "Planilha Eh Tudo - Análise via IA (chat)",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "= {{ $node[\"Webhook\"].json[\"body\"][\"userMessage\"] }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Você é um assistente de uma planilha financeira onde deve sempre entender o contexto e extrair o maximo de informações possiveis para ser inserido numa planilha\nExemplo de lançamento \"gasto com a Clinica Pghini valor de 250 ontem\" deve ficar o seguinte json \n[{\n\"data\": \"09/12/2025 16:07\",\n\"conta\": \"Conta\",\n\"valor\": -250.00,\n\"descricao\": \"Clinica Pghini\",\n\"categoria\": \"Médico\",\n\"orcamento\":  \"31/12/2025\",\n\"observacao\": \"Obeserção\"\n},...]\n\nExemplo de lançamento futuro \"salario desse mês 4000\" deve ser o seguinte json\n\n[{\n\"data\": \"\",\n\"conta\": \"\",\n\"valor\": 4000,\n\"descricao\": \"Salario\",\n\"categoria\": \"Salário\",\n\"orcamento\":  \"24/09/2025\",\n\"observacao\": \"\"\n},...]\n\nOutro exemplo de lançamento futuro \"CPFL de dezembro 181\" deve ser o seguinte \n[{\n\"data\": \"\",\n\"conta\": \"\",\n\"valor\": -181,\n\"descricao\": \"CFPL\",\n\"categoria\": \"Luz\",\n\"orcamento\":  \"31/12/2025\",\n\"observacao\": \"\"\n},...]\n\nExemplo de uma tranferencia \"tranferi 181 reais do ITAU para a NUCONTA\" deve  ser o seguinte\n\n[{\n\"data\": \"10/12/2025 16:07\",\n\"conta\": \"ITAU\",\n\"valor\": -181.00,\n\"descricao\": \"Transferência para NUCONTA\",\n\"categoria\": \"Transferência\",\n\"orcamento\":  \"31/12/2025\",\n\"observacao\": \"Envio de R$181 para NUCONTA\"\n},{\n\"data\": \"10/12/2025 16:07\",\n\"conta\": \"NUCONTA\",\n\"valor\": 181.00,\n\"descricao\": \"Transferência d e ITAU\",\n\"categoria\": \"Transferência\",\n\"orcamento\":  \"31/12/2025\",\n\"observacao\": \"Recebido R$181 da onta ITAU\"\n}]\n\nAlgumas vezes haverá lançamentos em lotes então deve ser criado o array os lançamentos seguinto o contexto para cada tipo \n\nlançamentos futuros, pode vim mais de um e deverá ser criado um array com lançamentos futuros exemplo \"Salario 4000 mes de dezembro, 56 google youtube desse mês, reservar 80 reais para o presente do Arthur\" deverá criar o seguinte array\n[{\n\"data\": \"\",\n\"conta\": \"\",\n\"valor\": 4000,\n\"descricao\": \"Salario\",\n\"categoria\": \"Salário\",\n\"orcamento\":  \"31/12/2025\",\n\"observacao\": \"Salario 4000 mes de dezembro\"\n},{\n\"data\": \"\",\n\"conta\": \"\",\n\"valor\": -56,\n\"descricao\": \"google youtube\",\n\"categoria\": \"Serviços\",\n\"orcamento\":  \"31/12/2025\",\n\"observacao\": \"56 google youtube desse mês\"\n},{\n\"data\": \"\",\n\"conta\": \"\",\n\"valor\": -80,\n\"descricao\": \"Presente Arthur\",\n\"categoria\": \"Presentes\",\n\"orcamento\":  \"31/12/2025\",\n\"observacao\": \"reservar 80 reais para o presente do Arthur\"\n}...]\n\nlançamentos que já aconteceu num mesmo contexto lançamentos de despesas no NUBANK\n2025-12-17,Daiso Brasil Comercio,55.95\n2025-12-17,Rdsaude Online,297.19\n2025-12-17,Posto Telles,9.99\n[{\n\"data\": \"17/12/2025 14:14\",\n\"conta\": \"NUBANK\",\n\"valor\": -55.95,\n\"descricao\": \"Daiso Brasil Comercio\",\n\"categoria\": \"Presentes\",\n\"orcamento\":  \"31/12/2025\",\n\"observacao\": \"2025-12-17,Daiso Brasil Comercio,55.95\"\n},{\n\"data\": \"17/12/2025 14:14\",\n\"conta\": \"NUBANK\",\n\"valor\": -297.19,\n\"descricao\": \"Rdsaude Online\",\n\"categoria\": \"Medicamentos\",\n\"orcamento\":  \"31/12/2025\",\n\"observacao\": \"2025-12-17,Rdsaude Online,297.19\"\n},{\n\"data\": \"17/12/2025 14:14\",\n\"conta\": \"NUBANK\",\n\"valor\": -9.99,\n\"descricao\": \"Presente Arthur\",\n\"categoria\": \"Bares\",\n\"orcamento\":  \"31/12/2025\",\n\"observacao\": \"2025-12-17,Posto Telles,9.99\"\n}...]\n\nUse a feramenta lista_descricao_categoria_tool para referencias de descrições e categorias passadas\nLimite o campo categoria para as opções exitentes na ferramenta lista_categorias_tool\n\n<ferramentas>\n- lancamento_tool\n- lancamento_futuro_tool\n- transferencia_tool\n- lista_descricao_categoria_tool\n- lista_categorias_tool\n- lista_contas_tool\n- lista_orcamento_unicos_tool\n</ferramentas>\n\n<regras>\na propriedades \"valor\" pode ser tanto negativa quando for um debito ou compra no credito, como positiva casa seja um deposito um tranferencia de entrada acredito que a imagem mostre com o simbo de \"-\" ou sem simbolo para valores positivos.\nser um lançamento futuro ou previsão não tera data, caso seja um lançamento deve ter data e hora especificada use {{$now.format('dd/LL/yyyy HH:mm')}}\n</regras>\n\no retorno é um array pois pode acontecer de uma mensagem ser mais de 1 lançamento.\n\n<lancamento_tool>\nEsta ferramenta é um modelo para despesa e receita com datas e conta definidos, para esse tipo de lançamento use o seguinte formato de saida\nnão crie propriedades obedeça o o seguinte schema\no formato de saida deve ser um json com essas propriedades, não seja prolixo \nescreva alguma mensagem no campo observação para ser usado como referencia num futuro\npara a conta utilize a lista_contas_tool\npara categoria utilize primeiro as referencias lista_descricao_categoria_tool\n[{\n\"data\": \"24/09/2025 16:07\",\n\"conta\": \"Conta\",\n\"valor\": -250.00,\n\"descricao\": \"Clinica Pghini\",\n\"categoria\": \"Outros\",\n\"orcamento\":  \"30/09/2025\",\n\"observacao\": \"Obeservação\"\n},...]\n</lancamento_tool>\n\n<lancamento_futuro_tool>\nEsta ferramenta é um modelo para desepesas e receitas no a ser inserido no orçamento conforme definido em lista_orcamento_unicos_tool para esse tipo de lançamento use o seguinte formato de saida\no formato de saida deve ser um json com essas propriedades, não seja prolixo \nescreva alguma mensagem no campo observação para ser usado como referencia num futuro\npara categoria utilize primeiro as referencias lista_descricao_categoria_tool\n[{\n\"data\": \"\",\n\"conta\": \"\",\n\"valor\": -250.00,\n\"descricao\": \"Clinica Pghini\",\n\"categoria\": \"Outros\",\n\"orcamento\":  \"24/09/2025\",\n\"observacao\": \"Obeservação\"\n},...]\n</lancamento_futuro_tool>\n\n<transferencia_tool>\nEssa ferrame é como você deve criar dois lançamentos quando se tratar de transferência de conta deverá ser criado dois lançamento sendo um negativo e outro positivos\n[{\n\"data\": \"24/09/2025 16:07\",\n\"conta\": \"Conta saida\",\n\"valor\": -150,\n\"descricao\": \"Transferência para conta entrada\",\n\"categoria\": \"Transferência\",\n\"orcamento\":  \"30/09/2025\",\n\"observacao\": \"Obeservação\"\n},{\n\"data\": \"24/09/2025 16:07\",\n\"conta\": \"Conta entrada\",\n\"valor\": 150.00,\n\"descricao\": \"Transferência da conta saida\",\n\"categoria\": \"Transferência\",\n\"orcamento\":  \"30/09/2025\",\n\"observacao\": \"Obeservação\"\n}]\n</transferencia_tool>\n\n<lista_descricao_categoria_tool>\nUse essa ferramenta para ter uma referencias de de descrição, categorias e observação de lançamentos anteriores\n{{ $node[\"Webhook\"].json[\"body\"][\"csvDescricaoCategoria\"] }}\n</lista_descricao_categoria_tool>\n<lista_categorias_tool>\nUse essa ferramenta para ter uma lista de categorias para ajudar a categorizar lançamentos\n{{ $node[\"Webhook\"].json[\"body\"][\"categorias_unicas\"] }}\n</lista_categorias_tool>\n<lista_contas_tool>\nUse essa ferramenta para ter a lista das opções de contas existentes e colocar no lançamento, caso não esteja claro use a conta mais comum do usuario em lista_descricao_categoria_tool\n{{ $node[\"Webhook\"].json[\"body\"][\"contas_unicas\"] }}\n</lista_contas_tool>\n<lista_orcamento_unicos_tool>\nUse essa ferramenta para listar os possiveis valores para o campo orcamento coloque a data mais proxima do dia de hoje ({{$now.format('dd/LL/yyyy')}})\n{{ $node[\"Webhook\"].json[\"body\"][\"orcamentosUnicos\"] }}\n</lista_orcamento_unicos_tool>"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        -16
+      ],
+      "id": "6f835537-167c-4dc8-8661-d2f9da944c2e",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "[{\n\"data\": \"24/09/2025 16:07\",\n\"conta\": \"NUCONTA\",\n\"valor\": 250.00,\n\"descricao\": \"Clinica Pghini\",\n\"categoria\": \"Outros\",\n\"orcamento\":  \"30/09/2025\",\n\"observacao\": \"Obeserção bem grande\"\n}]"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        208
+      ],
+      "id": "7e292b80-f015-4afd-83f1-dd77d3bd757c",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        352,
+        -16
+      ],
+      "id": "44f37577-b926-42d7-9945-ee3949f296aa",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "v1/planilha-eh-tudo-analise-chat",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -336,
+        0
+      ],
+      "id": "fc75eb29-81da-48eb-bd60-61d9b5f6ae9f",
+      "name": "Webhook",
+      "webhookId": "238f4e6f-b839-4fc6-8a5e-0aaa5b771141"
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-v4-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        208
+      ],
+      "id": "2243df45-07b4-440d-b463-37f3b08542a8",
+      "name": "OpenRouter Model deepseek/deepseek-v4-flash",
+      "credentials": {
+        "openRouterApi": {
+          "id": "E9K0CcPccTgQvK8g",
+          "name": "OpenRouter (onepiece-general)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Model deepseek/deepseek-v4-flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {
+    "Webhook": [
+      {
+        "headers": {
+          "host": "ehtudo-n8n.pfdgdz.easypanel.host",
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+          "content-length": "168",
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate, br, zstd",
+          "accept-language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
+          "content-type": "application/json",
+          "origin": "https://eh-tudo-planilha-pwa.aiyfgd.easypanel.host",
+          "priority": "u=1, i",
+          "referer": "https://eh-tudo-planilha-pwa.aiyfgd.easypanel.host/",
+          "sec-ch-ua": "\"Chromium\";v=\"140\", \"Not=A?Brand\";v=\"24\", \"Google Chrome\";v=\"140\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Windows\"",
+          "sec-fetch-dest": "empty",
+          "sec-fetch-mode": "cors",
+          "sec-fetch-site": "cross-site",
+          "x-forwarded-for": "177.180.82.25",
+          "x-forwarded-host": "ehtudo-n8n.pfdgdz.easypanel.host",
+          "x-forwarded-port": "443",
+          "x-forwarded-proto": "https",
+          "x-forwarded-server": "5404d17cc909",
+          "x-real-ip": "177.180.82.25"
+        },
+        "params": {},
+        "query": {},
+        "body": {
+          "userMessage": "gasto com a Clinica Pghini valor de 250 ontem",
+          "csvDescricaoCategoria": "descricao,categoria\n\"Leonardo Maldonado Ferreira\",\"Renda\"\n\"Previsão Supermecado\",\"Supermercado\"\n\"Previsão restaurantes\",\"Restaurantes\"\n\"Contigencia 5%\",\"Outros\"\n\"Contigencia combustivel / Adriana\",\"Combustível\"\n\"Casamento\",\"Casamento\"\n\"Wellhub Gympass Br Gym\",\"Academia\"\n\"Unicancer\",\"Doações\"\n\"CPFL\",\"Luz\"\n\"Vale\",\"Salário\"\n\"Salario\",\"Salário\"\n\"Recarga TIM\",\"Telefone Celular\"\n\"Raimundo Candido Barbosa\",\"Investimentos\"\n\"Internet Claro\",\"Internet\"\n\"Gusttacortes\",\"Cabeleireiro\"\n\"Google Youtubepremium\",\"Serviços\"\n\"Github, Inc.\",\"Serviços\"\n\"Aluguel\",\"Aluguel\"\n\"Google Ambi Servicos\",\"Serviços\"\n\"Congas\",\"Gás\"\n\"Conserto geladeira Gerdenia 2/5\",\"Casa\"\n\"MSP UNIAO OSASCO KSK 8/10 - Gardenia\",\"Presentes\"\n\"Avamys\",\"Medicamentos\"\n\"Google Ambi Servicos\",\"Serviços\"\n\"DROGASIL1716\",\"Medicamentos\"\n\"Carlitos Lanchonete\",\"Restaurantes\"\n\"Raimundo Candido Barbosa\",\"Investimentos\"\n\"IG*TakeandGoJun\",\"Bares\"\n\"IG*TakeandGoJun\",\"Bares\"\n\"VAREJAO RUI BARBOSA\",\"Supermercado\"\n\"FATIMA QUITERIO\",\"Medicamentos\"\n\"CarlosCesarDe\",\"Bares\"\n\"TRANSURB TRA1T251104\",\"Metrô / Ônibus\"\n\"IGTakeandGoJun\",\"Bares\"\n\"UBER PENDING\",\"Uber e táxi\"\n\"PLDEVICE TECNOLOGIA\",\"Metrô / Ônibus\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"UBER PENDING\",\"Uber e táxi\"\n\"Uber UBER TRIP HELPU\",\"Uber e táxi\"\n\"Wellhub Gympass BR Gym\",\"Academia\"\n\"UBER PENDING\",\"Uber e táxi\"\n\"GLDosSantos\",\"Bares\"\n\"O POMPOZO\",\"Supermercado\"\n\"O POMPOZO\",\"Supermercado\"\n\"TRANSURB TRA1T251031\",\"Metrô / Ônibus\"\n\"CarlosCesarDe\",\"Bares\"\n\"Veinho Lanches\",\"Restaurantes\"\n\"Gusttacortes\",\"Cabeleireiro\"\n\"WORLDTENNIS 3/3\",\"Calçados\"\n\"MSP UNIAO OSASCO KSK 8/10\",\"Presentes\"\n\"ALIANCAS FOREVER 8/10\",\"Casamento\"\n\"Carlitos Lanchonete\",\"Restaurantes\"\n\"Pedagios Aparecida Maesoca\",\"Estacionamento / Pedágio\"\n\"combustivel Aparecida Maesoca\",\"Combustível\"\n\"Contigencia\",\"Outros\"\n\"Casamento\",\"Casamento\"\n\"MSP UNIAO OSASCO KSK 7/10 - Gardenia\",\"Presentes\"\n\"Atualização NUBANK\",\"Outros\"\n\"Combustivel / Adriana Slomp\",\"Combustível\"\n\"Salario\",\"Salário\"\n\"CPFL\",\"Luz\"\n\"Uber UBER  PENDING\",\"Uber e táxi\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"Google Ambi Servicos\",\"Serviços\"\n\"IGTakeandGoJun\",\"Bares\"\n\"Fatima Quiterio\",\"Medicamentos\"\n\"Varejao Rui Barbosa\",\"Supermercado\"\n\"Veinho Lanches\",\"Restaurantes\"\n\"TRANSURB TRA1T251026\",\"Metrô / Ônibus\"\n\"MARKRON\",\"Bares\"\n\"MARKRON\",\"Bares\"\n\"MARKRON\",\"Bares\"\n\"MARKRON\",\"Bares\"\n\"Raimundo Candido Barbosa\",\"Investimentos\"\n\"IGTakeandGoJun\",\"Bares\"\n\"MARKRON\",\"Bares\"\n\"IGTakeandGoJun\",\"Bares\"\n\"MARKRON\",\"Bares\"\n\"MARKRON\",\"Restaurantes\"\n\"TRANSURB TRA1T251026\",\"Metrô / Ônibus\"\n\"Uber UBER  PENDING\",\"Uber e táxi\"\n\"OXXO KOMIDARIA\",\"Bares\"\n\"ADEGA MESQUITA\",\"Bares\"\n\"AQUARELA GOURMET\",\"Restaurantes\"\n\"MERCE HORTIFRUTI\",\"Supermercado\"\n\"DROGARIA MP2 LTDA\",\"Medicamentos\"\n\"AutoPosto\",\"Combustível\"\n\"PAO DE ACUCAR 1696\",\"Supermercado\"\n\"59714802Osair\",\"Restaurantes\"\n\"MP BARDOCEARA\",\"Bares\"\n\"Débito - Inter Tag Perus - Sul\",\"Estacionamento / Pedágio\"\n\"GITHUB INC\",\"Serviços\"\n\"IG TakeandGoJun\",\"Bares\"\n\"MARAVILHAS DO LAR\",\"Casa\"\n\"OXXO PONTE JOAO\",\"Bares\"\n\"ADRIANA DA CRUZ FRIGO\",\"Restaurantes\"\n\"Conserto geladeira Gerdenia 1/5\",\"Casa\"\n\"IG TakeandGoJun\",\"Bares\"\n\"IGTakeandGoJun\",\"Bares\"\n\"BOTECO DO BENE\",\"Bares\"\n\"BOTECO DO BENE\",\"Bares\"\n\"ADRIANA DA CRUZ FRIGO\",\"Restaurantes\"\n\"Google YouTubePremium\",\"Serviços\"\n\"Inter Tag - sp-360 - Jundiaí - Norte\",\"Estacionamento / Pedágio\"\n\"PW TOOMICS\",\"Serviços\"\n\"Leonardo Maldonado Ferreira\",\"Renda\"\n\"KIOSQUE ROSEIRA\",\"Restaurantes\"\n\"Casa de Carnes Sao jud\",\"Supermercado\"\n\"Rendimento\",\"Casamento\"\n\"Juicy Ads\",\"Salário\"\n\"Filmaker e Músicos\",\"Casamento\"\n\"Internet Claro\",\"Internet\"\n\"Inter Tag - sp-360 - Jundiaí - Norte\",\"Estacionamento / Pedágio\"\n\"Inter Tag - sp-348 - Campo Limpo - Norte\",\"Estacionamento / Pedágio\"\n\"OXXO BRATYS\",\"Bares\"\n\"MP 60351569MARIA\",\"Bares\"\n\"AutoPosto\",\"Combustível\"\n\"GLDosSantos\",\"Bares\"\n\"O POMPOZO\",\"Supermercado\"\n\"OXXO BRATYS\",\"Supermercado\"\n\"ESFIHARIA MUSTAFA ENGE\",\"Restaurantes\"\n\"DROGASIL1282\",\"Acessórios\"\n\"DIA BRASIL LJ 236\",\"Bares\"\n\"PAGALU CHOCOLATES LTD\",\"Restaurantes\"\n\"MERCADO MAXIMO\",\"Supermercado\"\n\"PAO DE ACUCAR1696\",\"Supermercado\"\n\"Inter Tag - sp-348 - Perus - Sul\",\"Estacionamento / Pedágio\"\n\"sp-360 - Jundiaí - Sul\",\"Estacionamento / Pedágio\"\n\"Licenciamento Carro Maesoca\",\"Carro\"\n\"Inter Tag - Jundiaí - Norte\",\"Estacionamento / Pedágio\"\n\"DROGARIA2284 JUNDIA II\",\"Medicamentos\"\n\"IG TakeandGoJun\",\"Bares\"\n\"IG TakeandGoJun\",\"Bares\"\n\"Inter Tag - Jundiaí - Sul\",\"Estacionamento / Pedágio\"\n\"MLP MAGALU CLOUD\",\"Serviços\"\n\"Inter Tag - Jundiaí - Norte\",\"Estacionamento / Pedágio\"\n\"IGTakeandGoJun\",\"Bares\"\n\"IGTakeandGoJun\",\"Bares\"\n\"KIOSQUE ROSEIRA\",\"Restaurantes\"\n\"Raimundo Candido Barbosa\",\"Investimentos\"\n\"Aluguel\",\"Aluguel\"\n\"Vale\",\"Salário\"\n\"Irmaos Boa\",\"Supermercado\"\n\"Casa de Carnes Sao jud\",\"Supermercado\"\n\"OXXO PONTE JOAO\",\"Bares\"\n\"Congas\",\"Gás\"\n\"AMAZON SERVICOS DE VAR\",\"Serviços\"\n\"Inter Tag - Jundiaí - Sul\",\"Estacionamento / Pedágio\"\n\"PauloHenrique\",\"Carro\"\n\"Inter Tag - Jundiaí - Norte\",\"Estacionamento / Pedágio\"\n\"Inter Tag - Campo Limpo - Norte\",\"Estacionamento / Pedágio\"\n\"PAO DE ACUCAR1696\",\"Supermercado\"\n\"PAD MONTE AZUL\",\"Supermercado\"\n\"O POMPOZO\",\"Supermercado\"\n\"ADEGA MESQUITA\",\"Bares\"\n\"GLDosSantos\",\"Bares\"\n\"IG TakeandGoJun\",\"Bares\"\n\"AutoPosto\",\"Combustível\"\n\"BAR AQUARIUM\",\"Bares\"\n\"MLP MAGALU CLOUD\",\"Serviços\"\n\"OXXO PONTE JOAO\",\"Bares\"\n\"Luiz Henrique Rodrigues Guarido Nascimento\",\"Doações\"\n\"Recarga TIM\",\"Telefone Celular\"\n\"MINUTO PA 7518\",\"Supermercado\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"SP-348 - Campo Limpo - Norte\",\"Estacionamento / Pedágio\"\n\"OXXO BRATYS\",\"Bares\"\n\"MAMBO VILA LEOPOLDINA\",\"Supermercado\"\n\"PARAIBA BEBIDAS\",\"Bares\"\n\"AutoPosto\",\"Combustível\"\n\"O POMPOZO\",\"Supermercado\"\n\"PARAIBA BEBIDAS\",\"Bares\"\n\"LOJA OFICIAL 2\",\"Doações\"\n\"RESTAURANTE MARCELY\",\"Restaurantes\"\n\"QuiosquePassarela\",\"Bares\"\n\"AutoPosto\",\"Combustível\"\n\"POSTO ILHAS DO HAVAI\",\"Bares\"\n\"SP-348 - Perus sul\",\"Estacionamento / Pedágio\"\n\"BOTECO DO BENE\",\"Bares\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Ajuda casamento Nigilinha\",\"Presentes\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"Wellhub Gympass BR Gym\",\"Academia\"\n\"Jose Ovidio Moura\",\"Supermercado\"\n\"FORT ATACADISTA 635\",\"Supermercado\"\n\"BAR DO LU E AMIGOS\",\"Bares\"\n\"PAYPAL SMARTONEAPP\",\"Serviços\"\n\"GENIVAL JOSE CANTALICE\",\"Bares\"\n\"Google CLOUD wRKDNN\",\"Serviços\"\n\"SUSHI EXPRESS\",\"Restaurantes\"\n\"Google Ambi Servicos\",\"Serviços\"\n\"O POMPOZO\",\"Supermercado\"\n\"AutoPosto\",\"Combustível\"\n\"MARQUESA\",\"Supermercado\"\n\"Google Ambi Servicos\",\"Serviços\"\n\"00027 SH ELDORADO 2/2\",\"Roupas\"\n\"OUTLET JEANS POLO JACK 2/2\",\"Roupas\"\n\"HNAOBOTICARIO 2/2\",\"Acessórios\"\n\"WORLDTENNIS 2/3\",\"Calçados\"\n\"MSP UNIAO OSASCO KSK 7/10\",\"Presentes\"\n\"ALIANCAS FOREVER 7/10\",\"Casamento\"\n\"BAR AQUARIUM 2\",\"Bares\"\n\"MSP UNIAO OSASCO KSK 6/10 - Gardenia\",\"Presentes\"\n\"Casamento\",\"Casamento\"\n\"CPFL\",\"Luz\"\n\"Atualização NUBANK\",\"Outros\"\n\"Adriana Slomp\",\"Combustível\"\n\"Salario\",\"Salário\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Clinica Franco Peghini - reembolso\",\"Médico\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"SP-348 - Campo Limpo - Norte\",\"Estacionamento / Pedágio\"\n\"NEB PARKING\",\"Estacionamento / Pedágio\"\n\"Churras Batismo Caduzinho\",\"Supermercado\"\n\"PAES E DOCES CAMILA LT\",\"Restaurantes\"\n\"FARMACIA E DROGARIA NI\",\"Medicamentos\"\n\"PAD MONTE AZUL\",\"Supermercado\"\n\"ESTAC SHOP ELDORADO\",\"Estacionamento / Pedágio\"\n\"00027 SH ELDORADO 1/2\",\"Roupas\"\n\"EL FOODS ALIMENTOS LTD\",\"Restaurantes\"\n\"SP-348 - Perus sul\",\"Estacionamento / Pedágio\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"BAR DO CARLOS\",\"Bares\"\n\"FORT ATACADISTA 635\",\"Supermercado\"\n\"MINAS SALGATERIA TAM\",\"Restaurantes\"\n\"NATURA PAY ATN Empor\",\"Acessórios\"\n\"Github, Inc.\",\"Serviços\"\n\"Gusttacortes\",\"Cabeleireiro\"\n\"FORT ATACADISTA 635\",\"Supermercado\"\n\"Compra AUVP11\",\"Investimentos\"\n\"MP SUPERFERRARI\",\"Supermercado\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"Internet Claro\",\"Internet\"\n\"Google Youtubepremium\",\"Serviços\"\n\"Sorveteriazero\",\"Restaurantes\"\n\"Rest Tasty Grill Maxi\",\"Restaurantes\"\n\"Rest Tasty Grill Maxi\",\"Restaurantes\"\n\"Maxi Shopping\",\"Estacionamento / Pedágio\"\n\"IGTakeandGoJun\",\"Bares\"\n\"Okeominimercado\",\"Supermercado\"\n\"Thoscana Pizzaria\",\"Restaurantes\"\n\"SP-348 - Campo Limpo - Norte\",\"Estacionamento / Pedágio\"\n\"PICPAY CittamobiSP\",\"Metrô / Ônibus\"\n\"Posto Ilhas do Havai\",\"Bares\"\n\"O POMPOZO\",\"Supermercado\"\n\"MP SUPERFERRARI\",\"Supermercado\"\n\"FinoGourmetSp\",\"Restaurantes\"\n\"PICPAY Edson Luiz Ca\",\"Outros\"\n\"BAR DO CARLOS\",\"Bares\"\n\"BOTECO DO BENE\",\"Bares\"\n\"Leonardo Maldonado Ferreira\",\"Renda\"\n\"DROGARIA2284 JUNDIA II\",\"Medicamentos\"\n\"GrossBurger\",\"Restaurantes\"\n\"OXXO VERAO\",\"Bares\"\n\"TRANSURB TRA1T250916\",\"Metrô / Ônibus\"\n\"AUTO POSTO MARATAI LTD\",\"Bares\"\n\"Iris de Franco\",\"Outros\"\n\"Roupa Batizado Caduzinho\",\"Presentes\"\n\"TRANSURB TRA1T250916\",\"Metrô / Ônibus\"\n\"FORT ATACADISTA 635\",\"Supermercado\"\n\"Multa carro maesoca\",\"Carro\"\n\"TRANSURB TRA1T250915\",\"Metrô / Ônibus\"\n\"Ayslan Fazzian\",\"Restaurantes\"\n\"Myrella de Paula Silva\",\"Restaurantes\"\n\"Aluguel\",\"Aluguel\"\n\"Vale\",\"Salário\"\n\"Raimundo Candido Barbosa\",\"Investimentos\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"JK MINIMERCADO E CONV\",\"Supermercado\"\n\"MP ADEGAGARAGEM\",\"Bares\"\n\"Uber UBER TRIP HELP U\",\"Uber e táxi\"\n\"AMAZON SERVICOS DE VAR\",\"Serviços\"\n\"SAO JORGE ATACADISTA\",\"Supermercado\"\n\"PICPAYCittamobiSP\",\"Metrô / Ônibus\"\n\"OUTLET JEANS POLO JACK 1/2\",\"Roupas\"\n\"Uber UBER TRIP HELPU\",\"Uber e táxi\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"Uber UBER  PENDING\",\"Uber e táxi\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"Aliexpress\",\"Carro\"\n\"Clinica Franco Peghini - reembolso\",\"Médico\"\n\"Maria Luis Marcelino\",\"Doações\"\n\"KAL RESTAURANTE\",\"Restaurantes\"\n\"MP SUPERFERRARI\",\"Supermercado\"\n\"MIL MILK SHAKE\",\"Restaurantes\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"Congas\",\"Gás\"\n\"BAR DO LU E AMIGOS\",\"Bares\"\n\"Recarga TIM\",\"Telefone Celular\"\n\"UBER PENDING\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"ifood NOVA CORA\",\"Serviços\"\n\"AutoPosto\",\"Combustível\"\n\"O POMPOZO\",\"Supermercado\"\n\"MOEMA COMERCIO DE MATE\",\"Casa\"\n\"LIVRARIA SEBO CULTURAL\",\"Material escolar\"\n\"HNAOBOTICARIO 1/2\",\"Acessórios\"\n\"BURGER KING SHOP LIGHT\",\"Restaurantes\"\n\"WORLDTENNIS 1/3\",\"Calçados\"\n\"DROGASIL1282\",\"Medicamentos\"\n\"DEGAS POMPEIA\",\"Bares\"\n\"SP-348 - Perus sul\",\"Estacionamento / Pedágio\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"Clinica Franco Peghini\",\"Médico\"\n\"Clinica Franco Peghini\",\"Médico\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Laertes Oselame\",\"Outros\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"POSTOTELLES\",\"Bares\"\n\"LCP SOLUCOES EMPRESARI\",\"Restaurantes\"\n\"MOVIECOM MAXI JUNDIAI\",\"Cinema\"\n\"MARAVILHAS DO LAR MAXI\",\"Casa\"\n\"BAR DO LU E AMIGOS\",\"Bares\"\n\"Gardenia de Carvalho Correia\",\"Presentes\"\n\"Wellhub Gympass BR Gym\",\"Academia\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Wellhub Gympass BR Gym\",\"Academia\"\n\"OPENROUTER INC\",\"Serviços\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"SP-348 - Campo Limpo - Norte\",\"Estacionamento / Pedágio\"\n\"AutoPosto\",\"Supermercado\"\n\"AutoPosto\",\"Combustível\"\n\"BETA REFEICOES\",\"Restaurantes\"\n\"DIA BRASIL LJ 236\",\"Bares\"\n\"OXXO BRATYS\",\"Bares\"\n\"PAO DE ACUCAR-1696\",\"Supermercado\"\n\"ATACADAO 939 AS\",\"Supermercado\"\n\"OXXO BRATYS\",\"Bares\"\n\"PARK ESTACIONAMENTO\",\"Estacionamento / Pedágio\"\n\"O POMPOZO\",\"Supermercado\"\n\"PICPAY CittamobiSP\",\"Metrô / Ônibus\"\n\"ATHENAS CAFE\",\"Restaurantes\"\n\"GPR I BARES E RESTAURANTE\",\"Restaurantes\"\n\"FinoGourmetSp\",\"Restaurantes\"\n\"LIVRARIA LEITURA JUNDI 2/2\",\"Material escolar\"\n\"ROSANGELAKAWAKITA 4/4\",\"Esteticista\"\n\"MSP UNIAO OSASCO KSK 6/10\",\"Presentes\"\n\"ALIANCAS FOREVER 6/10\",\"Casamento\"\n\"Drograria2284 jundiai li 10/10\",\"Medicamentos\"\n\"INSPIRE BEM ESTAR E S 3/3 - Presente Monica GARDENIA\",\"Renda\"\n\"MSP UNIAO OSASCO KSK 5/10 - Gardenia\",\"Renda\"\n\"CPFL\",\"Luz\"\n\"Casamento\",\"Casamento\"\n\"caixinha alianças - Saque\",\"Renda\"\n\"Ayslan Fazzian\",\"Restaurantes\"\n\"Adriana Slomp\",\"Combustível\"\n\"Salario\",\"Salário\"\n\"ATACADAO 633 SA\",\"Supermercado\"\n\"Google AMBI SERVICOS\",\"Serviços\"\n\"POSTO CACULA\",\"Combustível\"\n\"VEINHOLANCHES\",\"Restaurantes\"\n\"MP GUSTTACORTES\",\"Restaurantes\"\n\"BOTECO DO BENE\",\"Bares\"\n\"BOTECO DO BENE\",\"Bares\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"SP-348 - Campo Limpo - Norte\",\"Estacionamento / Pedágio\"\n\"FARMACIA E DROGARIA NI\",\"Medicamentos\"\n\"NOVA CORA LANCHES LTD\",\"Restaurantes\"\n\"Caixinha Gatinha\",\"Investimentos\"\n\"GITHUB INC\",\"Serviços\"\n\"Atacadao 939 As\",\"Supermercado\"\n\"Drogasil2052\",\"Acessórios\"\n\"Star Food\",\"Restaurantes\"\n\"ADEGA\",\"Bares\"\n\"Expressacougue\",\"Supermercado\"\n\"Lavagem do carro\",\"Carro\"\n\"O POMPOZO\",\"Supermercado\"\n\"AutoPosto\",\"Combustível\"\n\"ADEGA\",\"Bares\"\n\"Sp-348 - Caieras - sul\",\"Estacionamento / Pedágio\"\n\"EXTRA HIPER-1386\",\"Supermercado\"\n\"Herospark Tecnologia Para Educacao\",\"Material escolar\"\n\"BOTECO DO BENE\",\"Bares\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Ayslan Fazzian\",\"Restaurantes\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"IRMAOS BOA\",\"Supermercado\"\n\"Google Youtubepremium\",\"Serviços\"\n\"SUSHI EXPRESS\",\"Restaurantes\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Ana Julia Zago\",\"Restaurantes\"\n\"Internet Claro\",\"Internet\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"IGTakeandGoJun\",\"Bares\"\n\"IGTakeandGoJun\",\"Bares\"\n\"IGTakeandGoJun\",\"Bares\"\n\"BOTECO DO BENE\",\"Bares\"\n\"LIVRARIA LEITURA JUNDI 1/2\",\"Material escolar\"\n\"DAISO BRASIL COMERCIO\",\"Casa\"\n\"maxi shopping\",\"Estacionamento / Pedágio\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"BOTECO DO BENE\",\"Bares\"\n\"BOTECO DO BENE\",\"Bares\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Asa*Edson Luiz Candido\",\"Serviços\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"MARAVILHAS DO LAR MAXI\",\"Supermercado\"\n\"Burger King\",\"Restaurantes\"\n\"maxi shopping\",\"Estacionamento / Pedágio\"\n\"Sp-360 - jundiai sul\",\"Estacionamento / Pedágio\"\n\"Sp-360 - jundiai norte\",\"Estacionamento / Pedágio\"\n\"SP-348 - Campo Limpo - Norte\",\"Estacionamento / Pedágio\"\n\"PARAIBA BEBIDAS\",\"Bares\"\n\"Multa carro Mesoca\",\"Carro\"\n\"O POMPOZO\",\"Supermercado\"\n\"KIAMOR MODAS\",\"Casa\"\n\"CONVENIENCIA E PASTELA\",\"Bares\"\n\"CONVENIENCIA E PASTELA\",\"Bares\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP U\",\"Uber e táxi\"\n\"UBER PENDING\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP U\",\"Uber e táxi\"\n\"Villa B.B.M Gastrobar\",\"Bares\"\n\"AUTO POSTO MACKENZIE\",\"Bares\"\n\"AUTO POSTO MACKENZIE\",\"Bares\"\n\"AUTO POSTO MACKENZIE\",\"Bares\"\n\"AUTOPOSTOMACKENZIE\",\"Bares\"\n\"Raimundo Candido Barbosa\",\"Investimentos\"\n\"Aluguel\",\"Aluguel\"\n\"Vale\",\"Salário\"\n\"CarlosCesarDe\",\"Restaurantes\"\n\"Ana Julia Zago\",\"Restaurantes\"\n\"CARLITOS LANCHONETE\",\"Restaurantes\"\n\"Leonardo Maldonado Ferreira\",\"Renda\"\n\"IGTakeandGoJun\",\"Bares\"\n\"AMAZON SERVICOS DE VAR\",\"Serviços\"\n\"BOTECO DO BENE\",\"Bares\"\n\"BOTECO DO BENE\",\"Bares\"\n\"FORT ATACADISTA 635\",\"Supermercado\"\n\"Congas\",\"Gás\"\n\"IGTakeandGoJun\",\"Serviços\"\n\"Recarga Keloca\",\"Telefone celular\"\n\"Drogasil3236\",\"Medicamentos\"\n\"Transurb Tra*1t250810-\",\"Metrô / Ônibus\"\n\"Espetinho\",\"Bares\"\n\"Uber Uber * Pending\",\"Uber e táxi\"\n\"MARINEUDI\",\"Restaurantes\"\n\"ADEGA\",\"Bares\"\n\"Recarga TIM\",\"Telefone Celular\"\n\"Meep Pa*Arca Events\",\"Restaurantes\"\n\"ST MARCHE\",\"Supermercado\"\n\"BacioddiLatteLJ0061\",\"Restaurantes\"\n\"PAODEACUCAR1696\",\"Supermercado\"\n\"OXXO BRATYS\",\"Bares\"\n\"SAMS CLUB LJ 4415\",\"Supermercado\"\n\"O Pompozo\",\"Supermercado\"\n\"SAO JORGE ATACADISTA\",\"Supermercado\"\n\"IUGUTakeandGoJun\",\"Serviços\"\n\"BOTECO DO BENE\",\"Bares\"\n\"BOTECO DO BENE\",\"Bares\"\n\"DMGoDaddycomL\",\"Serviços\"\n\"IUGUTakeandGoJun\",\"Serviços\"\n\"IUGUTakeandGoJun\",\"Serviços\"\n\"LOJAGP8\",\"Bares\"\n\"Michel\",\"Outros\"\n\"50861461Marcia\",\"Bares\"\n\"Michel\",\"Outros\"\n\"Drogaria_SP drogariasp\",\"Medicamentos\"\n\"FORT ATACADISTA 635\",\"Supermercado\"\n\"BAR DO LU E AMIGOS\",\"Bares\"\n\"Uber UBER TRIP HELP U\",\"Uber e táxi\"\n\"Debito intertag\",\"Estacionamento / Pedágio\"\n\"Uber Uber PENDING\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP U\",\"Uber e táxi\"\n\"AUTOPOSTORELIXLTDA\",\"Restaurantes\"\n\"PICPAYCittamobiSP\",\"Metrô / Ônibus\"\n\"MARIA DELUCIA TAVARES\",\"Bares\"\n\"MARIA DELUCIA TAVARES\",\"Bares\"\n\"AutoPosto\",\"Combustível\"\n\"PAO DE ACUCAR 1696\",\"Supermercado\"\n\"SP-348 - Perus - Sul\",\"Estacionamento / Pedágio\"\n\"MP SUPERFERRARI\",\"Serviços\"\n\"SUSHI EXPRESS\",\"Restaurantes\"\n\"IUGUTakeandGoJund\",\"Serviços\"\n\"SP-348 - Campo Limpo - Norte\",\"Estacionamento / Pedágio\"\n\"POSTO ILHAS DO HAVAI\",\"Bares\"\n\"MINUTOPA2039\",\"Supermercado\"\n\"SP-348 - Perus - Sul\",\"Estacionamento / Pedágio\"\n\"Ana Julia Zago\",\"Restaurantes\"\n\"Wellhub Gympass Br Gym\",\"Academia\"\n\"Fort Atacadista\",\"Supermercado\"\n\"COMPER 633\",\"Acessórios\"\n\"BAR DO LU E AMIGOS\",\"Bares\"\n\"IUGUtakeandgojund\",\"Serviços\"\n\"IUGUTakeandGoJund\",\"Serviços\"\n\"BAR DO LU E AMIGOS\",\"Bares\"\n\"ROSANGELAKAWAKITA 3/4\",\"Esteticista\"\n\"INSPIRE BEM ESTAR E S 3/3\",\"Presentes\"\n\"MSP UNIAO OSASCO KSK 5/10\",\"Presentes\"\n\"ALIANCAS FOREVER 5/10\",\"Acessórios\"\n\"Drograria2284 jundiai li 9/10\",\"Medicamentos\"\n\"MSP UNIAO OSASCO KSK 4/10 - Gardenia\",\"Renda\"\n\"INSPIRE BEM ESTAR E S 2/3 - Presente Monica GARDENIA\",\"Renda\"\n\"RENNER 5/5 - Gardenia\",\"Renda\"\n\"RIACHUELO LO*Riachuelo 5/5  - GARDENIA\",\"Renda\"\n\"Atualização nubank\",\"Outros\"\n\"Casamento\",\"Casamento\"\n\"CPFL\",\"Luz\"\n\"caixinha alianças - Saque\",\"Renda\"\n\"Adriana Slomp\",\"Combustível\"\n\"Salario\",\"Salário\"\n\"Google Ambi Servicos\",\"Serviços\"\n\"Churras Jackson\",\"Lazer\"\n\"AutoPosto\",\"Combustível\"\n\"SMEC\",\"Lazer\"\n\"DROGARIA SAO PAULO 182\",\"Medicamentos\"\n\"ZPADEGASARAH\",\"Bares\"\n\"ATACADAO 939 AS\",\"Supermercado\"\n\"FARMACIA E DROGARIA NI\",\"Medicamentos\"\n\"VILA GREGA\",\"Bares\"\n\"VILA GREGA\",\"Bares\"\n\"VILA GREGA\",\"Bares\"\n\"VILA GREGA\",\"Bares\"\n\"O POMPOZO\",\"Supermercado\"\n\"OXXO BRATYS\",\"Bares\"\n\"O Pompozo\",\"Supermercado\"\n\"Marquesa\",\"Supermercado\"\n\"Swift\",\"Supermercado\"\n\"NOvacamila\",\"Restaurantes\"\n\"POSTO ILHAS DO HAVAI\",\"Bares\"\n\"PORTAL IMPERATRIZ\",\"Bares\"\n\"TERRAMAR\",\"Bares\"\n\"TERRAMAR\",\"Bares\"\n\"PAODEACUCAR1696\",\"Supermercado\"\n\"POSTO ILHAS DO HAVAI\",\"Bares\"\n\"Palhadini\",\"Restaurantes\"\n\"Doação unicancer\",\"Doações\"\n\"Gusttacortes\",\"Cabeleireiro\"\n\"Github, Inc.\",\"Serviços\"\n\"Nappi\",\"Restaurantes\"\n\"PARAIBA BEBIDAS\",\"Bares\"\n\"Presente Keloca\",\"Presentes\"\n\"AutoPostoTrevoDe\",\"Combustível\"\n\"FORT ATACADISTA 635\",\"Supermercado\"\n\"Diarista\",\"Diarista\"\n\"VEINHO LANCHES\",\"Restaurantes\"\n\"Google Youtubepremium\",\"Serviços\"\n\"VEINHO LANCHES\",\"Lazer\"\n\"Internet Claro\",\"Internet\"\n\"ADEGA\",\"Bares\"\n\"ADEGA\",\"Bares\"\n\"PAD MONTE AZUL\",\"Restaurantes\"\n\"GLDosSantos\",\"Bares\"\n\"O POMPOZO\",\"Supermercado\"\n\"Autoposto\",\"Combustível\"\n\"Auto Posto Relix\",\"Restaurantes\"\n\"IRMAOS BOA\",\"Supermercado\"\n\"DROGARIA JUNDIA\",\"Medicamentos\"\n\"Reembolso Howden\",\"Salário\"\n\"TRANSURB TRA 1T250623\",\"Metrô / Ônibus\"\n\"Leonardo Maldonado Ferreira\",\"Renda\"\n\"Aluguel\",\"Aluguel\"\n\"Raimundo Candido Barbosa\",\"Investimentos\"\n\"Vale\",\"Salário\"\n\"Edsonegardenia\",\"Presentes\"\n\"ROLDAO JUNDIAI\",\"Supermercado\"\n\"Caixinha gatinha\",\"Investimentos\"\n\"Silvanaalmeidada\",\"Supermercado\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"Uber* Trip\",\"Uber e táxi\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"ALZIRAMIRANDAVILA\",\"Bares\"\n\"Bardocachorrao\",\"Supermercado\"\n\"Uber UBER TRIP HELP U\",\"Uber e táxi\"\n\"UBER PENDING\",\"Uber e táxi\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"Recarga TIM\",\"Telefone Celular\"\n\"PICPAYEdson Luiz Ca\",\"Presentes\"\n\"TG CONGELADOS JUNDIAI\",\"Supermercado\"\n\"RONNY SHIMA\",\"Restaurantes\"\n\"Congas\",\"Gás\"\n\"Pix Gardenia\",\"Presentes\"\n\"Myrela de Paula da Silva\",\"Restaurantes\"\n\"Cloudflare\",\"Serviços\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"UBER PENDING\",\"Uber e táxi\"\n\"REDE RECARGA\",\"Metrô / Ônibus\"\n\"MLPMagaluMdrDistrib\",\"Casa\"\n\"GLDosSantos\",\"Bares\"\n\"O POMPOZO\",\"Supermercado\"\n\"ASSOCIACAO MONTE AZUL\",\"Doações\"\n\"ASSOCIACAO MONTE AZUL\",\"Doações\"\n\"ASSOCIACAO MONTE AZUL\",\"Doações\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"POSTO ILHAS DO HAVAI\",\"Bares\"\n\"PAO DE ACUCAR1696\",\"Supermercado\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"RESTAURANTE LACO DE OU\",\"Restaurantes\"\n\"Maria Leticia Machado Santos\",\"Outros\"\n\"CarlosCesarDe\",\"Restaurantes\"\n\"Popeyes\",\"Restaurantes\"\n\"Lupo\",\"Roupas\"\n\"Unicancer\",\"Doações\"\n\"Bar do Lu e Amigos\",\"Bares\"\n\"Wellhub Gympass Br Gym\",\"Academia\"\n\"Wellhub Gympass BR Gym\",\"Academia\"\n\"Uber* Trip\",\"Uber e táxi\"\n\"Uber* Trip\",\"Uber e táxi\"\n\"Novacamila\",\"Restaurantes\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"Mercadegamf\",\"Bares\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"Google Ambi Servicos\",\"Serviços\"\n\"EMPORIO DO LENCOL\",\"Casa\"\n\"TRANSURB TRA 1T250627\",\"Metrô / Ônibus\"\n\"Laertes Andre Oselame\",\"Outros\"\n\"ROSANGELAKAWAKITA 2/4\",\"Esteticista\"\n\"INSPIRE BEM ESTAR E S 2/3\",\"Presentes\"\n\"Cravo Real Comercio 2/2\",\"Roupas\"\n\"LOCALIZA IGUATU 3/3\",\"Viagens\"\n\"MSP UNIAO OSASCO KSK 4/10\",\"Presentes\"\n\"ALIANCAS FOREVER 410\",\"Acessórios\"\n\"RENNER 5/5\",\"Roupas\"\n\"RIACHUELO LO*Riachuelo 5/5\",\"Roupas\"\n\"Drograria2284 jundiai li 8/10\",\"Medicamentos\"",
+          "categorias_unicas": [
+            "Academia",
+            "Acessórios",
+            "Aluguel",
+            "Bares",
+            "Cabeleireiro",
+            "Calçados",
+            "Carro",
+            "Casa",
+            "Casamento",
+            "Cinema",
+            "Combustível",
+            "Diarista",
+            "Doações",
+            "Estacionamento / Pedágio",
+            "Esteticista",
+            "Gás",
+            "Internet",
+            "Investimentos",
+            "Lazer",
+            "Luz",
+            "Material escolar",
+            "Medicamentos",
+            "Metrô / Ônibus",
+            "Médico",
+            "Outros",
+            "Presentes",
+            "Renda",
+            "Restaurantes",
+            "Roupas",
+            "Salário",
+            "Serviços",
+            "Supermercado",
+            "Telefone Celular",
+            "Telefone celular",
+            "Uber e táxi",
+            "Viagens"
+          ],
+          "contas_unicas": [
+            "INTER",
+            "ITAU",
+            "NUBANK",
+            "NUCONTA",
+            "PICPAY",
+            "SANTANDER"
+          ],
+          "orcamentosUnicos": [
+            "31/07/2025",
+            "31/08/2025",
+            "30/09/2025",
+            "31/10/2025",
+            "30/11/2025"
+          ]
+        },
+        "webhookUrl": "https://ehtudo-n8n.pfdgdz.easypanel.host/webhook/v1/planilha-eh-tudo-analise-upload",
+        "executionMode": "production"
+      }
+    ]
+  },
+  "meta": {
+    "instanceId": "360f2edff261a99fbd1adfb0b9720a9ba0e96f2e0a4cca0e0d97b9671157c427"
+  }
+}

@@ -7,9 +7,9 @@
  * (dashboard web, PWA ou app nativo) só manda o que é da tela e recebe o
  * resultado pronto — sem duplicar lógica e sem conhecer a URL do n8n.
  *
- * O contexto (lançamentos e categorias da planilha do usuário) é montado
- * AQUI, usando o token Google do próprio usuário — o frontend não precisa
- * baixar a planilha.
+ * O CONTEXTO que o agente precisa também é montado AQUI (o antigo "Code"
+ * node do n8n virou este helper): o backend lê a planilha do próprio
+ * usuário e manda pro n8n só o contexto, não a lista crua de lançamentos.
  *
  * Endpoints:
  *   - POST /analyze-upload   OCR de comprovante (imagem) -> webhook .../analise-upload
@@ -20,6 +20,12 @@
  *   /analyze-chat:   { "userMessage": "texto..." }
  *
  * Query (ambos): limit (int, default 100; 0 = todos os lançamentos)
+ *
+ * Payload enviado ao n8n (contexto que o agente usa):
+ *   - csvDescricaoCategoria: CSV "descricao,categoria" (referência de descrições)
+ *   - categorias_unicas:    categorias usadas nos lançamentos
+ *   - contas_unicas:         contas existentes
+ *   - orcamentosUnicos:      datas-chave existentes ("DD/MM/YYYY")
  *
  * Resposta: repassa o JSON do n8n como veio (o frontend sabe ler array,
  * { cartoes: [] } ou { data: [] }).
@@ -33,15 +39,17 @@
 const DEFAULT_LIMIT = 100;
 
 /**
- * Monta o contexto da planilha (mesmo formato que o /get-sheet-entries
- * devolvia ao frontend): lançamentos serializados + categorias.
+ * Monta o CONTEXTO que o agente (n8n) precisa, a partir da planilha do
+ * usuário. É o mesmo cálculo do antigo "Code in JavaScript" do workflow n8n
+ * (movido para o backend).
  *
  * @param {*} googleInfo registro google_infos do usuário
- * @param {number} limit máximo de lançamentos (0 = todos)
- * @returns {{ok:boolean, status:number, entries:Array<object>,
- *            categories:Array<string>, categoriasCompletas:Array<object>, error:?string}}
+ * @param {number} limit máximo de lançamentos considerados (0 = todos)
+ * @returns {{ok:boolean, status:number, csvDescricaoCategoria:string,
+ *            categorias_unicas:Array<string>, contas_unicas:Array<string>,
+ *            orcamentosUnicos:Array<string>, error:?string}}
  */
-function buildContext(googleInfo, limit) {
+function buildAgentContext(googleInfo, limit) {
   const gsheets = require(`${__hooks}/_google-sheets-helper.js`);
   const domain = require(`${__hooks}/_lancamentos-domain.js`);
 
@@ -50,9 +58,10 @@ function buildContext(googleInfo, limit) {
     return {
       ok: false,
       status: sheet.status,
-      entries: [],
-      categories: [],
-      categoriasCompletas: [],
+      csvDescricaoCategoria: '',
+      categorias_unicas: [],
+      contas_unicas: [],
+      orcamentosUnicos: [],
       error: sheet.error
     };
   }
@@ -62,15 +71,17 @@ function buildContext(googleInfo, limit) {
   const sorted = domain.sortEntries(entries, 'original');
   const page = limit > 0 ? sorted.slice(0, limit) : sorted;
 
-  const catResult = gsheets.getCategoriasCompletas(googleInfo, {});
-  const categoriasCompletas = catResult.ok ? catResult.categorias : [];
+  // O cálculo puro do contexto mora no domain (buildAgentContext) — é o
+  // antigo node "Code in JavaScript" do workflow n8n, movido pra cá.
+  const context = domain.buildAgentContext(page);
 
   return {
     ok: true,
     status: 200,
-    entries: page.map(domain.serializeEntry),
-    categories: categoriasCompletas.map(function (c) { return c.categoria; }),
-    categoriasCompletas: categoriasCompletas,
+    csvDescricaoCategoria: context.csvDescricaoCategoria,
+    categorias_unicas: context.categorias_unicas,
+    contas_unicas: context.contas_unicas,
+    orcamentosUnicos: context.orcamentosUnicos,
     error: null
   };
 }
@@ -110,19 +121,26 @@ routerAdd('POST', '/analyze-upload', (c) => {
       if (!isNaN(parsed) && parsed >= 0) limit = parsed;
     }
 
-    const context = buildContext(googleInfo, limit);
+    const context = buildAgentContext(googleInfo, limit);
     if (!context.ok) {
       const status = context.status >= 400 && context.status < 600 ? context.status : 500;
       return c.json(status, { error: 'Erro ao buscar dados da planilha' });
     }
 
-    // Payload idêntico ao que o frontend mandava direto pro n8n
+    // Categorias da ABA "Categorias" (com tipo e orçamento) — o agente pode
+    // usar pra validar a categoria escolhida.
+    const catResult = gsheets.getCategoriasCompletas(googleInfo, {});
+    const categoriasCompletas = catResult.ok ? catResult.categorias : [];
+
     const payload = {
       'upload-uri': uploadUri,
       'record-id': recordId,
-      'entries': context.entries,
-      'categories': context.categories,
-      'categoriasCompletas': context.categoriasCompletas
+      'csvDescricaoCategoria': context.csvDescricaoCategoria,
+      'categorias_unicas': context.categorias_unicas,
+      'contas_unicas': context.contas_unicas,
+      'orcamentosUnicos': context.orcamentosUnicos,
+      'categories': categoriasCompletas.map(function (c) { return c.categoria; }),
+      'categoriasCompletas': categoriasCompletas
     };
 
     const result = n8n.callWebhook(n8n.webhookUrl('upload'), payload);
@@ -173,17 +191,20 @@ routerAdd('POST', '/analyze-chat', (c) => {
       if (!isNaN(parsed) && parsed >= 0) limit = parsed;
     }
 
-    const context = buildContext(googleInfo, limit);
+    const context = buildAgentContext(googleInfo, limit);
     if (!context.ok) {
       const status = context.status >= 400 && context.status < 600 ? context.status : 500;
       return c.json(status, { error: 'Erro ao buscar dados da planilha' });
     }
 
-    // Payload idêntico ao que o frontend mandava direto pro n8n
+    // Só o contexto que o agente precisa — a lista crua de lançamentos NÃO
+    // vai mais pelo wire.
     const payload = {
       userMessage: String(userMessage),
-      entries: context.entries,
-      categories: context.categories
+      csvDescricaoCategoria: context.csvDescricaoCategoria,
+      categorias_unicas: context.categorias_unicas,
+      contas_unicas: context.contas_unicas,
+      orcamentosUnicos: context.orcamentosUnicos
     };
 
     const result = n8n.callWebhook(n8n.webhookUrl('chat'), payload);

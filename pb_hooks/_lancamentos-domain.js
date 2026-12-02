@@ -986,6 +986,68 @@ function buildDetails(entries, serialsOrcamentos, categoriasCompletas) {
 }
 
 // ============================================================================
+// Contexto pro agente de IA (n8n)
+// ============================================================================
+
+/**
+ * Monta o CONTEXTO que o agente de IA (fórmula do n8n) precisa a partir dos
+ * lançamentos normalizados.
+ *
+ * É o antigo node "Code in JavaScript" do workflow n8n, movido pro backend
+ * (vide `pb_hooks/analyze.pb.js`): o agente recebe só esse contexto, não a
+ * lista crua de lançamentos.
+ *
+ * @param {Array<object>} entries lançamentos já normalizados (normalizeRows)
+ * @returns {{csvDescricaoCategoria:string, categorias_unicas:Array<string>,
+ *            contas_unicas:Array<string>, orcamentosUnicos:Array<string>}}
+ */
+function buildAgentContext(entries) {
+  const list = entries || [];
+
+  // --- CSV "descricao,categoria" (aspas duplas escapadas) ---
+  const csvLines = ['descricao,categoria'];
+  list.forEach(function (e) {
+    const descricao = String(e.descricao || '').replace(/"/g, '""');
+    const categoria = String(e.categoria || '').replace(/"/g, '""');
+    csvLines.push('"' + descricao + '","' + categoria + '"');
+  });
+
+  // --- listas únicas ---
+  const categorias = [];
+  const contas = [];
+  const orcamentos = {}; // serial -> label ("DD/MM/YYYY")
+
+  list.forEach(function (e) {
+    const categoria = String(e.categoria || '').trim();
+    if (categoria && categorias.indexOf(categoria) === -1) categorias.push(categoria);
+
+    const conta = String(e.conta || '').trim();
+    if (conta && contas.indexOf(conta) === -1) contas.push(conta);
+
+    // só entram as datas-chave que existem de verdade (lançamento sem
+    // orçamento não gera data-chave)
+    if (e.orcamentoSerial !== null && e.orcamentoSerial !== undefined) {
+      orcamentos[e.orcamentoSerial] = e.orcamentoLabel;
+    }
+  });
+
+  categorias.sort();
+  contas.sort();
+
+  const orcamentosUnicos = Object.keys(orcamentos)
+    .map(Number)
+    .sort(function (a, b) { return a - b; })
+    .map(function (serial) { return orcamentos[serial]; });
+
+  return {
+    csvDescricaoCategoria: csvLines.join('\n'),
+    categorias_unicas: categorias,
+    contas_unicas: contas,
+    orcamentosUnicos: orcamentosUnicos
+  };
+}
+
+// ============================================================================
 // Helpers internos
 // ============================================================================
 
@@ -1075,5 +1137,8 @@ module.exports = {
   formatIsoDateLabel: formatIsoDateLabel,
   resolveProximoOrcamento: resolveProximoOrcamento,
   resolveOrcamentoMesAtual: resolveOrcamentoMesAtual,
-  buildDetails: buildDetails
+  buildDetails: buildDetails,
+
+  // contexto pro agente de IA (n8n)
+  buildAgentContext: buildAgentContext
 };

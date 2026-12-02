@@ -438,10 +438,10 @@ contas[], totalGeral, grafico[], graficoTotal, entradasPorCategoria{} }`
 ## 6.2. Análise via n8n (OCR e chat)
 
 > **A chamada ao n8n mora no BACKEND.** O frontend (dashboard web, PWA ou
-> app nativo) manda só o que é da tela; o backend monta o contexto (os
-> lançamentos e as categorias da planilha do próprio usuário) e repassa pro
-> webhook. Nenhum frontend precisa conhecer a URL do n8n nem baixar a
-> planilha pra isso.
+> app nativo) manda só o que é da tela; o backend monta o **contexto que o
+> agente precisa** (lê a planilha do próprio usuário) e repassa pro webhook.
+> Nenhum frontend precisa conhecer a URL do n8n nem baixar a planilha pra
+> isso.
 
 **`POST /analyze-upload`** — OCR de comprovante.
 - Body: `{ "upload-uri": "https://...", "record-id": "..." }`
@@ -449,13 +449,29 @@ contas[], totalGeral, grafico[], graficoTotal, entradasPorCategoria{} }`
   o backend **não** monta essa URL porque o host interno não é confiável
   atrás do proxy)
 - Query: `limit` (int, default 100; 0 = todos os lançamentos)
-- Payload enviado ao n8n (idêntico ao que o frontend mandava antes):
-  `{ 'upload-uri', 'record-id', entries[], categories[], categoriasCompletas[] }`
 
 **`POST /analyze-chat`** — texto natural ("cria um lançamento de 50 no mercado").
 - Body: `{ "userMessage": "..." }`
 - Query: `limit` (mesmo do de cima)
-- Payload enviado ao n8n: `{ userMessage, entries[], categories[] }`
+
+**Payload enviado ao n8n — só o CONTEXTO, nunca a lista crua de lançamentos:**
+
+| Campo | O que é |
+|---|---|
+| `csvDescricaoCategoria` | CSV `descricao,categoria` (aspas escapadas) — referência de descrições pra classificar |
+| `categorias_unicas` | categorias usadas nos lançamentos (ordenadas) |
+| `contas_unicas` | contas existentes (ordenadas) |
+| `orcamentosUnicos` | datas-chave existentes, em `DD/MM/YYYY` (ordenadas) |
+
+No `/analyze-upload` vão também `upload-uri`, `record-id`, `categories` (nomes
+da aba Categorias) e `categoriasCompletas` (categoria + tipo + orçamento).
+
+> Esse contexto é o **antigo node "Code in JavaScript" do workflow n8n**,
+> que foi movido pro backend (`buildAgentContext` em
+> `pb_hooks/_lancamentos-domain.js` — função pura, testável fora do PB;
+> o hook `pb_hooks/analyze.pb.js` só lê a planilha e repassa).
+> O workflow agora lê o contexto direto do body do webhook —
+> vide `n8n/README.md`.
 
 **Resposta**: o JSON do n8n é repassado como veio (o cliente aceita array,
 `{ cartoes: [] }` ou `{ data: [] }`). Erro do n8n vira 502 com
