@@ -201,7 +201,10 @@ sequenceDiagram
 ## Requisitos técnicos
 
 - **Webhook n8n** externo (não roda no nosso servidor):
-  - URL: `https://ehtudo-n8n.pfdgdz.easypanel.host/webhook/v1/planilha-eh-tudo-analise-upload`
+  - URL: configurada por variável de ambiente no backend
+    (`N8N_WEBHOOK_OCR_URL`, ou `N8N_WEBHOOK_BASE_URL` + o path do fluxo)
+    — ver `pb_hooks/_n8n-helper.js` e AGENTS.md §6.2. A URL não fica
+    versionada (o repo é público).
   - Input: imagem (multipart) ou base64
   - Output: JSON estruturado (inclui o campo `categoria` já sugerido)
 - **Frontend PWA**:

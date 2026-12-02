@@ -152,11 +152,18 @@ Arquivo `.env` na raiz (gitignored):
 GOOGLE_CLIENT_ID=seu_client_id
 GOOGLE_CLIENT_SECRET=seu_client_secret
 GOOGLE_REDIRECT_URI=http://localhost:8090/google-oauth-callback
+
+# Webhooks do n8n (análise de lançamentos) — ver §6.2
+N8N_WEBHOOK_BASE_URL=https://n8n.exemplo.com/webhook/v1
 ```
 
 ⚠️ O `.env.example` na raiz **só tem `GOOGLE_REDIRECT_URI`** e o resto
 fica em outro lugar — a config completa do OAuth pro login fica
 configurada **diretamente no PocketBase Admin UI** (`/_/`), não no `.env`.
+
+⚠️ **A URL do n8n NÃO pode ser hardcoded no repo** (é público e a URL do
+webhook é credencial). Sem `N8N_WEBHOOK_BASE_URL` (ou a URL específica do
+fluxo), `/analyze-chat` e `/analyze-upload` respondem **503**.
 
 ### Comandos (Windows / PowerShell)
 
@@ -334,7 +341,8 @@ routerAdd('POST', '/append-entry', (c) => {
 |---|---|
 | `pb_hooks/_lancamentos-domain.js` | **FONTE ÚNICA** das regras: conversão de data, normalização, classificação, filtros, ordenação, agregações, rótulos de tela (`buildActiveFilters`) e datas-chave sugeridas (`resolveProximoOrcamento` / `resolveOrcamentoMesAtual`). É JS puro (CommonJS) — sem `$app`/`$http` — então roda/testa fora do PB. |
 | `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. |
-| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (36 verificações) |
+| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (49 verificações) |
+| `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (11 verificações) |
 
 ### DTO do lançamento (o que o backend devolve)
 
@@ -480,9 +488,21 @@ da aba Categorias) e `categoriasCompletas` (categoria + tipo + orçamento).
 **Arquivos**: `pb_hooks/analyze.pb.js` (rotas + montagem do contexto) e
 `pb_hooks/_n8n-helper.js` (URL do webhook + POST).
 
-**URL do n8n** — variável de ambiente com fallback hardcoded no helper:
-- `N8N_WEBHOOK_OCR_URL` → `.../webhook/v1/planilha-eh-tudo-analise-upload`
-- `N8N_WEBHOOK_CHAT_URL` → `.../webhook/v1/planilha-eh-tudo-analise-chat`
+**URL do n8n — variável de ambiente, SEM fallback hardcoded** (o repo é
+público; a URL do webhook é credencial e não fica versionada):
+
+| Variável | O que é |
+|---|---|
+| `N8N_WEBHOOK_BASE_URL` | base dos webhooks, já com o prefixo de versão (ex.: `https://n8n.exemplo.com/webhook/v1`) — o sufixo do fluxo é acrescentado automaticamente |
+| `N8N_WEBHOOK_OCR_URL` | URL **completa** do fluxo de OCR (tem prioridade sobre a base) |
+| `N8N_WEBHOOK_CHAT_URL` | URL **completa** do fluxo de chat (tem prioridade sobre a base) |
+
+Ordem de resolução (helper `_n8n-helper.js`): URL específica do fluxo →
+base + suffix do fluxo → **não configurado**.
+
+> Sem nenhuma delas, `/analyze-upload` e `/analyze-chat` respondem **503**
+> com `{ error: 'Análise por IA indisponível: ... não configurada ...' }`.
+> Erro do n8n (webhook respondeu non-2xx) vira 502.
 
 ⚠️ **Não reintroduzir a chamada direta no frontend.** O PWA já foi migrado
 (antes ele chamava a URL do n8n e mandava `entries`/`categories` no corpo).
@@ -1067,6 +1087,7 @@ Prod: relativo → mesmo domínio. **POCKETBASE_URL sempre absoluto**
 | `LICENSE.md` | raiz | MIT |
 | `pb_hooks/README.md` | `pb_hooks/` | Documenta endpoints Google OAuth |
 | `tests/lancamentos-domain.test.mjs` | `tests/` | Teste diferencial das regras de lançamentos (backend vs frontend antigo). Rodar: `node tests/lancamentos-domain.test.mjs` |
+| `tests/n8n-helper.test.mjs` | `tests/` | Teste da resolução da URL do n8n (env var) + guarda contra URL hardcoded. Rodar: `node tests/n8n-helper.test.mjs` |
 | `pwa/OAUTH_CONFIG.md` | `pwa/` | **Setup OAuth login** do PWA — bem completo |
 | `pwa/ref/20251122 OAUTH_SETUP.md` | `pwa/ref/` | Idem, mais antigo |
 | `pwa/ref/20251122 OAUTH_IMPLEMENTATION_SUMMARY.md` | `pwa/ref/` | Resumo da implementação |

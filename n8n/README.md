@@ -42,6 +42,36 @@ webhook:
 O *prompt* continua `{{ $node["Webhook"].json["body"]["userMessage"] }}` e o
 *Structured Output Parser* + *Respond to Webhook* não mudam.
 
+## Configurar a URL do n8n (variável de ambiente)
+
+A URL do webhook **não fica no código** — o repo é público e essa URL é
+credencial. O backend resolve no arranque, por esta ordem:
+
+1. `N8N_WEBHOOK_CHAT_URL` / `N8N_WEBHOOK_OCR_URL` — URL **completa** de cada
+   fluxo (tem prioridade sobre a base).
+2. `N8N_WEBHOOK_BASE_URL` — base dos dois fluxos; o path é acrescentado
+   automaticamente:
+   - `<base>/planilha-eh-tudo-analise-upload`
+   - `<base>/planilha-eh-tudo-analise-chat`
+
+Exemplo (base já com o prefixo de versão):
+
+```bash
+N8N_WEBHOOK_BASE_URL=https://n8n.exemplo.com/webhook/v1
+```
+
+Sem nenhuma delas, `/analyze-chat` e `/analyze-upload` respondem **503** —
+falha explícita, em vez de tentar chamar uma URL inexistente.
+
+Onde definir:
+
+- **Produção**: variável de ambiente do serviço no Easypanel (container do
+  PocketBase).
+- **Dev local**: arquivo `.env` na raiz do repo (gitignored).
+
+A resolução está em `pb_hooks/_n8n-helper.js` (`resolveWebhookConfig`) e é
+coberta por `tests/n8n-helper.test.mjs`.
+
 ## Importar
 
 `planilha-eh-tudo-analise-chat.json` é o workflow já ajustado (nodes,
@@ -49,6 +79,11 @@ conexões e pinData no formato novo). No n8n: **Workflows → Import from File**
 
 > O pinData vem preenchido com o payload novo — dá pra testar o agent
 > direto no n8n, sem chamar o backend.
+>
+> O path do webhook no workflow (`v1/planilha-eh-tudo-analise-chat`) tem que
+> bater com o que o backend monta a partir da base. Se você mudar o path no
+> n8n, ajuste `PATH_CHAT`/`PATH_OCR` em `pb_hooks/_n8n-helper.js` (ou use a
+> URL completa via env var).
 
 ## Fluxo de OCR
 

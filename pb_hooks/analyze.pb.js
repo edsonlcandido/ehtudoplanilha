@@ -21,6 +21,12 @@
  *
  * Query (ambos): limit (int, default 100; 0 = todos os lançamentos)
  *
+ * Configuração (variáveis de ambiente — ver `pb_hooks/_n8n-helper.js`):
+ *   N8N_WEBHOOK_BASE_URL   base dos webhooks (ex.: https://n8n.exemplo.com/webhook/v1)
+ *   N8N_WEBHOOK_OCR_URL    URL completa do fluxo de OCR  (tem prioridade)
+ *   N8N_WEBHOOK_CHAT_URL   URL completa do fluxo de chat (tem prioridade)
+ * Sem nenhuma delas o fluxo responde 503 (nada de URL hardcoded no repo).
+ *
  * Payload enviado ao n8n (contexto que o agente usa):
  *   - csvDescricaoCategoria: CSV "descricao,categoria" (referência de descrições)
  *   - categorias_unicas:    categorias usadas nos lançamentos
@@ -101,6 +107,18 @@ routerAdd('POST', '/analyze-upload', (c) => {
       return c.json(401, { error: 'Usuário não autenticado' });
     }
 
+    // A URL do n8n é configuração do servidor (env var). Se não estiver
+    // configurada, o fluxo não pode rodar — erro claro em vez de tentar
+    // chamar uma URL vazia.
+    const wf = n8n.webhookConfig('upload');
+    if (!wf.configurado) {
+      console.log('[analyze-upload] n8n não configurado. Defina N8N_WEBHOOK_BASE_URL ou ' + wf.env);
+      return c.json(503, {
+        error: 'Análise por IA indisponível: integração n8n não configurada no servidor',
+        message: 'Análise por IA indisponível: integração n8n não configurada no servidor'
+      });
+    }
+
     const body = c.requestInfo().body || {};
     const uploadUri = body['upload-uri'] || body.uploadUri;
     if (!uploadUri) {
@@ -143,7 +161,7 @@ routerAdd('POST', '/analyze-upload', (c) => {
       'categoriasCompletas': categoriasCompletas
     };
 
-    const result = n8n.callWebhook(n8n.webhookUrl('upload'), payload);
+    const result = n8n.callWebhook(wf.url, payload);
     if (!result.ok) {
       console.log('[analyze-upload] Falha no webhook:', result.status, result.error);
       const status = result.status >= 400 && result.status < 600 ? result.status : 502;
@@ -171,6 +189,18 @@ routerAdd('POST', '/analyze-chat', (c) => {
     const auth = c.auth;
     if (!auth || !auth.id) {
       return c.json(401, { error: 'Usuário não autenticado' });
+    }
+
+    // A URL do n8n é configuração do servidor (env var). Se não estiver
+    // configurada, o fluxo não pode rodar — erro claro em vez de tentar
+    // chamar uma URL vazia.
+    const wf = n8n.webhookConfig('chat');
+    if (!wf.configurado) {
+      console.log('[analyze-chat] n8n não configurado. Defina N8N_WEBHOOK_BASE_URL ou ' + wf.env);
+      return c.json(503, {
+        error: 'Análise por IA indisponível: integração n8n não configurada no servidor',
+        message: 'Análise por IA indisponível: integração n8n não configurada no servidor'
+      });
     }
 
     const body = c.requestInfo().body || {};
@@ -207,7 +237,7 @@ routerAdd('POST', '/analyze-chat', (c) => {
       orcamentosUnicos: context.orcamentosUnicos
     };
 
-    const result = n8n.callWebhook(n8n.webhookUrl('chat'), payload);
+    const result = n8n.callWebhook(wf.url, payload);
     if (!result.ok) {
       console.log('[analyze-chat] Falha no webhook:', result.status, result.error);
       const status = result.status >= 400 && result.status < 600 ? result.status : 502;

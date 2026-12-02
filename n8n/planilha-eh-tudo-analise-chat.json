@@ -141,28 +141,7 @@
     "Webhook": [
       {
         "headers": {
-          "host": "ehtudo-n8n.pfdgdz.easypanel.host",
-          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
-          "content-length": "168",
-          "accept": "*/*",
-          "accept-encoding": "gzip, deflate, br, zstd",
-          "accept-language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
-          "content-type": "application/json",
-          "origin": "https://eh-tudo-planilha-pwa.aiyfgd.easypanel.host",
-          "priority": "u=1, i",
-          "referer": "https://eh-tudo-planilha-pwa.aiyfgd.easypanel.host/",
-          "sec-ch-ua": "\"Chromium\";v=\"140\", \"Not=A?Brand\";v=\"24\", \"Google Chrome\";v=\"140\"",
-          "sec-ch-ua-mobile": "?0",
-          "sec-ch-ua-platform": "\"Windows\"",
-          "sec-fetch-dest": "empty",
-          "sec-fetch-mode": "cors",
-          "sec-fetch-site": "cross-site",
-          "x-forwarded-for": "177.180.82.25",
-          "x-forwarded-host": "ehtudo-n8n.pfdgdz.easypanel.host",
-          "x-forwarded-port": "443",
-          "x-forwarded-proto": "https",
-          "x-forwarded-server": "5404d17cc909",
-          "x-real-ip": "177.180.82.25"
+          "content-type": "application/json"
         },
         "params": {},
         "query": {},
@@ -223,7 +202,6 @@
             "30/11/2025"
           ]
         },
-        "webhookUrl": "https://ehtudo-n8n.pfdgdz.easypanel.host/webhook/v1/planilha-eh-tudo-analise-upload",
         "executionMode": "production"
       }
     ]
