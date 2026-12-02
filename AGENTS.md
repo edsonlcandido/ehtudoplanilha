@@ -502,6 +502,9 @@ da aba Categorias) e `categoriasCompletas` (categoria + tipo + orçamento).
 **Arquivos**: `pb_hooks/analyze.pb.js` (rotas),
 `pb_hooks/_analyze-context.js` (montagem do CONTEXTO do agente) e
 `pb_hooks/_n8n-helper.js` (URL do webhook + POST).
+**Workflows**: `n8n/planilha-eh-tudo-analise-chat.json` e
+`n8n/planilha-eh-tudo-analise-upload.json` (importar no n8n) — contrato
+travado por `tests/n8n-workflows.test.mjs`.
 
 **URL do n8n — variável de ambiente, SEM fallback hardcoded** (o repo é
 público; a URL do webhook é credencial e não fica versionada):

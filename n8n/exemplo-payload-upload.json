@@ -1,0 +1,43 @@
+{
+  "upload-uri": "https://planilha.ehtudo.app/api/files/EXEMPLO/comprovante.jpg",
+  "record-id": "EXEMPLO000000000",
+  "csvDescricaoCategoria": "descricao,categoria\n\"Drograria2284 jundiai li 8/10\",\"Medicamentos\"\n\"RIACHUELO LO*Riachuelo 5/5\",\"Roupas\"\n\"RENNER 5/5\",\"Roupas\"\n\"ALIANCAS FOREVER 410\",\"Acessórios\"\n\"MSP UNIAO OSASCO KSK 4/10\",\"Presentes\"\n\"LOCALIZA IGUATU 3/3\",\"Viagens\"\n\"Cravo Real Comercio 2/2\",\"Roupas\"\n\"INSPIRE BEM ESTAR E S 2/3\",\"Presentes\"\n\"ROSANGELAKAWAKITA 2/4\",\"Esteticista\"\n\"Laertes Andre Oselame\",\"Outros\"\n\"TRANSURB TRA 1T250627\",\"Metrô / Ônibus\"\n\"EMPORIO DO LENCOL\",\"Casa\"\n\"Google Ambi Servicos\",\"Serviços\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"Mercadegamf\",\"Bares\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP\",\"Uber e táxi\"\n\"Novacamila\",\"Restaurantes\"\n\"Uber* Trip\",\"Uber e táxi\"\n\"Uber* Trip\",\"Uber e táxi\"\n\"Wellhub Gympass BR Gym\",\"Academia\"\n\"Wellhub Gympass Br Gym\",\"Academia\"\n\"Bar do Lu e Amigos\",\"Bares\"\n\"Unicancer\",\"Doações\"\n\"Lupo\",\"Roupas\"\n\"Popeyes\",\"Restaurantes\"\n\"CarlosCesarDe\",\"Restaurantes\"\n\"Maria Leticia Machado Santos\",\"Outros\"\n\"RESTAURANTE LACO DE OU\",\"Restaurantes\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"PAO DE ACUCAR1696\",\"Supermercado\"\n\"POSTO ILHAS DO HAVAI\",\"Bares\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"ASSOCIACAO MONTE AZUL\",\"Doações\"\n\"ASSOCIACAO MONTE AZUL\",\"Doações\"\n\"ASSOCIACAO MONTE AZUL\",\"Doações\"\n\"O POMPOZO\",\"Supermercado\"\n\"GLDosSantos\",\"Bares\"\n\"MLPMagaluMdrDistrib\",\"Casa\"\n\"REDE RECARGA\",\"Metrô / Ônibus\"\n\"UBER PENDING\",\"Uber e táxi\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"Cloudflare\",\"Serviços\"\n\"Myrela de Paula da Silva\",\"Restaurantes\"\n\"Pix Gardenia\",\"Presentes\"\n\"Congas\",\"Gás\"\n\"RONNY SHIMA\",\"Restaurantes\"\n\"TG CONGELADOS JUNDIAI\",\"Supermercado\"\n\"PICPAYEdson Luiz Ca\",\"Presentes\"\n\"Recarga TIM\",\"Telefone Celular\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"UBER PENDING\",\"Uber e táxi\"\n\"Uber UBER TRIP HELP U\",\"Uber e táxi\"\n\"Bardocachorrao\",\"Supermercado\"\n\"ALZIRAMIRANDAVILA\",\"Bares\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"Uber* Trip\",\"Uber e táxi\"\n\"UBER TRIP\",\"Uber e táxi\"\n\"Uber UBER PENDING\",\"Uber e táxi\"\n\"Silvanaalmeidada\",\"Supermercado\"\n\"Caixinha gatinha\",\"Investimentos\"\n\"ROLDAO JUNDIAI\",\"Supermercado\"\n\"Edsonegardenia\",\"Presentes\"\n\"Vale\",\"Salário\"\n\"Raimundo Candido Barbosa\",\"Investimentos\"\n\"Aluguel\",\"Aluguel\"\n\"Leonardo Maldonado Ferreira\",\"Renda\"\n\"TRANSURB TRA 1T250623\",\"Metrô / Ônibus\"\n\"Reembolso Howden\",\"Salário\"\n\"DROGARIA JUNDIA\",\"Medicamentos\"\n\"IRMAOS BOA\",\"Supermercado\"\n\"Auto Posto Relix\",\"Restaurantes\"\n\"Autoposto\",\"Combustível\"\n\"O POMPOZO\",\"Supermercado\"\n\"GLDosSantos\",\"Bares\"\n\"PAD MONTE AZUL\",\"Restaurantes\"\n\"ADEGA\",\"Bares\"\n\"ADEGA\",\"Bares\"\n\"Internet Claro\",\"Internet\"\n\"VEINHO LANCHES\",\"Lazer\"\n\"Google Youtubepremium\",\"Serviços\"\n\"VEINHO LANCHES\",\"Restaurantes\"\n\"Diarista\",\"Diarista\"\n\"FORT ATACADISTA 635\",\"Supermercado\"\n\"AutoPostoTrevoDe\",\"Combustível\"\n\"Presente Keloca\",\"Presentes\"\n\"PARAIBA BEBIDAS\",\"Bares\"\n\"Nappi\",\"Restaurantes\"\n\"Github, Inc.\",\"Serviços\"\n\"Gusttacortes\",\"Cabeleireiro\"\n\"Doação unicancer\",\"Doações\"\n\"Palhadini\",\"Restaurantes\"\n\"POSTO ILHAS DO HAVAI\",\"Bares\"\n\"PAODEACUCAR1696\",\"Supermercado\"\n\"TERRAMAR\",\"Bares\"\n\"TERRAMAR\",\"Bares\"\n\"PORTAL IMPERATRIZ\",\"Bares\"\n\"POSTO ILHAS DO HAVAI\",\"Bares\"",
+  "categorias_unicas": [
+    "Academia",
+    "Acessórios",
+    "Aluguel",
+    "Bares",
+    "Cabeleireiro",
+    "Casa",
+    "Combustível",
+    "Diarista",
+    "Doações",
+    "Esteticista",
+    "Gás",
+    "Internet",
+    "Investimentos",
+    "Lazer",
+    "Medicamentos",
+    "Metrô / Ônibus",
+    "Outros",
+    "Presentes",
+    "Renda",
+    "Restaurantes",
+    "Roupas",
+    "Salário",
+    "Serviços",
+    "Supermercado",
+    "Telefone Celular",
+    "Uber e táxi",
+    "Viagens"
+  ],
+  "contas_unicas": [
+    "INTER",
+    "NUBANK",
+    "NUCONTA",
+    "PICPAY"
+  ],
+  "orcamentosUnicos": [
+    "31/07/2025"
+  ]
+}
