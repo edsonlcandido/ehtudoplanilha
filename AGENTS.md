@@ -885,7 +885,10 @@ as URLs são derivadas em `pwa/src/config.ts` baseado em
   `isDev`:
   - Dev: `http://localhost:5174/` → Vite proxy do PWA intercepta
     `/api/*` e os 21 custom endpoints, repassando pro PB em `:8090`.
-  - Prod: `https://planilha.ehtudo.app/` → PB serve no mesmo domínio.
+  - Prod: `` `${window.location.origin}/` `` → o PB do **mesmo host** que
+    serviu o PWA. Assim o **mesmo bundle** funciona em produção e em
+    staging (`dev.planilha.ehtudo.app` → backend de staging), sem URL
+    fixa no código.
   - **⚠️ NÃO passar `''` (vazio):** o `buildURL()` do
     `pocketbase@0.26.x` (vide `pocketbase.es.mjs:1`) trata URL
     vazia/relativa como `window.location.origin +
@@ -895,11 +898,19 @@ as URLs são derivadas em `pwa/src/config.ts` baseado em
     quebra **todas** as chamadas do SDK. **Esse bug também quebraria
     em prod** se o PWA tentasse fazer chamadas via SDK a partir de uma
     rota em `/pwa/...`. A regra é: sempre URL absoluta.
+  - **⚠️ NÃO fixar o host de produção aqui.** Em 2026-12-01 o PWA tinha
+    `https://planilha.ehtudo.app/` hardcoded: aberto no staging, ele
+    chamava `/analyze-chat` (e todo o resto) **na produção** — o
+    usuário testava o app do staging e batia no backend de prod. O
+    dashboard (`src/config/env.ts`) já usava `window.location.origin`;
+    o PWA ficou para trás.
 - **Dashboard URLs** (`DASHBOARD_URL`, etc): em dev apontam pra
   `http://localhost:5173/`; em prod usam paths relativos
   (`/dashboard/...`).
-- **Webhooks n8n** (OCR/Chat): hardcoded em `config.ts` (mesmo em
-  dev e prod, n8n é hospedado e acessível).
+- **Webhooks n8n** (OCR/Chat): **não ficam no frontend**. O PWA chama
+  `/analyze-upload` e `/analyze-chat` (paths relativos) e o **backend**
+  (`pb_hooks/analyze.pb.js`) é que fala com o n8n — a URL do n8n é env
+  var do servidor (ver §6.2).
 - **Endpoints PB** (`/get-sheet-entries`, etc): usados como paths
   relativos (sem `https://...`), mesma lógica do PB base.
 
@@ -1071,8 +1082,11 @@ Frontend faz **DOIS POSTs** sequenciais em `/append-entry`:
 | **dev vs prod env** | PWA usa estratégia "Opção C" — **zero .env files**,
 URLs derivadas em `pwa/src/config.ts` baseado em
 `import.meta.env.DEV`. Dev: localhost:5174 + proxy → PB:8090.
-Prod: relativo → mesmo domínio. **POCKETBASE_URL sempre absoluto**
-(vide §10 — URL vazia quebra o `buildURL` do pocketbase@0.26.x). |
+Prod: `window.location.origin` → **PB do mesmo host** (staging fala com
+staging, prod com prod). **POCKETBASE_URL sempre absoluto**
+(vide §10 — URL vazia quebra o `buildURL` do pocketbase@0.26.x). **NUNCA
+fixar o host de produção**: o PWA hardcoded chamava a produção mesmo
+aberto no staging (bug de 2026-12-01). |
 | **Easypanel** | Termina TLS, mas NÃO envia `X-Forwarded-Host` (só `X-Forwarded-Proto`). Em prod, `request.url` chega como `localhost:3000` no Next.js — mas isso é problema de outro projeto (arvio), aqui não tem isso. |
 
 ---

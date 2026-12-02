@@ -8,16 +8,13 @@
  * Em dev: POCKETBASE_URL = `http://localhost:5174/` → Vite proxy do PWA
  *         intercepta `/api/*` e os custom endpoints, repassando pro PB
  *         em `http://localhost:8090`.
- * Em prod: POCKETBASE_URL = `https://planilha.ehtudo.app/` → PB serve
- *          tudo no mesmo domínio.
+ * Em prod: POCKETBASE_URL = `window.location.origin` → o PB do MESMO host
+ *          que serviu o PWA. Assim staging (`dev.planilha.ehtudo.app`) fala
+ *          com o staging, e produção fala com a produção — o mesmo bundle
+ *          funciona nos dois sem URL fixa.
  *
  * - **Dashboard**: derivado do `window.location` + `/dashboard/...` em
  *   prod, ou `http://localhost:5173/dashboard/...` em dev.
- * - **Webhooks n8n** (OCR/chat): hardcoded, mesmo em dev e prod
- *   (n8n é hospedado e acessível publicamente).
- *
- * Se precisar de override temporário em dev (ex: testar webhook
- * local), é só editar o valor aqui.
  */
 
 const isDev = import.meta.env.DEV
@@ -42,13 +39,20 @@ const isDev = import.meta.env.DEV
  *
  * - Em dev: `http://localhost:5174/` → Vite proxy intercepta `/api/*`
  *   e os custom endpoints, repassando pro PB em `:8090`.
- * - Em prod: `https://planilha.ehtudo.app/` → PB serve no mesmo domínio.
+ * - Em prod: `window.location.origin` → o PB do MESMO host que serviu o
+ *   PWA. O PB serve o PWA em `/pwa/` e os endpoints na raiz, então a
+ *   origin + `/analyze-chat` acerta o backend certo em QUALQUER ambiente
+ *   (staging `dev.planilha.ehtudo.app` → staging, produção → produção).
+ *   **Não fixar o host aqui**: URL fixa faz o staging falar com a
+ *   produção (bug de 2026-12-01).
  *
- * Se quiser apontar pra outro ambiente, sobrescreve aqui.
+ * ⚠️ `window.location.origin` não tem barra no fim. O `buildURL()` do SDK
+ * normaliza isso, mas o `pb.files.getURL()` (upload)_prefere a barra —
+ * por isso o `+ '/'`.
  */
 export const POCKETBASE_URL: string = isDev
   ? 'http://localhost:5174/'
-  : 'https://planilha.ehtudo.app/'
+  : `${window.location.origin}/`
 
 // ─────────────────────────────────────────────────────────────────────
 // Dashboard
