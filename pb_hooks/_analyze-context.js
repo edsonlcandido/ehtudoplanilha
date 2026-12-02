@@ -1,0 +1,87 @@
+/// <reference path="../pb_data/types.d.ts" />
+
+/**
+ * Contexto do agente (n8n) montado a partir da planilha do usuário.
+ *
+ * ARQUIVO PURO (.js, NÃO .pb.js) — carregado via require() DENTRO do handler:
+ *   const ctx = require(`${__hooks}/_analyze-context.js`);
+ *
+ * POR QUE ESTE ARQUIVO EXISTE (e não a função no próprio .pb.js):
+ *  - no JSVM do PocketBase cada handler roda em CONTEXTO ISOLADO: o
+ *    top-level de um .pb.js NÃO é visível dentro do callback do handler
+ *    (AGENTS.md §6 regra 1 e §13). Uma `function`/`const` declarada no topo
+ *    do hook só funciona "por acaso" em teste e quebra em produção com
+ *    `ReferenceError: X is not defined`;
+ *  - helper compartilhado tem que ser .js PURO (AGENTS.md §6 regra 3) —
+ *    .pb.js é rejeitado pelo PB com `module is not defined`;
+ *  - dentro de um .js puro, o require() funciona normalmente, inclusive
+ *    aninhado (helper → helper) e com os globals do JSVM ($app, $os, $http).
+ *
+ * O QUE É MONTADO AQUI:
+ *  - csvDescricaoCategoria: CSV "descricao,categoria" (aspas escapadas) —
+ *    referência de descrições pra o agente classificar;
+ *  - categorias_unicas:    categorias usadas nos lançamentos;
+ *  - contas_unicas:         contas existentes;
+ *  - orcamentosUnicos:      datas-chave existentes ("DD/MM/YYYY").
+ *
+ * A lista CRUA de lançamentos NÃO sai daqui — só o contexto.
+ * É o antigo node "Code in JavaScript" do workflow n8n, movido pro backend.
+ */
+
+/**
+ * Máximo de lançamentos considerados na montagem do contexto.
+ * 0 = todos (sem corte).
+ */
+const DEFAULT_LIMIT = 100;
+
+/**
+ * Monta o CONTEXTO que o agente (n8n) precisa, a partir da planilha do
+ * usuário.
+ *
+ * @param {*} googleInfo registro google_infos do usuário
+ * @param {number} limit máximo de lançamentos considerados (0 = todos)
+ * @returns {{ok:boolean, status:number, csvDescricaoCategoria:string,
+ *            categorias_unicas:Array<string>, contas_unicas:Array<string>,
+ *            orcamentosUnicos:Array<string>, error:?string}}
+ */
+function buildAgentContext(googleInfo, limit) {
+  const gsheets = require(`${__hooks}/_google-sheets-helper.js`);
+  const domain = require(`${__hooks}/_lancamentos-domain.js`);
+
+  const sheet = gsheets.getLancamentosRows(googleInfo, {});
+  if (!sheet.ok) {
+    return {
+      ok: false,
+      status: sheet.status,
+      csvDescricaoCategoria: '',
+      categorias_unicas: [],
+      contas_unicas: [],
+      orcamentosUnicos: [],
+      error: sheet.error
+    };
+  }
+
+  const entries = domain.normalizeRows(sheet.rows);
+  // mesma ordenação do /get-sheet-entries com sort=original (rowIndex desc)
+  const sorted = domain.sortEntries(entries, 'original');
+  const page = limit > 0 ? sorted.slice(0, limit) : sorted;
+
+  // O cálculo puro do contexto mora no domain (buildAgentContext) — é o
+  // antigo node "Code in JavaScript" do workflow n8n, movido pra cá.
+  const context = domain.buildAgentContext(page);
+
+  return {
+    ok: true,
+    status: 200,
+    csvDescricaoCategoria: context.csvDescricaoCategoria,
+    categorias_unicas: context.categorias_unicas,
+    contas_unicas: context.contas_unicas,
+    orcamentosUnicos: context.orcamentosUnicos,
+    error: null
+  };
+}
+
+module.exports = {
+  DEFAULT_LIMIT: DEFAULT_LIMIT,
+  buildAgentContext: buildAgentContext
+};

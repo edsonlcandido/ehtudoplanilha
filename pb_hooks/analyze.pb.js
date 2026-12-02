@@ -40,57 +40,15 @@
  *   - _n8n-helper.js          (URL do webhook + POST)
  *   - _google-sheets-helper.js (leitura da planilha + cache)
  *   - _lancamentos-domain.js   (normalização dos lançamentos)
- */
-
-const DEFAULT_LIMIT = 100;
-
-/**
- * Monta o CONTEXTO que o agente (n8n) precisa, a partir da planilha do
- * usuário. É o mesmo cálculo do antigo "Code in JavaScript" do workflow n8n
- * (movido para o backend).
+ *   - _analyze-context.js      (montagem do CONTEXTO do agente)
  *
- * @param {*} googleInfo registro google_infos do usuário
- * @param {number} limit máximo de lançamentos considerados (0 = todos)
- * @returns {{ok:boolean, status:number, csvDescricaoCategoria:string,
- *            categorias_unicas:Array<string>, contas_unicas:Array<string>,
- *            orcamentosUnicos:Array<string>, error:?string}}
+ * ⚠️ REGRA DO JSVM: nada de `const`/`let`/`function` no TOP-LEVEL deste
+ * arquivo — o handler roda em contexto isolado e NÃO enxerga o top-level
+ * (dá `ReferenceError: X is not defined` em produção, AGENTS.md §6 e §13).
+ * Tudo que o handler usa é declarado DENTRO dele, ou vem de um helper `.js`
+ * puro via `require()` DENTRO do handler. O teste
+ * `tests/pb-hooks-escopo.test.mjs` trava essa regra.
  */
-function buildAgentContext(googleInfo, limit) {
-  const gsheets = require(`${__hooks}/_google-sheets-helper.js`);
-  const domain = require(`${__hooks}/_lancamentos-domain.js`);
-
-  const sheet = gsheets.getLancamentosRows(googleInfo, {});
-  if (!sheet.ok) {
-    return {
-      ok: false,
-      status: sheet.status,
-      csvDescricaoCategoria: '',
-      categorias_unicas: [],
-      contas_unicas: [],
-      orcamentosUnicos: [],
-      error: sheet.error
-    };
-  }
-
-  const entries = domain.normalizeRows(sheet.rows);
-  // mesma ordenação do /get-sheet-entries com sort=original (rowIndex desc)
-  const sorted = domain.sortEntries(entries, 'original');
-  const page = limit > 0 ? sorted.slice(0, limit) : sorted;
-
-  // O cálculo puro do contexto mora no domain (buildAgentContext) — é o
-  // antigo node "Code in JavaScript" do workflow n8n, movido pra cá.
-  const context = domain.buildAgentContext(page);
-
-  return {
-    ok: true,
-    status: 200,
-    csvDescricaoCategoria: context.csvDescricaoCategoria,
-    categorias_unicas: context.categorias_unicas,
-    contas_unicas: context.contas_unicas,
-    orcamentosUnicos: context.orcamentosUnicos,
-    error: null
-  };
-}
 
 /**
  * POST /analyze-upload — OCR de comprovante.
@@ -101,6 +59,7 @@ routerAdd('POST', '/analyze-upload', (c) => {
   try {
     const n8n = require(`${__hooks}/_n8n-helper.js`);
     const gsheets = require(`${__hooks}/_google-sheets-helper.js`);
+    const ctxHelper = require(`${__hooks}/_analyze-context.js`);
 
     const auth = c.auth;
     if (!auth || !auth.id) {
@@ -133,13 +92,13 @@ routerAdd('POST', '/analyze-upload', (c) => {
     }
 
     const query = c.requestInfo().query || {};
-    let limit = DEFAULT_LIMIT;
+    let limit = ctxHelper.DEFAULT_LIMIT;
     if (query.limit !== undefined) {
       const parsed = parseInt(query.limit, 10);
       if (!isNaN(parsed) && parsed >= 0) limit = parsed;
     }
 
-    const context = buildAgentContext(googleInfo, limit);
+    const context = ctxHelper.buildAgentContext(googleInfo, limit);
     if (!context.ok) {
       const status = context.status >= 400 && context.status < 600 ? context.status : 500;
       return c.json(status, { error: 'Erro ao buscar dados da planilha' });
@@ -185,6 +144,7 @@ routerAdd('POST', '/analyze-chat', (c) => {
   try {
     const n8n = require(`${__hooks}/_n8n-helper.js`);
     const gsheets = require(`${__hooks}/_google-sheets-helper.js`);
+    const ctxHelper = require(`${__hooks}/_analyze-context.js`);
 
     const auth = c.auth;
     if (!auth || !auth.id) {
@@ -215,13 +175,13 @@ routerAdd('POST', '/analyze-chat', (c) => {
     }
 
     const query = c.requestInfo().query || {};
-    let limit = DEFAULT_LIMIT;
+    let limit = ctxHelper.DEFAULT_LIMIT;
     if (query.limit !== undefined) {
       const parsed = parseInt(query.limit, 10);
       if (!isNaN(parsed) && parsed >= 0) limit = parsed;
     }
 
-    const context = buildAgentContext(googleInfo, limit);
+    const context = ctxHelper.buildAgentContext(googleInfo, limit);
     if (!context.ok) {
       const status = context.status >= 400 && context.status < 600 ? context.status : 500;
       return c.json(status, { error: 'Erro ao buscar dados da planilha' });

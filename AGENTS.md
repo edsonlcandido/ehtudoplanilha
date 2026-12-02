@@ -263,6 +263,12 @@ last_success_append_at  (date, opcional)
    - Errado: `routerAdd('GET', '/pwa/*', ...)` (nunca faz match)
    - Certo: `routerAdd('GET', '/pwa/{path...}', ...)`
 6. **Versão PB**: 0.31+ (do CHANGELOG). `require()` foi adicionado em v0.25.5.
+7. **Regra AUTOMÁTICA (trava o bug)**: `node tests/pb-hooks-escopo.test.mjs`
+   falha se algum `.pb.js` declarar `const`/`let`/`var`/`function`/`class` no
+   top-level e usar isso DENTRO de um corpo de função. Foi exatamente esse bug
+   que quebrou `/analyze-chat` e `/analyze-upload` em 2026-12-01
+   (`DEFAULT_LIMIT is not defined` → HTTP 500). Rode o teste ANTES de commitar
+   qualquer hook.
 
 ### Padrão de helper compartilhado
 
@@ -287,6 +293,11 @@ routerAdd('POST', '/append-entry', (c) => {
   // ... usa gsheets.callWithRefresh(...)
 });
 ```
+
+**Um helper `.js` pode chamar `require()` de OUTRO helper** — de dentro de uma
+função dele: o `require` do JSVM e os globals (`$app`, `$os`, `$http`) ficam
+disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
+`_google-sheets-helper.js` e `_lancamentos-domain.js` assim.
 
 ### Endpoints custom existentes
 
@@ -342,8 +353,10 @@ routerAdd('POST', '/append-entry', (c) => {
 |---|---|
 | `pb_hooks/_lancamentos-domain.js` | **FONTE ÚNICA** das regras: conversão de data, normalização, classificação, filtros, ordenação, agregações, rótulos de tela (`buildActiveFilters`) e datas-chave sugeridas (`resolveProximoOrcamento` / `resolveOrcamentoMesAtual`). É JS puro (CommonJS) — sem `$app`/`$http` — então roda/testa fora do PB. |
 | `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. |
+| `pb_hooks/_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha: `csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`, `orcamentosUnicos`. É `.js` puro, carregado via `require()` DENTRO do handler (top-level de `.pb.js` não é visível no handler — §6 regra 1). |
 | `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (49 verificações) |
-| `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (11 verificações) |
+| `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (12 verificações) |
+| `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (27 verificações) |
 
 ### DTO do lançamento (o que o backend devolve)
 
@@ -486,7 +499,8 @@ da aba Categorias) e `categoriasCompletas` (categoria + tipo + orçamento).
 `{ cartoes: [] }` ou `{ data: [] }`). Erro do n8n vira 502 com
 `{ error: ... }`.
 
-**Arquivos**: `pb_hooks/analyze.pb.js` (rotas + montagem do contexto) e
+**Arquivos**: `pb_hooks/analyze.pb.js` (rotas),
+`pb_hooks/_analyze-context.js` (montagem do CONTEXTO do agente) e
 `pb_hooks/_n8n-helper.js` (URL do webhook + POST).
 
 **URL do n8n — variável de ambiente, SEM fallback hardcoded** (o repo é
@@ -1054,7 +1068,7 @@ Frontend faz **DOIS POSTs** sequenciais em `/append-entry`:
 
 | Tema | Detalhe |
 |---|---|
-| **PB JSVM handlers isolados** | Variáveis top-level num `.pb.js` NÃO são visíveis em outro. Use `require()` dentro do handler. |
+| **PB JSVM handlers isolados** | Variáveis/funções top-level num `.pb.js` NÃO são visíveis DENTRO do handler → `ReferenceError: X is not defined` (HTTP 500 em produção; local pode "funcionar" por acaso). Declare DENTRO do handler, ou mova pra helper `.js` puro e carregue com `require()` dentro do handler. **Trava automática:** `node tests/pb-hooks-escopo.test.mjs`. |
 | **Estado entre requisições no PB** | Top-level **de dentro do handler** também não sobrevive: `let cache = {}` no topo do `.pb.js` dá `ReferenceError: cache is not defined` na 2ª request (PB 0.31 isola o escopo). Use `$app.store()` (in-memory do processo, não sobrevive restart). |
 | **Hook não faz hot-reload** | PB 0.31: alterar um `.pb.js` só loga "File ... changed, please restart the app manually". **Reinicie o processo** pra carregar a mudança. |
 | **Extensão de helper** | Helper compartilhado **deve ser `.js` puro** (não `.pb.js`). Senão PB rejeita com `ReferenceError: module is not defined`. |
