@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { CartaoData, SheetEntry } from '../types'
-import { WEBHOOK_CHAT_URL } from '../config'
+import pb from '../pocketbase'
+import type { CartaoData } from '../types'
 
 // Props
-const props = defineProps<{
-  entries: SheetEntry[]
+defineProps<{
   loading: boolean
 }>()
 
@@ -19,10 +18,6 @@ const emit = defineEmits<{
 const isOpen = ref(false)
 const userMessage = ref('')
 const sending = ref(false)
-
-const webhookChatUrl = WEBHOOK_CHAT_URL
-
-console.log('ChatFAB - Webhook URL configurada:', webhookChatUrl)
 
 // Toggle FAB expanded state
 const toggleChat = () => {
@@ -45,22 +40,8 @@ const processWebhookResponse = (responseData: any): CartaoData[] => {
   }
 }
 
-// Mock backend response for development
-const mockBackendResponse = (): CartaoData[] => {
-  return [
-    {
-      data: new Date().toLocaleDateString('pt-BR') + ' 15:00',
-      conta: "NUBANK",
-      valor: -35,
-      descricao: "Mercado xyz",
-      categoria: "Alimentação",
-      orcamento: new Date().toLocaleDateString('pt-BR'),
-      observacao: "Compra no cartão NUBANK às 15h no valor de 35 no Mercado xyz"
-    }
-  ]
-}
-
-// Send message to webhook
+// Envia a mensagem para o backend, que monta o contexto (lançamentos da
+// planilha) e chama o webhook do n8n. O frontend não conhece o n8n.
 const sendMessage = async () => {
   if (!userMessage.value.trim()) {
     return
@@ -69,32 +50,14 @@ const sendMessage = async () => {
   sending.value = true
 
   try {
-    console.log('Enviando mensagem para webhook:', webhookChatUrl)
-    console.log('Payload:', {
-      userMessage: userMessage.value,
-      entries: props.entries
-    })
-
-    // Sempre envia para o webhook real
-    const response = await fetch(webhookChatUrl, {
+    const webhookData = await pb.send('/analyze-chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        userMessage: userMessage.value,
-        entries: props.entries
-      })
+      body: {
+        userMessage: userMessage.value
+      }
     })
 
-    console.log('Resposta do webhook:', response.status)
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      console.error('Erro na resposta:', errorText)
-      throw new Error(`Falha ao processar a mensagem no servidor: ${response.status}`)
-    }
-
-    const webhookData = await response.json()
-    console.log('Dados recebidos do webhook:', webhookData)
+    console.log('Dados recebidos do backend:', webhookData)
     
     const cartaosList = processWebhookResponse(webhookData)
     console.log('Cartões processados:', cartaosList)

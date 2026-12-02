@@ -87,28 +87,6 @@ export const DASHBOARD_CELULAR_URL: string = isDev
   : '/pwa/'
 
 // ─────────────────────────────────────────────────────────────────────
-// Webhooks n8n (OCR + Chat)
-// ─────────────────────────────────────────────────────────────────────
-
-/**
- * Webhook de OCR (análise de upload de imagem).
- * Mesmo em dev e prod (n8n é hospedado e acessível).
- *
- * PRD-011: recebe imagem, retorna array de lançamentos.
- */
-export const WEBHOOK_OCR_URL: string =
-  'https://ehtudo-n8n-2.pfdgdz.easypanel.host/webhook/v1/planilha-eh-tudo-analise-upload'
-
-/**
- * Webhook de Chat (agente de lançamentos).
- * Mesmo em dev e prod.
- *
- * PRD-012: recebe texto natural, retorna array de lançamentos.
- */
-export const WEBHOOK_CHAT_URL: string =
-  'https://ehtudo-n8n-2.pfdgdz.easypanel.host/webhook/v1/planilha-eh-tudo-analise-chat'
-
-// ─────────────────────────────────────────────────────────────────────
 // Endpoints do PocketBase (paths relativos)
 // ─────────────────────────────────────────────────────────────────────
 //
@@ -116,6 +94,11 @@ export const WEBHOOK_CHAT_URL: string =
 // Em prod: PB serve esses paths no mesmo domínio
 //
 // Lista mantida alinhada com pb_hooks/* (vide AGENTS.md §6 e PRD-002)
+//
+// ⚠️ Os webhooks do n8n (OCR e chat) NÃO aparecem aqui de propósito:
+// a chamada mora no BACKEND (hooks `analyze.pb.js`), que monta o contexto
+// (lançamentos + categorias da planilha) e repassa para o n8n. O frontend
+// só chama `/analyze-upload` e `/analyze-chat`.
 const PB_CUSTOM_ENDPOINTS = [
   '/google-oauth-callback',
   '/google-refresh-token',
@@ -136,6 +119,8 @@ const PB_CUSTOM_ENDPOINTS = [
   '/get-sheet-categories',
   '/get-sheet-categories-complete',
   '/post-categories',
+  '/analyze-upload',
+  '/analyze-chat',
 ] as const
 
 export type PocketBaseEndpoint = (typeof PB_CUSTOM_ENDPOINTS)[number]
@@ -161,8 +146,7 @@ export function debugConfig(): void {
     isDev,
     pocketbase: POCKETBASE_URL || '(window.location.origin)',
     dashboard: DASHBOARD_URL,
-    webhookOcr: WEBHOOK_OCR_URL,
-    webhookChat: WEBHOOK_CHAT_URL,
+    // a chamada ao n8n é feita pelo backend (/analyze-upload, /analyze-chat)
     appVersion: APP_VERSION,
   })
 }

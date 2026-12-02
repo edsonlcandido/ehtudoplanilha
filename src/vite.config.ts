@@ -33,6 +33,9 @@ const POCKETBASE_CUSTOM_ENDPOINTS = [
   // Categorias
   '/get-sheet-categories-complete',
   '/post-categories',
+  // Análise via n8n (chamada feita pelo backend)
+  '/analyze-upload',
+  '/analyze-chat',
 ];
 
 /**

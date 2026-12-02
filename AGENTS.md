@@ -306,6 +306,8 @@ routerAdd('POST', '/append-entry', (c) => {
 | GET | `/get-sheet-categories` | `get-sheet-categories.pb.js` | Lista categorias (legado — **só o PWA** consome) |
 | GET | `/get-sheet-categories-complete` | `get-sheet-categories-complete.pb.js` | Categorias com tipo + orcamento |
 | POST | `/post-categories` | `post-categories.pb.js` | Sobrescreve aba Categorias |
+| POST | `/analyze-upload` | `analyze.pb.js` | **Análise via n8n (OCR de comprovante)** — monta o contexto e chama o webhook (ver §6.2) |
+| POST | `/analyze-chat` | `analyze.pb.js` | **Análise via n8n (texto natural)** — monta o contexto e chama o webhook (ver §6.2) |
 | GET | `/pwa/{path...}` | `pwa-spa-fallback.pb.js` | SPA fallback pro PWA |
 | GET | `/{$}`, rotas literais da raiz, `/dashboard/{path...}` | `static-html-cache.pb.js` | HTMLs do site com `Cache-Control: no-cache` (vide §9) |
 
@@ -432,6 +434,42 @@ accounts[], meta, resumo, intervalo }`
 
 **`GET /get-dashboard-details?orcamentos=45961,45963`** — `{ topCategorias[],
 contas[], totalGeral, grafico[], graficoTotal, entradasPorCategoria{} }`
+
+## 6.2. Análise via n8n (OCR e chat)
+
+> **A chamada ao n8n mora no BACKEND.** O frontend (dashboard web, PWA ou
+> app nativo) manda só o que é da tela; o backend monta o contexto (os
+> lançamentos e as categorias da planilha do próprio usuário) e repassa pro
+> webhook. Nenhum frontend precisa conhecer a URL do n8n nem baixar a
+> planilha pra isso.
+
+**`POST /analyze-upload`** — OCR de comprovante.
+- Body: `{ "upload-uri": "https://...", "record-id": "..." }`
+  (`upload-uri` = URL pública do arquivo já enviado pelo cliente ao PB;
+  o backend **não** monta essa URL porque o host interno não é confiável
+  atrás do proxy)
+- Query: `limit` (int, default 100; 0 = todos os lançamentos)
+- Payload enviado ao n8n (idêntico ao que o frontend mandava antes):
+  `{ 'upload-uri', 'record-id', entries[], categories[], categoriasCompletas[] }`
+
+**`POST /analyze-chat`** — texto natural ("cria um lançamento de 50 no mercado").
+- Body: `{ "userMessage": "..." }`
+- Query: `limit` (mesmo do de cima)
+- Payload enviado ao n8n: `{ userMessage, entries[], categories[] }`
+
+**Resposta**: o JSON do n8n é repassado como veio (o cliente aceita array,
+`{ cartoes: [] }` ou `{ data: [] }`). Erro do n8n vira 502 com
+`{ error: ... }`.
+
+**Arquivos**: `pb_hooks/analyze.pb.js` (rotas + montagem do contexto) e
+`pb_hooks/_n8n-helper.js` (URL do webhook + POST).
+
+**URL do n8n** — variável de ambiente com fallback hardcoded no helper:
+- `N8N_WEBHOOK_OCR_URL` → `.../webhook/v1/planilha-eh-tudo-analise-upload`
+- `N8N_WEBHOOK_CHAT_URL` → `.../webhook/v1/planilha-eh-tudo-analise-chat`
+
+⚠️ **Não reintroduzir a chamada direta no frontend.** O PWA já foi migrado
+(antes ele chamava a URL do n8n e mandava `entries`/`categories` no corpo).
 
 ### Datas-chave sugeridas (formulários)
 

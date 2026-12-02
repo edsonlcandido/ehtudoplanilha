@@ -34,6 +34,8 @@ const POCKETBASE_CUSTOM_ENDPOINTS = [
   '/get-sheet-categories',
   '/get-sheet-categories-complete',
   '/post-categories',
+  '/analyze-upload',
+  '/analyze-chat',
 ]
 
 const PB_TARGET = 'http://localhost:8090'
