@@ -7,9 +7,11 @@ a lista crua de lançamentos **não** vai mais pelo wire.
 
 ## O que o backend manda no body do webhook
 
+Fluxo de **chat** (`POST` no webhook do n8n):
+
 ```jsonc
 {
-  "userMessage": "gasto com a Clinica Pghini valor de 250 ontem", // só no fluxo de chat
+  "userMessage": "gasto com a Clinica Pghini valor de 250 ontem",
   "csvDescricaoCategoria": "descricao,categoria\n\"Mercado\",\"Alimentação\"\n...",
   "categorias_unicas": ["Academia", "Aluguel", "..."],
   "contas_unicas": ["ITAU", "NUBANK", "..."],
@@ -19,6 +21,41 @@ a lista crua de lançamentos **não** vai mais pelo wire.
 
 No fluxo de OCR (`/analyze-upload`) vão também `upload-uri`, `record-id`,
 `categories` (nomes da aba Categorias) e `categoriasCompletas`.
+
+### Contrato campo a campo (fluxo de chat)
+
+| Campo | Tipo | O que é |
+|---|---|---|
+| `userMessage` | `string` | a mensagem que o usuário digitou no app. Vem do body do `/analyze-chat` (frontend → backend) |
+| `csvDescricaoCategoria` | `string` | CSV `descricao,categoria` — **1 linha por lançamento**, com aspas duplas em volta de cada valor e aspas internas escapadas (`""`). 1ª linha é o header `descricao,categoria` |
+| `categorias_unicas` | `string[]` | categorias usadas nos lançamentos, **sem vazio**, ordenadas alfabeticamente |
+| `contas_unicas` | `string[]` | contas existentes, **sem vazio**, ordenadas alfabeticamente |
+| `orcamentosUnicos` | `string[]` | datas-chave (orçamento) existentes, em `DD/MM/YYYY`, ordenadas por data |
+
+Regras que o backend já garante (não precisa reproduzir no n8n):
+
+- **Nenhum lançamento cru vai pelo wire** — só o contexto acima.
+- Categoria vazia é **descartada** de `categorias_unicas`.
+- Lançamento **sem orçamento** não gera data-chave (não vem `30/12/1899`).
+- Datas-chave nunca vêm como `NaN/NaN/NaN` — o backend parseia a data.
+- `csvDescricaoCategoria` mantém a **ordem dos lançamentos** (mais recentes
+  primeiro, como o app lista).
+
+### Exemplo pronto pra colar no Webhook node
+
+`exemplo-payload-chat.json` é um body real gerado pelo backend (rodando o
+código de `pb_hooks/_lancamentos-domain.js`). Serve pra:
+
+- **Test Data** do node Webhook (n8n: node → *Test Data* → *Save* / *JSON*);
+- ou como *Example* no payload do endpoint, pra documentar o contrato.
+
+```bash
+# no n8n: Webhook node → Test Data → (colar o JSON) → Save
+```
+
+Pra conferir o que o n8n recebeu: o Webhook node expõe
+`{{ $json.body.userMessage }}` etc. — o body chega **dentro** de `body`,
+porque o webhook é `POST` com `Content-Type: application/json`.
 
 ## O que mudou no workflow
 

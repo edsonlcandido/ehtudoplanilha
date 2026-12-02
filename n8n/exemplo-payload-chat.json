@@ -1,0 +1,24 @@
+{
+  "userMessage": "gasto com a Clinica Pghini valor de 250 ontem",
+  "csvDescricaoCategoria": "descricao,categoria\n\"Mercado\",\"Alimentação\"\n\"Salário\",\"Renda\"\n\"Uber Trip\",\"Uber e táxi\"\n\"Assinatura\",\"Lazer\"\n\"Transferência para NUCONTA\",\"Transferência\"\n\"Transferência da ITAU\",\"Transferência\"\n\"Clínica Pghini\",\"Médico\"",
+  "categorias_unicas": [
+    "Alimentação",
+    "Lazer",
+    "Médico",
+    "Renda",
+    "Transferência",
+    "Uber e táxi"
+  ],
+  "contas_unicas": [
+    "Banco",
+    "Carteira",
+    "ITAU",
+    "NUBANK",
+    "NUCONTA"
+  ],
+  "orcamentosUnicos": [
+    "31/10/2025",
+    "30/11/2025",
+    "31/12/2025"
+  ]
+}
