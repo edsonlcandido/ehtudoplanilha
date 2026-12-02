@@ -11,36 +11,29 @@
  *    frontend — nenhum app precisa conhecer a URL do agente;
  *  - o repo é PÚBLICO: não existe URL hardcoded aqui. Quem clona o repo não
  *    leva a URL do webhook junto;
+ *  - cada fluxo tem a SUA URL COMPLETA, porque cada agente pode rodar num
+ *    servidor diferente (o OCR num host, o chat noutro);
  *  - qualquer frontend novo (web, PWA, app nativo) reaproveita o mesmo
  *    endpoint sem duplicar lógica.
  *
- * Variáveis de ambiente:
- *   N8N_WEBHOOK_BASE_URL   base dos webhooks, já com o prefixo de versão
- *                          ex.: https://n8n.exemplo.com/webhook/v1
- *                          (o sufixo do fluxo é acrescentado automaticamente)
- *   N8N_WEBHOOK_OCR_URL    URL COMPLETA do fluxo de OCR  (tem prioridade)
- *   N8N_WEBHOOK_CHAT_URL   URL COMPLETA do fluxo de chat (tem prioridade)
+ * Variáveis de ambiente (uma URL COMPLETA por fluxo):
+ *   N8N_WEBHOOK_OCR_URL    URL do fluxo de OCR  (comprovante/imagem)
+ *   N8N_WEBHOOK_CHAT_URL   URL do fluxo de chat (texto natural)
  *
- * Ordem de resolução do fluxo:
- *   1) N8N_WEBHOOK_<TIPO>_URL  (URL completa, vence tudo)
- *   2) N8N_WEBHOOK_BASE_URL + <path do fluxo>
- *   3) nada -> fluxo marcado como NÃO configurado (o hook responde 503)
+ * Não existe base compartilhada: os fluxos são independentes.
+ * Sem a variável do fluxo, aquele fluxo não roda — o hook responde 503.
  *
  * No Easypanel as variáveis são do serviço (container do PocketBase).
  * Em dev local, no arquivo `.env` na raiz do repo (gitignored).
  */
 
-// Sufixo (path) de cada fluxo no n8n — o que vem DEPOIS da base.
-const PATH_OCR = 'planilha-eh-tudo-analise-upload';
-const PATH_CHAT = 'planilha-eh-tudo-analise-chat';
-
 // Tipos de fluxo aceitos: 'upload' (OCR) e 'chat' (texto natural).
+// Cada um aponta pra SUA variável de ambiente — a URL é completa e pode
+// apontar pra qualquer servidor.
 const TIPOS = {
-  upload: { path: PATH_OCR, env: 'N8N_WEBHOOK_OCR_URL' },
-  chat: { path: PATH_CHAT, env: 'N8N_WEBHOOK_CHAT_URL' }
+  upload: { env: 'N8N_WEBHOOK_OCR_URL' },
+  chat: { env: 'N8N_WEBHOOK_CHAT_URL' }
 };
-
-const ENV_BASE = 'N8N_WEBHOOK_BASE_URL';
 
 /**
  * Lê uma variável de ambiente (trim). Fora do PocketBase (testes) devolve ''.
@@ -58,20 +51,6 @@ function env(nome) {
 }
 
 /**
- * Junta a base com o path do fluxo, normalizando as barras.
- *
- * @param {string} base
- * @param {string} path
- * @returns {string}
- */
-function joinUrl(base, path) {
-  const b = String(base || '').replace(/\/+$/, '');
-  const p = String(path || '').replace(/^\/+/, '');
-  if (!b || !p) return '';
-  return b + '/' + p;
-}
-
-/**
  * Resolve a configuração de um fluxo a partir de um leitor de env.
  * FUNÇÃO PURA (o env entra por parâmetro) — testável fora do PocketBase.
  *
@@ -83,40 +62,17 @@ function resolveWebhookConfig(tipo, lerEnv) {
   const cfg = TIPOS[tipo] || TIPOS.upload;
   const nomeEnv = cfg.env;
   const ler = typeof lerEnv === 'function' ? lerEnv : env;
+
   // o trim acontece aqui (e não só no $os.getenv) pra validação ser a mesma
   // com qualquer leitor de env
-  const lerTrim = (nome) => {
-    const valor = ler(nome);
-    return valor ? String(valor).trim() : '';
-  };
-
-  const especifica = lerTrim(nomeEnv);
-  if (especifica) {
-    return {
-      tipo: tipo,
-      url: especifica,
-      configurado: true,
-      origem: nomeEnv,
-      env: nomeEnv
-    };
-  }
-
-  const base = lerTrim(ENV_BASE);
-  if (base) {
-    return {
-      tipo: tipo,
-      url: joinUrl(base, cfg.path),
-      configurado: true,
-      origem: ENV_BASE,
-      env: nomeEnv
-    };
-  }
+  const valor = ler(nomeEnv);
+  const url = valor ? String(valor).trim() : '';
 
   return {
     tipo: tipo,
-    url: '',
-    configurado: false,
-    origem: '',
+    url: url,
+    configurado: url !== '',
+    origem: url ? nomeEnv : '',
     env: nomeEnv
   };
 }
@@ -153,6 +109,18 @@ function isConfigured(tipo) {
 }
 
 /**
+ * Só o host da URL (sem o path) — pra log de diagnóstico sem expor a
+ * URL completa do webhook.
+ *
+ * @param {string} url
+ * @returns {string}
+ */
+function hostOf(url) {
+  const match = String(url || '').match(/^https?:\/\/([^/]+)/i);
+  return match ? match[1] : '';
+}
+
+/**
  * POST JSON no webhook.
  *
  * @param {string} url
@@ -185,12 +153,10 @@ function callWebhook(url, body) {
 }
 
 module.exports = {
-  PATH_OCR: PATH_OCR,
-  PATH_CHAT: PATH_CHAT,
-  ENV_BASE: ENV_BASE,
   resolveWebhookConfig: resolveWebhookConfig,
   webhookConfig: webhookConfig,
   webhookUrl: webhookUrl,
   isConfigured: isConfigured,
+  hostOf: hostOf,
   callWebhook: callWebhook
 };

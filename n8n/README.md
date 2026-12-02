@@ -45,23 +45,20 @@ O *prompt* continua `{{ $node["Webhook"].json["body"]["userMessage"] }}` e o
 ## Configurar a URL do n8n (variável de ambiente)
 
 A URL do webhook **não fica no código** — o repo é público e essa URL é
-credencial. O backend resolve no arranque, por esta ordem:
-
-1. `N8N_WEBHOOK_CHAT_URL` / `N8N_WEBHOOK_OCR_URL` — URL **completa** de cada
-   fluxo (tem prioridade sobre a base).
-2. `N8N_WEBHOOK_BASE_URL` — base dos dois fluxos; o path é acrescentado
-   automaticamente:
-   - `<base>/planilha-eh-tudo-analise-upload`
-   - `<base>/planilha-eh-tudo-analise-chat`
-
-Exemplo (base já com o prefixo de versão):
+credencial. Uma **URL completa por fluxo**:
 
 ```bash
-N8N_WEBHOOK_BASE_URL=https://n8n.exemplo.com/webhook/v1
+# fluxo de OCR (comprovante/imagem)
+N8N_WEBHOOK_OCR_URL=https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload
+
+# fluxo de chat (texto natural)
+N8N_WEBHOOK_CHAT_URL=https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat
 ```
 
-Sem nenhuma delas, `/analyze-chat` e `/analyze-upload` respondem **503** —
-falha explícita, em vez de tentar chamar uma URL inexistente.
+**Não existe base compartilhada** — cada agente pode rodar num servidor
+diferente (o OCR num host, o chat noutro). Os fluxos são independentes: sem a
+variável de um deles, só aquele endpoint responde **503**; o outro continua
+funcionando.
 
 Onde definir:
 
@@ -81,9 +78,8 @@ conexões e pinData no formato novo). No n8n: **Workflows → Import from File**
 > direto no n8n, sem chamar o backend.
 >
 > O path do webhook no workflow (`v1/planilha-eh-tudo-analise-chat`) tem que
-> bater com o que o backend monta a partir da base. Se você mudar o path no
-> n8n, ajuste `PATH_CHAT`/`PATH_OCR` em `pb_hooks/_n8n-helper.js` (ou use a
-> URL completa via env var).
+> bater com o que você põe na env var `N8N_WEBHOOK_CHAT_URL` (é a URL
+> completa que você cadastra — copie do n8n).
 
 ## Fluxo de OCR
 

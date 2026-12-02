@@ -154,7 +154,8 @@ GOOGLE_CLIENT_SECRET=seu_client_secret
 GOOGLE_REDIRECT_URI=http://localhost:8090/google-oauth-callback
 
 # Webhooks do n8n (análise de lançamentos) — ver §6.2
-N8N_WEBHOOK_BASE_URL=https://n8n.exemplo.com/webhook/v1
+N8N_WEBHOOK_OCR_URL=https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload
+N8N_WEBHOOK_CHAT_URL=https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat
 ```
 
 ⚠️ O `.env.example` na raiz **só tem `GOOGLE_REDIRECT_URI`** e o resto
@@ -162,8 +163,8 @@ fica em outro lugar — a config completa do OAuth pro login fica
 configurada **diretamente no PocketBase Admin UI** (`/_/`), não no `.env`.
 
 ⚠️ **A URL do n8n NÃO pode ser hardcoded no repo** (é público e a URL do
-webhook é credencial). Sem `N8N_WEBHOOK_BASE_URL` (ou a URL específica do
-fluxo), `/analyze-chat` e `/analyze-upload` respondem **503**.
+webhook é credencial). Sem `N8N_WEBHOOK_OCR_URL` / `N8N_WEBHOOK_CHAT_URL`,
+`/analyze-upload` e `/analyze-chat` respondem **503**.
 
 ### Comandos (Windows / PowerShell)
 
@@ -493,15 +494,15 @@ público; a URL do webhook é credencial e não fica versionada):
 
 | Variável | O que é |
 |---|---|
-| `N8N_WEBHOOK_BASE_URL` | base dos webhooks, já com o prefixo de versão (ex.: `https://n8n.exemplo.com/webhook/v1`) — o sufixo do fluxo é acrescentado automaticamente |
-| `N8N_WEBHOOK_OCR_URL` | URL **completa** do fluxo de OCR (tem prioridade sobre a base) |
-| `N8N_WEBHOOK_CHAT_URL` | URL **completa** do fluxo de chat (tem prioridade sobre a base) |
+| `N8N_WEBHOOK_OCR_URL` | URL **completa** do fluxo de OCR (ex.: `https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload`) |
+| `N8N_WEBHOOK_CHAT_URL` | URL **completa** do fluxo de chat (ex.: `https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat`) |
 
-Ordem de resolução (helper `_n8n-helper.js`): URL específica do fluxo →
-base + suffix do fluxo → **não configurado**.
+**Não existe base compartilhada**: cada fluxo tem a sua URL porque cada
+agente pode rodar num **servidor diferente** (o OCR num host, o chat noutro).
+Os fluxos são independentes — um não bloqueia o outro.
 
-> Sem nenhuma delas, `/analyze-upload` e `/analyze-chat` respondem **503**
-> com `{ error: 'Análise por IA indisponível: ... não configurada ...' }`.
+> Sem a variável do fluxo, aquele endpoint responde **503** com
+> `{ error: 'Análise por IA indisponível: ... não configurada ...' }`.
 > Erro do n8n (webhook respondeu non-2xx) vira 502.
 
 ⚠️ **Não reintroduzir a chamada direta no frontend.** O PWA já foi migrado

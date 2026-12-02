@@ -22,10 +22,10 @@
  * Query (ambos): limit (int, default 100; 0 = todos os lançamentos)
  *
  * Configuração (variáveis de ambiente — ver `pb_hooks/_n8n-helper.js`):
- *   N8N_WEBHOOK_BASE_URL   base dos webhooks (ex.: https://n8n.exemplo.com/webhook/v1)
- *   N8N_WEBHOOK_OCR_URL    URL completa do fluxo de OCR  (tem prioridade)
- *   N8N_WEBHOOK_CHAT_URL   URL completa do fluxo de chat (tem prioridade)
- * Sem nenhuma delas o fluxo responde 503 (nada de URL hardcoded no repo).
+ *   N8N_WEBHOOK_OCR_URL    URL completa do fluxo de OCR  (ex.: https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload)
+ *   N8N_WEBHOOK_CHAT_URL   URL completa do fluxo de chat (ex.: https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat)
+ * Cada fluxo tem a sua URL — os agentes podem rodar em servidores diferentes.
+ * Sem a variável do fluxo, ele responde 503 (nada de URL hardcoded no repo).
  *
  * Payload enviado ao n8n (contexto que o agente usa):
  *   - csvDescricaoCategoria: CSV "descricao,categoria" (referência de descrições)
@@ -112,7 +112,7 @@ routerAdd('POST', '/analyze-upload', (c) => {
     // chamar uma URL vazia.
     const wf = n8n.webhookConfig('upload');
     if (!wf.configurado) {
-      console.log('[analyze-upload] n8n não configurado. Defina N8N_WEBHOOK_BASE_URL ou ' + wf.env);
+      console.log('[analyze-upload] n8n não configurado. Defina ' + wf.env);
       return c.json(503, {
         error: 'Análise por IA indisponível: integração n8n não configurada no servidor',
         message: 'Análise por IA indisponível: integração n8n não configurada no servidor'
@@ -163,7 +163,7 @@ routerAdd('POST', '/analyze-upload', (c) => {
 
     const result = n8n.callWebhook(wf.url, payload);
     if (!result.ok) {
-      console.log('[analyze-upload] Falha no webhook:', result.status, result.error);
+      console.log('[analyze-upload] Falha no webhook (' + n8n.hostOf(wf.url) + '):', result.status, result.error);
       const status = result.status >= 400 && result.status < 600 ? result.status : 502;
       return c.json(status, { error: 'Falha ao analisar o documento' });
     }
@@ -196,7 +196,7 @@ routerAdd('POST', '/analyze-chat', (c) => {
     // chamar uma URL vazia.
     const wf = n8n.webhookConfig('chat');
     if (!wf.configurado) {
-      console.log('[analyze-chat] n8n não configurado. Defina N8N_WEBHOOK_BASE_URL ou ' + wf.env);
+      console.log('[analyze-chat] n8n não configurado. Defina ' + wf.env);
       return c.json(503, {
         error: 'Análise por IA indisponível: integração n8n não configurada no servidor',
         message: 'Análise por IA indisponível: integração n8n não configurada no servidor'
@@ -239,7 +239,7 @@ routerAdd('POST', '/analyze-chat', (c) => {
 
     const result = n8n.callWebhook(wf.url, payload);
     if (!result.ok) {
-      console.log('[analyze-chat] Falha no webhook:', result.status, result.error);
+      console.log('[analyze-chat] Falha no webhook (' + n8n.hostOf(wf.url) + '):', result.status, result.error);
       const status = result.status >= 400 && result.status < 600 ? result.status : 502;
       return c.json(status, { error: 'Falha ao analisar a mensagem' });
     }

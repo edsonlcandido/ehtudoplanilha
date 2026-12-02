@@ -7,11 +7,13 @@
  * resolução de URL — que é a parte com regra — roda fora do PocketBase.
  *
  * Regra que este arquivo trava:
- *   1) N8N_WEBHOOK_<TIPO>_URL (URL completa) tem prioridade sobre a base;
- *   2) sem URL específica, N8N_WEBHOOK_BASE_URL + <path do fluxo> resolve;
- *   3) sem nenhuma das duas, o fluxo NÃO está configurado (o hook devolve
- *      503) — não existe fallback hardcoded (o repo é público e a URL do
- *      webhook é credencial).
+ *   1) cada fluxo tem a SUA URL COMPLETA, numa variável própria
+ *      (N8N_WEBHOOK_OCR_URL / N8N_WEBHOOK_CHAT_URL) — não existe base
+ *      compartilhada, porque cada agente pode rodar num servidor diferente;
+ *   2) sem a variável do fluxo, aquele fluxo NÃO está configurado (o hook
+ *      devolve 503) e o OUTRO fluxo continua funcionando;
+ *   3) não existe fallback hardcoded (o repo é público e a URL do webhook
+ *      é credencial).
  */
 
 import assert from 'node:assert/strict';
@@ -42,11 +44,14 @@ function envDe(vars) {
   return (nome) => (vars && Object.prototype.hasOwnProperty.call(vars, nome) ? vars[nome] : '');
 }
 
+const URL_OCR = 'https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload';
+const URL_CHAT = 'https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat';
+
 // ============================================================================
 // RESOLUÇÃO DA URL
 // ============================================================================
 
-check('sem env var: o fluxo NÃO está configurado', () => {
+check('sem env var: o fluxo de chat NÃO está configurado', () => {
   const cfg = n8n.resolveWebhookConfig('chat', envDe({}));
   assert.equal(cfg.configurado, false);
   assert.equal(cfg.url, '');
@@ -60,77 +65,73 @@ check('sem env var: o fluxo de OCR também não está configurado', () => {
   assert.equal(cfg.env, 'N8N_WEBHOOK_OCR_URL');
 });
 
-check('base: monta a URL do chat (base + path do fluxo)', () => {
-  const cfg = n8n.resolveWebhookConfig(
-    'chat',
-    envDe({ N8N_WEBHOOK_BASE_URL: 'https://n8n.exemplo.com/webhook/v1' })
-  );
+check('a URL do chat vem inteira da env var (sem base, sem path montado)', () => {
+  const cfg = n8n.resolveWebhookConfig('chat', envDe({ N8N_WEBHOOK_CHAT_URL: URL_CHAT }));
   assert.equal(cfg.configurado, true);
-  assert.equal(cfg.url, 'https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat');
-  assert.equal(cfg.origem, 'N8N_WEBHOOK_BASE_URL');
-});
-
-check('base: monta a URL do OCR (base + path do fluxo)', () => {
-  const cfg = n8n.resolveWebhookConfig(
-    'upload',
-    envDe({ N8N_WEBHOOK_BASE_URL: 'https://n8n.exemplo.com/webhook/v1' })
-  );
-  assert.equal(cfg.configurado, true);
-  assert.equal(cfg.url, 'https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload');
-});
-
-check('base: normaliza barra no fim (não duplica "/")', () => {
-  const cfg = n8n.resolveWebhookConfig(
-    'chat',
-    envDe({ N8N_WEBHOOK_BASE_URL: 'https://n8n.exemplo.com/webhook/v1/' })
-  );
-  assert.equal(cfg.url, 'https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat');
-});
-
-check('URL específica tem prioridade sobre a base', () => {
-  const cfg = n8n.resolveWebhookConfig(
-    'chat',
-    envDe({
-      N8N_WEBHOOK_BASE_URL: 'https://base.exemplo.com/webhook/v1',
-      N8N_WEBHOOK_CHAT_URL: 'https://especifico.exemplo.com/webhook/v2/planilha-eh-tudo-analise-chat'
-    })
-  );
-  assert.equal(cfg.url, 'https://especifico.exemplo.com/webhook/v2/planilha-eh-tudo-analise-chat');
+  assert.equal(cfg.url, URL_CHAT);
   assert.equal(cfg.origem, 'N8N_WEBHOOK_CHAT_URL');
 });
 
-check('URL específica do OCR não é afetada pela base', () => {
-  const cfg = n8n.resolveWebhookConfig(
-    'upload',
-    envDe({
-      N8N_WEBHOOK_BASE_URL: 'https://base.exemplo.com/webhook/v1',
-      N8N_WEBHOOK_OCR_URL: 'https://especifico.exemplo.com/webhook/v2/planilha-eh-tudo-analise-upload'
-    })
-  );
-  assert.equal(cfg.url, 'https://especifico.exemplo.com/webhook/v2/planilha-eh-tudo-analise-upload');
+check('a URL do OCR vem inteira da env var', () => {
+  const cfg = n8n.resolveWebhookConfig('upload', envDe({ N8N_WEBHOOK_OCR_URL: URL_OCR }));
+  assert.equal(cfg.configurado, true);
+  assert.equal(cfg.url, URL_OCR);
   assert.equal(cfg.origem, 'N8N_WEBHOOK_OCR_URL');
 });
 
+check('cada agente pode rodar num SERVIDOR diferente', () => {
+  const vars = {
+    N8N_WEBHOOK_OCR_URL: 'https://ocr.n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload',
+    N8N_WEBHOOK_CHAT_URL: 'https://chat.n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat'
+  };
+  const ocr = n8n.resolveWebhookConfig('upload', envDe(vars));
+  const chat = n8n.resolveWebhookConfig('chat', envDe(vars));
+  assert.equal(ocr.url, vars.N8N_WEBHOOK_OCR_URL);
+  assert.equal(chat.url, vars.N8N_WEBHOOK_CHAT_URL);
+  assert.notEqual(ocr.url, chat.url);
+});
+
+check('um fluxo configurado não depende do outro (independência)', () => {
+  // só o chat configurado: o OCR continua NÃO configurado
+  const chat = n8n.resolveWebhookConfig('chat', envDe({ N8N_WEBHOOK_CHAT_URL: URL_CHAT }));
+  const ocr = n8n.resolveWebhookConfig('upload', envDe({ N8N_WEBHOOK_CHAT_URL: URL_CHAT }));
+  assert.equal(chat.configurado, true);
+  assert.equal(ocr.configurado, false);
+});
+
 check('env var com espaço em volta é normalizada (trim)', () => {
-  const cfg = n8n.resolveWebhookConfig(
-    'chat',
-    envDe({ N8N_WEBHOOK_BASE_URL: '  https://n8n.exemplo.com/webhook/v1  ' })
-  );
-  assert.equal(cfg.url, 'https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat');
+  const cfg = n8n.resolveWebhookConfig('chat', envDe({ N8N_WEBHOOK_CHAT_URL: '  ' + URL_CHAT + '  ' }));
+  assert.equal(cfg.url, URL_CHAT);
 });
 
 check('env var vazia conta como NÃO configurada', () => {
-  const cfg = n8n.resolveWebhookConfig('chat', envDe({ N8N_WEBHOOK_BASE_URL: '   ' }));
+  const cfg = n8n.resolveWebhookConfig('chat', envDe({ N8N_WEBHOOK_CHAT_URL: '   ' }));
+  assert.equal(cfg.configurado, false);
+  assert.equal(cfg.url, '');
+});
+
+check('não existe base compartilhada: N8N_WEBHOOK_BASE_URL não configura nada', () => {
+  const cfg = n8n.resolveWebhookConfig(
+    'chat',
+    envDe({ N8N_WEBHOOK_BASE_URL: 'https://n8n.exemplo.com/webhook/v1' })
+  );
   assert.equal(cfg.configurado, false);
   assert.equal(cfg.url, '');
 });
 
 check('tipo desconhecido cai no fluxo de OCR', () => {
-  const cfg = n8n.resolveWebhookConfig(
-    'desconhecido',
-    envDe({ N8N_WEBHOOK_BASE_URL: 'https://n8n.exemplo.com/webhook/v1' })
-  );
-  assert.equal(cfg.url, 'https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload');
+  const cfg = n8n.resolveWebhookConfig('desconhecido', envDe({ N8N_WEBHOOK_OCR_URL: URL_OCR }));
+  assert.equal(cfg.url, URL_OCR);
+});
+
+// ============================================================================
+// HOST (log de diagnóstico, sem expor a URL completa)
+// ============================================================================
+
+check('hostOf extrai só o host da URL', () => {
+  assert.equal(n8n.hostOf(URL_CHAT), 'n8n.exemplo.com');
+  assert.equal(n8n.hostOf('https://ocr.n8n.exemplo.com/webhook/v1/x'), 'ocr.n8n.exemplo.com');
+  assert.equal(n8n.hostOf(''), '');
 });
 
 // ============================================================================
