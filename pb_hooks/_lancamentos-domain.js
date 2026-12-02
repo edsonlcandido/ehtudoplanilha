@@ -997,22 +997,36 @@ function buildDetails(entries, serialsOrcamentos, categoriasCompletas) {
  * (vide `pb_hooks/analyze.pb.js`): o agente recebe só esse contexto, não a
  * lista crua de lançamentos.
  *
+ * AMOSTRA x PLANILHA INTEIRA:
+ *  - o CSV "descricao,categoria" é uma AMOSTRA (por padrão as últimas N
+ *    lançamentos): é referência de classificação e mandar a planilha inteira
+ *    estouraria o prompt do agente;
+ *  - as LISTAS (categorias, contas, datas-chave) vêm da PLANILHA INTEIRA.
+ *    Antes elas saíam só da amostra — porque era o Code node do n8n que
+ *    recebia os lançamentos, já recortados nas últimas 100 (AGENTS.md §6.2).
+ *    No backend a leitura é completa, então o agente passa a conhecer todas
+ *    as categorias e contas que o usuário realmente usa.
+ *
  * @param {Array<object>} entries lançamentos já normalizados (normalizeRows)
+ *        — a lista COMPLETA da planilha
+ * @param {Array<object>} [amostra] lançamentos que vão no CSV de referência
+ *        (default: a própria lista)
  * @returns {{csvDescricaoCategoria:string, categorias_unicas:Array<string>,
  *            contas_unicas:Array<string>, orcamentosUnicos:Array<string>}}
  */
-function buildAgentContext(entries) {
+function buildAgentContext(entries, amostra) {
   const list = entries || [];
+  const ref = Array.isArray(amostra) ? amostra : list;
 
-  // --- CSV "descricao,categoria" (aspas duplas escapadas) ---
+  // --- CSV "descricao,categoria" (aspas duplas escapadas) — só da amostra ---
   const csvLines = ['descricao,categoria'];
-  list.forEach(function (e) {
+  ref.forEach(function (e) {
     const descricao = String(e.descricao || '').replace(/"/g, '""');
     const categoria = String(e.categoria || '').replace(/"/g, '""');
     csvLines.push('"' + descricao + '","' + categoria + '"');
   });
 
-  // --- listas únicas ---
+  // --- listas únicas — da PLANILHA INTEIRA (não só da amostra) ---
   const categorias = [];
   const contas = [];
   const orcamentos = {}; // serial -> label ("DD/MM/YYYY")

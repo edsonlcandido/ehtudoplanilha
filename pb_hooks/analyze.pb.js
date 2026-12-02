@@ -19,7 +19,10 @@
  *   /analyze-upload: { "upload-uri": "https://...", "record-id": "..." }
  *   /analyze-chat:   { "userMessage": "texto..." }
  *
- * Query (ambos): limit (int, default 100; 0 = todos os lançamentos)
+ * Query (ambos): limit (int, default 100; 0 = todos) — quantos lançamentos vão
+ *   no CSV de REFERÊNCIA. As LISTAS (categorias/contas/datas-chave) saem
+ *   sempre da planilha INTEIRA: o recorte das "últimas 100" era artefato do
+ *   Code node do n8n, que recebia os lançamentos já cortados.
  *
  * Configuração (variáveis de ambiente — ver `pb_hooks/_n8n-helper.js`):
  *   N8N_WEBHOOK_OCR_URL    URL completa do fluxo de OCR  (ex.: https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload)
@@ -28,10 +31,11 @@
  * Sem a variável do fluxo, ele responde 503 (nada de URL hardcoded no repo).
  *
  * Payload enviado ao n8n (contexto que o agente usa):
- *   - csvDescricaoCategoria: CSV "descricao,categoria" (referência de descrições)
- *   - categorias_unicas:    categorias usadas nos lançamentos
- *   - contas_unicas:         contas existentes
- *   - orcamentosUnicos:      datas-chave existentes ("DD/MM/YYYY")
+ *   - csvDescricaoCategoria: CSV "descricao,categoria" (referência de
+ *     descrições — AMOSTRA dos lançamentos mais recentes)
+ *   - categorias_unicas:    TODAS as categorias usadas nos lançamentos
+ *   - contas_unicas:         TODAS as contas existentes
+ *   - orcamentosUnicos:      TODAS as datas-chave existentes ("DD/MM/YYYY")
  *
  * Resposta: repassa o JSON do n8n como veio (o frontend sabe ler array,
  * { cartoes: [] } ou { data: [] }).

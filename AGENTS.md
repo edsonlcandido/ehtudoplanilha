@@ -470,7 +470,9 @@ contas[], totalGeral, grafico[], graficoTotal, entradasPorCategoria{} }`
   (`upload-uri` = URL pública do arquivo já enviado pelo cliente ao PB;
   o backend **não** monta essa URL porque o host interno não é confiável
   atrás do proxy)
-- Query: `limit` (int, default 100; 0 = todos os lançamentos)
+- Query: `limit` (int, default 100; 0 = todos) — quantos lançamentos vão no
+  **CSV de referência**. As listas de categorias/contas/datas-chave saem
+  sempre da planilha inteira.
 
 **`POST /analyze-chat`** — texto natural ("cria um lançamento de 50 no mercado").
 - Body: `{ "userMessage": "..." }`
@@ -480,10 +482,17 @@ contas[], totalGeral, grafico[], graficoTotal, entradasPorCategoria{} }`
 
 | Campo | O que é |
 |---|---|
-| `csvDescricaoCategoria` | CSV `descricao,categoria` (aspas escapadas) — referência de descrições pra classificar |
-| `categorias_unicas` | categorias usadas nos lançamentos (ordenadas) |
-| `contas_unicas` | contas existentes (ordenadas) |
-| `orcamentosUnicos` | datas-chave existentes, em `DD/MM/YYYY` (ordenadas) |
+| `csvDescricaoCategoria` | CSV `descricao,categoria` (aspas escapadas) — referência de descrições pra classificar. É uma **amostra** dos lançamentos mais recentes (`limit`) |
+| `categorias_unicas` | **TODAS** as categorias usadas nos lançamentos (ordenadas) |
+| `contas_unicas` | **TODAS** as contas existentes (ordenadas) |
+| `orcamentosUnicos` | **TODAS** as datas-chave existentes, em `DD/MM/YYYY` (ordenadas) |
+
+> ⚠️ As **listas** vêm da planilha **inteira**; só o **CSV** é amostrado.
+> Antes as listas saíam só das últimas 100 — era artefato do Code node do
+> n8n, que recebia os lançamentos já cortados. No backend a leitura é
+> completa, então o agente conhece todas as categorias/contas/datas-chave
+> que o usuário realmente usa (implementado em `buildAgentContext(entries,
+> amostra)` — `pb_hooks/_lancamentos-domain.js`).
 
 No `/analyze-upload` vão também `upload-uri`, `record-id`, `categories` (nomes
 da aba Categorias) e `categoriasCompletas` (categoria + tipo + orçamento).

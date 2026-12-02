@@ -41,10 +41,10 @@ comprovante e as categorias da aba `Categorias`:
 | `upload-uri` | `string` | URL pública do comprovante no PocketBase (montada pelo app, repassada pelo backend sem mexer) |
 | `record-id` | `string` | id do registro na coleção `uploads` |
 | `csvDescricaoCategoria` | `string` | CSV `descricao,categoria` — 1ª linha é o header |
-| `categorias_unicas` | `string[]` | categorias **usadas** nos lançamentos — é essa que o OCR usa (paridade com o fluxo antigo) |
-| `categories` | `string[]` | **todas** as categorias da aba `Categorias` — vai no body mas o fluxo atual não usa; fica disponível se um dia quiser que o agente Limitsse pela lista completa |
-| `contas_unicas` | `string[]` | contas existentes, sem vazio, ordenadas |
-| `orcamentosUnicos` | `string[]` | datas-chave (orçamento) existentes, em `DD/MM/YYYY` |
+| `categorias_unicas` | `string[]` | **TODAS** as categorias **usadas** nos lançamentos — é essa que o OCR usa (paridade com o fluxo antigo) |
+| `categories` | `string[]` | **todas** as categorias da aba `Categorias` — vai no body mas o fluxo atual não usa; fica disponível se um dia quiser que o agente limite pela lista completa |
+| `contas_unicas` | `string[]` | **TODAS** as contas existentes, sem vazio, ordenadas |
+| `orcamentosUnicos` | `string[]` | **TODAS** as datas-chave (orçamento) existentes, em `DD/MM/YYYY` |
 
 > `categoriasCompletas` (categoria + tipo + orçamento) também vai no body do
 > `/analyze-upload`, mas o workflow atual não usa — fica disponível pra um
@@ -56,9 +56,14 @@ comprovante e as categorias da aba `Categorias`:
 |---|---|---|
 | `userMessage` | `string` | a mensagem que o usuário digitou no app. Vem do body do `/analyze-chat` (frontend → backend) |
 | `csvDescricaoCategoria` | `string` | CSV `descricao,categoria` — **1 linha por lançamento**, com aspas duplas em volta de cada valor e aspas internas escapadas (`""`). 1ª linha é o header `descricao,categoria` |
-| `categorias_unicas` | `string[]` | categorias usadas nos lançamentos, **sem vazio**, ordenadas alfabeticamente |
-| `contas_unicas` | `string[]` | contas existentes, **sem vazio**, ordenadas alfabeticamente |
-| `orcamentosUnicos` | `string[]` | datas-chave (orçamento) existentes, em `DD/MM/YYYY`, ordenadas por data |
+| `categorias_unicas` | `string[]` | **TODAS** as categorias usadas nos lançamentos, **sem vazio**, ordenadas alfabeticamente |
+| `contas_unicas` | `string[]` | **TODAS** as contas existentes, **sem vazio**, ordenadas alfabeticamente |
+| `orcamentosUnicos` | `string[]` | **TODAS** as datas-chave (orçamento) existentes, em `DD/MM/YYYY`, ordenadas por data |
+
+> As listas saem da planilha **inteira** — só o `csvDescricaoCategoria` é uma
+> amostra (as últimas N linhas, `limit` do endpoint). Antes as listas saíam
+> só das últimas 100, porque era o Code node do n8n que recebia os
+> lançamentos já cortados; no backend a leitura é completa.
 
 Regras que o backend já garante (não precisa reproduzir no n8n):
 

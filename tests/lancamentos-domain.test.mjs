@@ -986,4 +986,38 @@ check('contexto do agente: descarta categoria vazia e data-chave inexistente', (
   );
 });
 
+// O recorte das "últimas 100" era artefato do Code node do n8n (que recebia
+// os lançamentos já cortados). No backend a leitura é completa: as LISTAS
+// de categorias/contas/datas-chave saem da planilha inteira, e só o CSV de
+// referência continua sendo uma amostra.
+check('contexto do agente: as listas vêm da planilha inteira, o CSV só da amostra', () => {
+  const linhas = ROWS.slice(1).concat([
+    [SER_NOV_2025 + 0.9, 'Conta Nova', -10, 'Loja Nova', 'Categoria Nova', SER_NOV_2025, '']
+  ]);
+  const completa = domain.normalizeRows(linhas);
+  const amostra = completa.slice(0, 3);
+
+  const ctx = domain.buildAgentContext(completa, amostra);
+
+  // o CSV de referência usa SÓ a amostra
+  assert.equal(ctx.csvDescricaoCategoria.split('\n').length, amostra.length + 1);
+  assert.equal(ctx.csvDescricaoCategoria.includes('Loja Nova'), false);
+  assert.equal(ctx.csvDescricaoCategoria.includes('Mercado'), true);
+
+  // as listas usam a planilha inteira
+  assert.equal(ctx.categorias_unicas.includes('Categoria Nova'), true);
+  assert.equal(ctx.contas_unicas.includes('Conta Nova'), true);
+  // inclusive o que existe SÓ fora da amostra
+  assert.equal(ctx.contas_unicas.includes('Conta Antiga'), true);
+  assert.equal(ctx.categorias_unicas.includes('Casa'), true);
+  // e a data-chave de fora da amostra também entra
+  assert.equal(ctx.orcamentosUnicos.includes('31/10/2024'), true);
+});
+
+check('contexto do agente: sem amostra, CSV e listas saem da mesma lista', () => {
+  const ctx = domain.buildAgentContext(normalized);
+  assert.equal(ctx.csvDescricaoCategoria.split('\n').length, normalized.length + 1);
+  assert.deepEqual(ctx.contas_unicas, ['Banco', 'Carteira', 'Conta Antiga']);
+});
+
 console.log(`\n${passed} verificações passaram.\n`);

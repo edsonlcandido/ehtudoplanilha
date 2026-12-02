@@ -19,10 +19,16 @@
  *
  * O QUE É MONTADO AQUI:
  *  - csvDescricaoCategoria: CSV "descricao,categoria" (aspas escapadas) —
- *    referência de descrições pra o agente classificar;
- *  - categorias_unicas:    categorias usadas nos lançamentos;
- *  - contas_unicas:         contas existentes;
- *  - orcamentosUnicos:      datas-chave existentes ("DD/MM/YYYY").
+ *    referência de descrições pra o agente classificar. É uma AMOSTRA dos
+ *    lançamentos mais recentes (limit) — mandar a planilha inteira estouraria
+ *    o prompt do agente;
+ *  - categorias_unicas:    TODAS as categorias usadas nos lançamentos;
+ *  - contas_unicas:         TODAS as contas existentes;
+ *  - orcamentosUnicos:      TODAS as datas-chave existentes ("DD/MM/YYYY").
+ *
+ * As listas saem da PLANILHA INTEIRA, não da amostra: o recorte das "últimas
+ * 100" era artefato do Code node do n8n, que recebia os lançamentos já
+ * cortados. No backend a leitura é completa.
  *
  * A lista CRUA de lançamentos NÃO sai daqui — só o contexto.
  * É o antigo node "Code in JavaScript" do workflow n8n, movido pro backend.
@@ -64,11 +70,18 @@ function buildAgentContext(googleInfo, limit) {
   const entries = domain.normalizeRows(sheet.rows);
   // mesma ordenação do /get-sheet-entries com sort=original (rowIndex desc)
   const sorted = domain.sortEntries(entries, 'original');
+
+  // O limite (limit) corta só a AMOSTRA do CSV de referência
+  // "descricao,categoria". As LISTAS (categorias, contas, datas-chave) saem
+  // da planilha INTEIRA — antes elas vinham só das últimas 100, porque era
+  // o Code node do n8n que recebia os lançamentos recortados. No backend a
+  // leitura é completa, então o agente conhece todas as categorias e contas
+  // que o usuário realmente usa.
   const page = limit > 0 ? sorted.slice(0, limit) : sorted;
 
   // O cálculo puro do contexto mora no domain (buildAgentContext) — é o
   // antigo node "Code in JavaScript" do workflow n8n, movido pra cá.
-  const context = domain.buildAgentContext(page);
+  const context = domain.buildAgentContext(sorted, page);
 
   return {
     ok: true,

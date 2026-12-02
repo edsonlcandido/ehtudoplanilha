@@ -136,5 +136,41 @@ check('OCR: o pinData traz o contrato novo (sem entries)', () => {
   assert.ok(body.orcamentosUnicos);
 });
 
+// ============================================================================
+// O WORKFLOW LÊ O QUE O BACKEND MANDA
+// ============================================================================
+
+// chaves que o hook monta no payload enviado ao n8n
+const HOOK = fs.readFileSync(path.join(__dirname, '../pb_hooks/analyze.pb.js'), 'utf8');
+const CHAVES_DO_BACKEND = [
+  'upload-uri',
+  'record-id',
+  'csvDescricaoCategoria',
+  'categorias_unicas',
+  'contas_unicas',
+  'orcamentosUnicos',
+  'categories',
+  'categoriasCompletas'
+].filter((k) => HOOK.includes(k));
+
+check('o backend monta todas as chaves que os workflows leem', () => {
+  assert.ok(CHAVES_DO_BACKEND.length >= 6, 'hook sem o payload esperado');
+
+  for (const fluxo of FLUXOS) {
+    const wf = carregar(fluxo.arquivo);
+    const texto = todoOTexto(wf);
+    const lidas = new Set();
+    for (const m of texto.matchAll(/body"\]\["([^"]+)"\]/g)) lidas.add(m[1]);
+
+    for (const chave of lidas) {
+      assert.equal(
+        CHAVES_DO_BACKEND.includes(chave),
+        true,
+        `${fluxo.arquivo} lê "${chave}" mas o backend não manda essa chave no payload`
+      );
+    }
+  }
+});
+
 console.log('');
 console.log(passed + ' verificações passaram');
