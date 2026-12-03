@@ -4,7 +4,7 @@
  */
 
 import lancamentosService from '../services/lancamentos';
-import type { SheetEntry, OnEntryEditedCallback, CategoryComplete } from '../types';
+import type { SheetEntry, OnEntryEditedCallback, CategoryComplete, LancamentosMeta } from '../types';
 
 // Singleton instance
 let modalInstance: EditEntryModal | null = null;
@@ -21,7 +21,8 @@ class EditEntryModal {
   private categories: string[] = [];
   private categoriesComplete: CategoryComplete[] = [];
   private descriptions: string[] = [];
-  private entries: SheetEntry[] = [];
+  /** opções/datas-chave + par descrição->categoria, calculados no backend */
+  private meta: LancamentosMeta | null = null;
 
   /**
    * Template HTML do modal (idêntico ao entry-modal.ts para consistência)
@@ -212,15 +213,16 @@ class EditEntryModal {
 
   /**
    * Auto-preenche categoria baseado na descrição
+   *
+   * O par descrição->categoria vem pronto do backend
+   * (`meta.descricoesCategorias`), com a chave normalizada em minúsculas.
    */
   private autoFillCategoryFromDescription(description: string): void {
-    const entry = this.entries.find(e => 
-      e.descricao && e.descricao.trim().toLowerCase() === description.toLowerCase()
-    );
-    if (entry && entry.categoria) {
+    const categoria = this.meta?.descricoesCategorias?.[description.trim().toLowerCase()];
+    if (categoria) {
       const categoryInput = document.getElementById('editEntryCategory') as HTMLInputElement;
       if (categoryInput) {
-        categoryInput.value = entry.categoria;
+        categoryInput.value = categoria;
       }
     }
   }
@@ -417,28 +419,6 @@ class EditEntryModal {
   }
 
   /**
-   * Aplica estado do sinal (para preenchimento do formulário)
-   */
-  private applySignState(isExpense: boolean): void {
-    const signBtn = document.getElementById('editEntrySignBtn');
-    const signValue = document.getElementById('editEntrySignValue') as HTMLInputElement;
-    
-    if (!signBtn || !signValue) return;
-
-    if (isExpense) {
-      signBtn.textContent = '−';
-      signBtn.classList.add('entry-toggle--expense');
-      signBtn.classList.remove('entry-toggle--income');
-      signValue.value = '−';
-    } else {
-      signBtn.textContent = '+';
-      signBtn.classList.remove('entry-toggle--expense');
-      signBtn.classList.add('entry-toggle--income');
-      signValue.value = '+';
-    }
-  }
-
-  /**
    * Define o estado do sinal (despesa ou receita)
    */
   private populateForm(entry: SheetEntry): void {
@@ -459,7 +439,7 @@ class EditEntryModal {
     if (valueInput && entry.valor !== undefined) {
       const absValue = Math.abs(entry.valor);
       valueInput.value = absValue.toString();
-      this.applySignState(entry.valor < 0);
+      this.setSignState(entry.valor < 0);
     }
 
     // Descrição
@@ -511,13 +491,6 @@ class EditEntryModal {
 
     // Limpa feedback
     this.clearFeedback();
-  }
-
-  /**
-   * Verifica se o modal está aberto
-   */
-  isOpen(): boolean {
-    return this.modal?.style.display === 'flex';
   }
 
   /**
@@ -646,39 +619,36 @@ class EditEntryModal {
   }
 
   /**
-   * Define lista de lançamentos (para autocomplete)
+   * Define as opções do autocomplete (calculadas no backend)
+   *
+   * O `meta` vem da página de Lançamentos (`/get-sheet-entries`) e traz
+   * contas, descrições, categorias e o par descrição->categoria.
    */
-  async setEntries(entries: SheetEntry[]): Promise<void> {
-    this.entries = entries;
+  async setMeta(meta: LancamentosMeta | null): Promise<void> {
+    this.meta = meta;
 
-    // Contas e descrições únicas (para o autocomplete)
-    this.accounts = [...new Set(
-      entries.map(e => e.conta).filter(c => c && c.trim())
-    )].sort();
-    this.descriptions = [...new Set(
-      entries.map(e => e.descricao).filter(d => d && d.trim())
-    )].sort();
+    // Contas e descrições vêm prontas do backend
+    this.accounts = meta?.contas ?? [];
+    this.descriptions = meta?.descricoes ?? [];
 
-    // Extrai categorias únicas dos entries
-    const entriesCategories = [...new Set(
-      entries.map(e => e.categoria).filter(c => c && c.trim())
-    )].sort();
+    // Fallback: categorias usadas nos lançamentos (se a aba Categorias falhar)
+    const entriesCategories = meta?.categorias ?? [];
     
     // Tenta carregar categorias completas do backend (com cache)
     try {
       const { SheetsService } = await import('../services/sheets');
       this.categoriesComplete = await SheetsService.getSheetCategoriesComplete();
       
-      // Usa categorias completas se disponíveis, senão usa as dos entries
+      // Usa categorias completas se disponíveis, senão usa as do meta
       if (this.categoriesComplete.length > 0) {
         this.categories = this.categoriesComplete.map(c => c.categoria);
         console.log('[EditEntryModal] Categorias completas carregadas:', this.categoriesComplete.length);
       } else {
         this.categories = entriesCategories;
-        console.log('[EditEntryModal] Usando categorias dos entries:', this.categories.length);
+        console.log('[EditEntryModal] Usando categorias do meta:', this.categories.length);
       }
     } catch (error) {
-      console.warn('[EditEntryModal] Erro ao carregar categorias completas, usando entries:', error);
+      console.warn('[EditEntryModal] Erro ao carregar categorias completas, usando meta:', error);
       this.categories = entriesCategories;
     }
   }
@@ -715,19 +685,10 @@ export function openEditEntryModal(entry: SheetEntry): void {
 }
 
 /**
- * Fecha o modal de edição
+ * Define as opções do autocomplete (meta calculado no backend)
  */
-export function closeEditEntryModal(): void {
+export function setEditModalMeta(meta: LancamentosMeta | null): void {
   if (modalInstance) {
-    modalInstance.close();
-  }
-}
-
-/**
- * Define lançamentos para autocomplete
- */
-export function setEditModalEntries(entries: SheetEntry[]): void {
-  if (modalInstance) {
-    modalInstance.setEntries(entries);
+    modalInstance.setMeta(meta);
   }
 }

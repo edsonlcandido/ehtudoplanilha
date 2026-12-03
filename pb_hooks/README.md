@@ -63,6 +63,29 @@ Hook para buscar categorias completas da planilha:
 > - `src/services/sheets.ts` (operações sobre Sheets/Drive)
 > - `pwa/src/services/auth-oauth.ts` (login OAuth dentro do PWA)
 
+## Helpers compartilhados (`.js` puro)
+
+Helpers **não** são `.pb.js`: são carregados via `require()` **dentro** do
+handler. Motivo: no JSVM do PocketBase cada handler roda em contexto isolado e
+o top-level de um `.pb.js` NÃO é visível dentro dele (AGENTS.md §6 e §13).
+Um `const`/`function` no topo do hook dá `ReferenceError: X is not defined`
+em produção.
+
+| Arquivo | Papel |
+|---|---|
+| `_lancamentos-domain.js` | Regras de lançamento (datas, normalização, filtros, agregações) — JS puro, sem `$app`/`$http`, roda fora do PB. |
+| `_google-sheets-helper.js` | Leitura da planilha (Sheets API) + cache curto em `$app.store()`. |
+| `_n8n-helper.js` | URL do webhook do n8n (env var por fluxo) + POST. |
+| `_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha. |
+| `_static-html-cache.js` | `Cache-Control` dos HTMLs do site. |
+
+Um helper `.js` pode chamar `require()` de OUTRO helper de dentro de uma
+função dele — o `require` do JSVM e os globals (`$app`, `$os`, `$http`) ficam
+disponíveis no módulo carregado.
+
+**Trava automática:** `node tests/pb-hooks-escopo.test.mjs` falha se um `.pb.js`
+usar, dentro de uma função, algo declarado no top-level.
+
 ## Configuração Necessária
 
 ### Variáveis de Ambiente

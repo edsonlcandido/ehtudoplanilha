@@ -253,13 +253,6 @@ class FabMenu {
 
     console.log('[FabMenu] Menu colapsado');
   }
-
-  /**
-   * Verifica se o menu está expandido
-   */
-  isMenuExpanded(): boolean {
-    return this.isExpanded;
-  }
 }
 
 // ============================================================================
@@ -286,9 +279,3 @@ export function initFabMenu(
   return fabMenuInstance;
 }
 
-/**
- * Retorna a instância do menu FAB
- */
-export function getFabMenuInstance(): FabMenu | null {
-  return fabMenuInstance;
-}

@@ -210,21 +210,6 @@ function normalizeWriteDate(raw, comHora) {
   return formatDateLabel(civil);
 }
 
-/**
- * Converte a data civil para o texto que o Sheets entende (USER_ENTERED).
- * Aceita "YYYY-MM-DDTHH:MM", "YYYY-MM-DD", "DD/MM/YYYY HH:mm", "DD/MM/YYYY"
- * e Excel Serial.
- *
- * @param {string|number} raw
- * @param {boolean} comHora - true: "DD/MM/YYYY HH:mm"; false: "DD/MM/YYYY"
- * @returns {string} string vazio se não houver data
- */
-function toSheetDate(raw, comHora) {
-  const civil = parseDateValue(raw);
-  if (!civil) return '';
-  return comHora ? formatDateTimeLabel(civil) : formatDateLabel(civil);
-}
-
 // ============================================================================
 // Linhas da planilha -> DTO
 // ============================================================================
@@ -664,9 +649,14 @@ function aggregateByCategory(entries) {
  *   - dashboard: não tem filtro de tipo, então soma tudo (inclui futuros),
  *     igual aos cards por orçamento e ao saldo por conta.
  *
- * Exceções (iguais às do agrupamento orçamento→conta do frontend antigo):
- *  - lançamento SEM data-chave (orçamento) NÃO entra;
- *  - transferências entram só no saldo (não contam como receita/despesa).
+ * Exceção:
+ *  - lançamento SEM data-chave (orçamento) NÃO entra.
+ *
+ * TRANSFERÊNCIA: entra como QUALQUER outro lançamento — o valor da perna
+ * (entrada +X / saída -X) compõe o total pelo sinal, e conta no `count`.
+ * Antes a transferência era ignorada por completo, e o "Total de filtros
+ * aplicados" da página de Lançamentos não batia com o saldo por conta nem
+ * com o card por orçamento do dashboard (que já contavam a transferência).
  *
  * @param {Array<object>} entries conjunto (já filtrado, quando aplicável)
  */
@@ -680,11 +670,6 @@ function summarize(entries) {
     if (e.orcamentoSerial === null || e.orcamentoSerial === undefined) return;
 
     const valor = Number(e.valor) || 0;
-
-    if (e.isTransferencia) {
-      // só afeta o saldo
-      return;
-    }
 
     if (valor >= 0) {
       receitas += valor;
@@ -718,11 +703,24 @@ function buildMeta(entries, hojeCivil) {
   const categorias = new Set();
   const descricoes = new Set();
   const orcamentos = new Map();
+  // Par descrição -> categoria, pro autocomplete do frontend preencher a
+  // categoria automaticamente quando o usuário escolhe uma descrição já usada.
+  // A chave é a descrição normalizada (trim + minúsculas) — o front faz a
+  // busca com `descricao.trim().toLowerCase()`.
+  const descricoesCategorias = {};
 
   (entries || []).forEach(function (e) {
     if (e.conta && e.conta.trim()) contas.add(e.conta.trim());
     if (e.categoria && e.categoria.trim()) categorias.add(e.categoria.trim());
-    if (e.descricao && e.descricao.trim()) descricoes.add(e.descricao.trim());
+    if (e.descricao && e.descricao.trim()) {
+      const descricao = e.descricao.trim();
+      descricoes.add(descricao);
+
+      const chave = descricao.toLowerCase();
+      if (chave !== '__proto__' && !Object.prototype.hasOwnProperty.call(descricoesCategorias, chave)) {
+        descricoesCategorias[chave] = e.categoria || '';
+      }
+    }
 
     if (e.orcamentoSerial !== null && e.orcamentoSerial !== undefined) {
       // Uma opção por DATA-chave (o orçamento é a data, não o mês).
@@ -743,6 +741,8 @@ function buildMeta(entries, hojeCivil) {
     categorias: Array.from(categorias).sort(compareText),
     descricoes: Array.from(descricoes).sort(compareText),
     orcamentos: orcamentosList,
+    // Par descrição -> categoria (chave normalizada) pro autocomplete
+    descricoesCategorias: descricoesCategorias,
     // Sugestões de data-chave pros formulários (prontas pro <input type="date">)
     proximoOrcamento: resolveProximoOrcamento(entries, hojeCivil),
     orcamentoMesAtual: resolveOrcamentoMesAtual(entries, hojeCivil)
@@ -986,6 +986,82 @@ function buildDetails(entries, serialsOrcamentos, categoriasCompletas) {
 }
 
 // ============================================================================
+// Contexto pro agente de IA (n8n)
+// ============================================================================
+
+/**
+ * Monta o CONTEXTO que o agente de IA (fórmula do n8n) precisa a partir dos
+ * lançamentos normalizados.
+ *
+ * É o antigo node "Code in JavaScript" do workflow n8n, movido pro backend
+ * (vide `pb_hooks/analyze.pb.js`): o agente recebe só esse contexto, não a
+ * lista crua de lançamentos.
+ *
+ * AMOSTRA x PLANILHA INTEIRA:
+ *  - o CSV "descricao,categoria" é uma AMOSTRA (por padrão as últimas N
+ *    lançamentos): é referência de classificação e mandar a planilha inteira
+ *    estouraria o prompt do agente;
+ *  - as LISTAS (categorias, contas, datas-chave) vêm da PLANILHA INTEIRA.
+ *    Antes elas saíam só da amostra — porque era o Code node do n8n que
+ *    recebia os lançamentos, já recortados nas últimas 100 (AGENTS.md §6.2).
+ *    No backend a leitura é completa, então o agente passa a conhecer todas
+ *    as categorias e contas que o usuário realmente usa.
+ *
+ * @param {Array<object>} entries lançamentos já normalizados (normalizeRows)
+ *        — a lista COMPLETA da planilha
+ * @param {Array<object>} [amostra] lançamentos que vão no CSV de referência
+ *        (default: a própria lista)
+ * @returns {{csvDescricaoCategoria:string, categorias_unicas:Array<string>,
+ *            contas_unicas:Array<string>, orcamentosUnicos:Array<string>}}
+ */
+function buildAgentContext(entries, amostra) {
+  const list = entries || [];
+  const ref = Array.isArray(amostra) ? amostra : list;
+
+  // --- CSV "descricao,categoria" (aspas duplas escapadas) — só da amostra ---
+  const csvLines = ['descricao,categoria'];
+  ref.forEach(function (e) {
+    const descricao = String(e.descricao || '').replace(/"/g, '""');
+    const categoria = String(e.categoria || '').replace(/"/g, '""');
+    csvLines.push('"' + descricao + '","' + categoria + '"');
+  });
+
+  // --- listas únicas — da PLANILHA INTEIRA (não só da amostra) ---
+  const categorias = [];
+  const contas = [];
+  const orcamentos = {}; // serial -> label ("DD/MM/YYYY")
+
+  list.forEach(function (e) {
+    const categoria = String(e.categoria || '').trim();
+    if (categoria && categorias.indexOf(categoria) === -1) categorias.push(categoria);
+
+    const conta = String(e.conta || '').trim();
+    if (conta && contas.indexOf(conta) === -1) contas.push(conta);
+
+    // só entram as datas-chave que existem de verdade (lançamento sem
+    // orçamento não gera data-chave)
+    if (e.orcamentoSerial !== null && e.orcamentoSerial !== undefined) {
+      orcamentos[e.orcamentoSerial] = e.orcamentoLabel;
+    }
+  });
+
+  categorias.sort();
+  contas.sort();
+
+  const orcamentosUnicos = Object.keys(orcamentos)
+    .map(Number)
+    .sort(function (a, b) { return a - b; })
+    .map(function (serial) { return orcamentos[serial]; });
+
+  return {
+    csvDescricaoCategoria: csvLines.join('\n'),
+    categorias_unicas: categorias,
+    contas_unicas: contas,
+    orcamentosUnicos: orcamentosUnicos
+  };
+}
+
+// ============================================================================
 // Helpers internos
 // ============================================================================
 
@@ -1044,7 +1120,6 @@ module.exports = {
   formatDateTimeInput: formatDateTimeInput,
   parseDateValue: parseDateValue,
   normalizeWriteDate: normalizeWriteDate,
-  toSheetDate: toSheetDate,
   civilToday: civilToday,
 
   // entradas
@@ -1076,5 +1151,8 @@ module.exports = {
   formatIsoDateLabel: formatIsoDateLabel,
   resolveProximoOrcamento: resolveProximoOrcamento,
   resolveOrcamentoMesAtual: resolveOrcamentoMesAtual,
-  buildDetails: buildDetails
+  buildDetails: buildDetails,
+
+  // contexto pro agente de IA (n8n)
+  buildAgentContext: buildAgentContext
 };

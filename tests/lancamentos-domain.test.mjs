@@ -198,7 +198,6 @@ function legacyGroupEntriesByBudgetAndAccount(entries) {
     if (!key) continue;
 
     const conta = (entry.conta && entry.conta.trim()) || 'Sem conta';
-    const isTransfer = (entry.categoria || '').trim().toLowerCase() === 'transferência';
 
     if (!budgetMap.has(key)) budgetMap.set(key, { orcamentoKey: key, accounts: new Map() });
     const budget = budgetMap.get(key);
@@ -210,19 +209,21 @@ function legacyGroupEntriesByBudgetAndAccount(entries) {
 
     const valor = Number(entry.valor) || 0;
 
-    if (isTransfer) {
-      account.saldo += valor;
+    // MUDANÇA INTENCIONAL (2026-12-01): a transferência passou a contar nos
+    // somatórios como qualquer outro lançamento (pelo sinal do valor) e a
+    // entrar no count. Antes ela só mexia no saldo da conta e ficava fora
+    // de receitas/despesas/count — o que fazia o "Total de filtros
+    // aplicados" da página de Lançamentos divergir do saldo por conta e do
+    // card por orçamento do dashboard (que sempre contaram a transferência).
+    if (valor >= 0) {
+      account.receitas += valor;
+      totals.receitas += valor;
     } else {
-      if (valor >= 0) {
-        account.receitas += valor;
-        totals.receitas += valor;
-      } else {
-        account.despesas += valor;
-        totals.despesas += valor;
-      }
-      account.count += 1;
-      totals.count += 1;
+      account.despesas += valor;
+      totals.despesas += valor;
     }
+    account.count += 1;
+    totals.count += 1;
     account.saldo += valor;
     account.entries.push(entry);
   }
@@ -498,13 +499,37 @@ check('resumo (summarize) bate com os totais do agrupamento legado', () => {
   assert.equal(novo.count, legacy.count);
 });
 
-check('transferência entra só no saldo (não conta como receita/despesa)', () => {
+check('transferência entra nos somatórios (receita/despesa/saldo/count)', () => {
   const resumo = domain.summarize(domain.filterByType(normalized, 'consolidado'));
-  // receitas: 2000 (salário) — transferências (100) e futuro (-50) fora
-  assert.equal(resumo.receitas, 2000);
-  // despesas: -150.5 (mercado) - 33.33 (café) - 75.25 (conta antiga) — transferências e futuro fora
-  assert.equal(resumo.despesas, -259.08);
-  assert.equal(resumo.count, 4);
+  // receitas: 2000 (salário) + 100 (perna de entrada da transferência)
+  assert.equal(resumo.receitas, 2100);
+  // despesas: -150.5 (mercado) - 100 (perna de saída da transferência)
+  //           - 33.33 (café) - 75.25 (conta antiga)
+  assert.equal(resumo.despesas, -359.08);
+  // as duas pernas da transferência se anulam no saldo (-100 + 100)
+  assert.equal(resumo.saldo, 1740.92);
+  // a transferência conta como lançamento (4 + 2 pernas)
+  assert.equal(resumo.count, 6);
+});
+
+check('transferência isolada compõe o total (bug do filtro por conta)', () => {
+  // Cenário real: filtro por CONTA + ORÇAMENTO pega só UMA perna da
+  // transferência (a da conta filtrada). O total precisa contar essa
+  // perna, senão o "Total de filtros aplicados" não bate com o saldo da
+  // conta e com o card por orçamento do dashboard.
+  const rows = [
+    ['data', 'conta', 'valor', 'descricao', 'categoria', 'orcamento', 'obs'],
+    [45966, 'NUBANK', -4806.6, 'Diversos', 'Moradia', 45991, ''],
+    [45966, 'NUBANK', 6402, 'Transferência de Nubank', 'Transferência', 45991, ''],
+    [45966, 'BANCO', -6402, 'Transferência para Banco', 'Transferência', 45991, '']
+  ];
+  const entries = domain.normalizeRows(rows);
+  const filtrado = domain.applyFilters(entries, { conta: 'NUBANK', orcamento: '45991' });
+  const resumo = domain.summarize(filtrado);
+
+  // -4806.6 + 6402 = 1595.4 (a perna de saída está em BANCO, fora do filtro)
+  assert.equal(resumo.saldo, 1595.4);
+  assert.equal(resumo.count, 2);
 });
 
 // --- filtros ----------------------------------------------------------------
@@ -647,6 +672,28 @@ check('meta lista contas, categorias e orçamentos', () => {
   );
 });
 
+check('meta expõe o par descrição->categoria pro autocomplete', () => {
+  const meta = domain.buildMeta(normalized);
+
+  // chave = descrição normalizada (trim + minúsculas), valor = categoria
+  assert.deepEqual(meta.descricoesCategorias, {
+    'mercado': 'Alimentação',
+    'salário': 'Renda',
+    'assinatura': 'Lazer',
+    'transferência para banco': 'Transferência',
+    'transferência para carteira': 'Transferência',
+    'conta de luz': 'Casa',
+    'café': 'Alimentação'
+  });
+
+  // lançamento sem descrição não entra no mapa
+  assert.equal(Object.keys(meta.descricoesCategorias).length, 7);
+
+  // a lista de descrições segue sem entradas vazias
+  assert.equal(meta.descricoes.includes(''), false);
+  assert.equal(meta.descricoes.includes('Mercado'), true);
+});
+
 // --- detalhes ---------------------------------------------------------------
 check('detalhes: top categorias, contas e gráfico por tipo', () => {
   const detalhes = domain.buildDetails(
@@ -783,14 +830,15 @@ check('resumo soma exatamente o que passou pelos filtros', () => {
   // conjunto sem filtro de tipo (caso do dashboard): soma tudo, inclusive
   // o futuro — igual aos cards por orçamento e ao saldo por conta
   const r = domain.summarize(normalized);
-  assert.equal(r.count, 5);
+  // 7 lançamentos com data-chave (2 pernas de transferência incluídas)
+  assert.equal(r.count, 7);
   assert.equal(r.saldo, 1690.92);
 });
 
 check('camada "consolidado": o resumo é só dos executados', () => {
   const executados = domain.filterByType(normalized, 'consolidado');
   const r = domain.summarize(executados);
-  assert.equal(r.count, 4);
+  assert.equal(r.count, 6);
   assert.equal(r.saldo, 1740.92);
 });
 
@@ -810,11 +858,166 @@ check('camada "todos": o resumo soma executados + futuros', () => {
   assert.equal(todos.length, normalized.length);
 
   const r = domain.summarize(todos);
-  assert.equal(r.count, 5);
+  assert.equal(r.count, 7);
 });
 
 check('camada "nenhum": não devolve lançamento nenhum', () => {
   assert.deepEqual(domain.filterByType(normalized, 'nenhum'), []);
+});
+
+// ============================================================================
+// CONTEXTO DO AGENTE DE IA (n8n)
+// ============================================================================
+
+// Cópia literal do node "Code in JavaScript" do workflow n8n
+// (workflows/planilha-eh-tudo-analise-chat). O backend precisa produzir o
+// MESMO contexto — a diferença está documentada nos testes abaixo.
+function n8nCodeNodeContext(entries) {
+  const categoriasUnicas = [...new Set(entries.map((entry) => entry.categoria))].sort();
+
+  const csvData = entries.map((entry) => ({
+    descricao: entry.descricao,
+    categoria: entry.categoria,
+    obs: entry.obs
+  }));
+
+  const contasUnicas = [...new Set(entries.map((e) => e.conta))]
+    .filter((c) => c !== null && c !== undefined && String(c).trim() !== '')
+    .map((c) => String(c).trim())
+    .sort();
+
+  const orcamentosUnicosExcel = [...new Set(entries.map((e) => e.orcamento))]
+    .filter((o) => o !== null && o !== undefined)
+    .sort();
+
+  const orcamentosUnicosDatas = orcamentosUnicosExcel.map((s) => excelEpochToDate(s));
+
+  const headers = ['descricao', 'categoria'];
+  const csvContent = [
+    headers.join(','),
+    ...csvData.map((row) =>
+      `"${row.descricao.replace(/"/g, '""')}","${row.categoria.replace(/"/g, '""')}"`
+    )
+  ].join('\n');
+
+  return {
+    csvDescricaoCategoria: csvContent,
+    categorias_unicas: categoriasUnicas,
+    contas_unicas: contasUnicas,
+    orcamentosUnicos: orcamentosUnicosDatas
+  };
+}
+
+function excelEpochToDate(serial) {
+  const excelEpoch = new Date(1899, 11, 30);
+  const date = new Date(excelEpoch.getTime() + serial * 86400000);
+  const dia = String(date.getDate()).padStart(2, '0');
+  const mes = String(date.getMonth() + 1).padStart(2, '0');
+  const ano = date.getFullYear();
+  return `${dia}/${mes}/${ano}`;
+}
+
+// O Code node do n8n recebia as entries no formato do DTO do backend
+const entriesParaN8n = normalized.map((e) => ({
+  descricao: e.descricao,
+  categoria: e.categoria,
+  obs: e.obs,
+  conta: e.conta,
+  orcamento: e.orcamento
+}));
+
+check('contexto do agente: o CSV descricao,categoria bate com o Code node do n8n', () => {
+  const novo = domain.buildAgentContext(normalized);
+  const legado = n8nCodeNodeContext(entriesParaN8n);
+  assert.equal(novo.csvDescricaoCategoria, legado.csvDescricaoCategoria);
+  assert.equal(
+    novo.csvDescricaoCategoria.split('\n')[0],
+    'descricao,categoria'
+  );
+});
+
+check('contexto do agente: contas únicas batem com o Code node do n8n', () => {
+  const novo = domain.buildAgentContext(normalized);
+  const legado = n8nCodeNodeContext(entriesParaN8n);
+  assert.deepEqual(novo.contas_unicas, legado.contas_unicas);
+  assert.deepEqual(novo.contas_unicas, ['Banco', 'Carteira', 'Conta Antiga']);
+});
+
+check('contexto do agente: as datas-chave batem com o Code node do n8n', () => {
+  const novo = domain.buildAgentContext(normalized);
+  const legado = n8nCodeNodeContext(entriesParaN8n);
+
+  // O Code node do n8n só sabia ler serial: a data que veio como TEXTO
+  // ("31/10/2024") virava "NaN/NaN/NaN". O backend parseia a data
+  // (parseDateValue) e RECUPERA esse dia — é uma melhoria, não um desvio.
+  const validas = legado.orcamentosUnicos.filter(
+    (d) => !d.endsWith('/1899') && !d.startsWith('NaN')
+  );
+  assert.deepEqual(validas, ['31/10/2025', '30/11/2025']);
+
+  // toda data que o Code node lia continua no contexto do backend...
+  validas.forEach((d) => assert.equal(novo.orcamentosUnicos.includes(d), true));
+
+  // ...e o backend ainda tem a data que o Code node destruía
+  assert.deepEqual(novo.orcamentosUnicos, ['31/10/2024', '31/10/2025', '30/11/2025']);
+});
+
+check('contexto do agente: descarta categoria vazia e data-chave inexistente', () => {
+  const novo = domain.buildAgentContext(normalized);
+  const legado = n8nCodeNodeContext(entriesParaN8n);
+
+  // o Code node do n8n mantinha a categoria vazia ("") na lista
+  assert.equal(legado.categorias_unicas.includes(''), true);
+  assert.equal(novo.categorias_unicas.includes(''), false);
+
+  // e gerava a data-chave fantasma "30/12/1899" pro lançamento sem
+  // orçamento (o bug antigo do Excel — ver AGENTS.md §6.1)
+  assert.equal(legado.orcamentosUnicos.some((d) => d.endsWith('/1899')), true);
+  assert.equal(novo.orcamentosUnicos.some((d) => d.endsWith('/1899')), false);
+
+  // e "NaN/NaN/NaN" quando a célula de orçamento veio como texto
+  assert.equal(legado.orcamentosUnicos.some((d) => d.startsWith('NaN')), true);
+  assert.equal(novo.orcamentosUnicos.some((d) => d.startsWith('NaN')), false);
+
+  // tirando esses dois ruídos, a lista é a mesma
+  assert.deepEqual(
+    novo.categorias_unicas,
+    legado.categorias_unicas.filter((c) => c !== '')
+  );
+});
+
+// O recorte das "últimas 100" era artefato do Code node do n8n (que recebia
+// os lançamentos já cortados). No backend a leitura é completa: as LISTAS
+// de categorias/contas/datas-chave saem da planilha inteira, e só o CSV de
+// referência continua sendo uma amostra.
+check('contexto do agente: as listas vêm da planilha inteira, o CSV só da amostra', () => {
+  const linhas = ROWS.slice(1).concat([
+    [SER_NOV_2025 + 0.9, 'Conta Nova', -10, 'Loja Nova', 'Categoria Nova', SER_NOV_2025, '']
+  ]);
+  const completa = domain.normalizeRows(linhas);
+  const amostra = completa.slice(0, 3);
+
+  const ctx = domain.buildAgentContext(completa, amostra);
+
+  // o CSV de referência usa SÓ a amostra
+  assert.equal(ctx.csvDescricaoCategoria.split('\n').length, amostra.length + 1);
+  assert.equal(ctx.csvDescricaoCategoria.includes('Loja Nova'), false);
+  assert.equal(ctx.csvDescricaoCategoria.includes('Mercado'), true);
+
+  // as listas usam a planilha inteira
+  assert.equal(ctx.categorias_unicas.includes('Categoria Nova'), true);
+  assert.equal(ctx.contas_unicas.includes('Conta Nova'), true);
+  // inclusive o que existe SÓ fora da amostra
+  assert.equal(ctx.contas_unicas.includes('Conta Antiga'), true);
+  assert.equal(ctx.categorias_unicas.includes('Casa'), true);
+  // e a data-chave de fora da amostra também entra
+  assert.equal(ctx.orcamentosUnicos.includes('31/10/2024'), true);
+});
+
+check('contexto do agente: sem amostra, CSV e listas saem da mesma lista', () => {
+  const ctx = domain.buildAgentContext(normalized);
+  assert.equal(ctx.csvDescricaoCategoria.split('\n').length, normalized.length + 1);
+  assert.deepEqual(ctx.contas_unicas, ['Banco', 'Carteira', 'Conta Antiga']);
 });
 
 console.log(`\n${passed} verificações passaram.\n`);

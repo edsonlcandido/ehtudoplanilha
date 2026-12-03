@@ -1,7 +1,7 @@
 import { pb } from '../main';
 import { API_ENDPOINTS } from '../config/env';
 import { CacheService, CACHE_KEYS } from './cache';
-import type { CategoryComplete } from '../types';
+import type { CategoryComplete, EntryPayload } from '../types';
 
 /**
  * Interface para resposta de lista de planilhas
@@ -24,51 +24,9 @@ export interface ConfigStatus {
 }
 
 /**
- * Interface para lançamento
- */
-export interface SheetEntry {
-  rowIndex: number;
-  data: string;
-  conta: string;
-  valor: number;
-  descricao: string;
-  categoria: string;
-  tipo: string;
-}
-
-/**
- * Interface para resumo financeiro
- */
-export interface FinancialSummary {
-  totalReceitas: number;
-  totalDespesas: number;
-  saldo: number;
-  porCategoria: {
-    categoria: string;
-    total: number;
-  }[];
-}
-
-/**
  * Serviço para integração com Google Sheets via PocketBase hooks
  */
 export class SheetsService {
-  /**
-   * Verifica se o usuário tem refresh token do Google
-   */
-  static async checkRefreshToken(): Promise<boolean> {
-    try {
-      const response = await pb.send<{ hasRefreshToken: boolean }>(
-        API_ENDPOINTS.checkRefreshToken,
-        { method: 'GET' }
-      );
-      return response.hasRefreshToken;
-    } catch (error) {
-      console.error('[SheetsService] Erro ao verificar refresh token:', error);
-      return false;
-    }
-  }
-
   /**
    * Lista as planilhas do Google Drive do usuário
    */
@@ -98,9 +56,12 @@ export class SheetsService {
         },
       });
       
-      // Invalida os caches após mudar a planilha
+      // Invalida os caches após mudar a planilha (chaves de lançamentos
+      // são prefixadas com a query -> limpar por prefixo)
       console.log('[SheetsService] Invalidando caches após mudar planilha');
-      CacheService.clear(CACHE_KEYS.SHEET_ENTRIES);
+      CacheService.clearPrefix(CACHE_KEYS.SHEET_ENTRIES);
+      CacheService.clearPrefix(CACHE_KEYS.DASHBOARD_DATA);
+      CacheService.clearPrefix(CACHE_KEYS.DASHBOARD_DETAILS);
       CacheService.clear(CACHE_KEYS.SHEET_CATEGORIES);
       CacheService.clear(CACHE_KEYS.SHEET_CATEGORIES_COMPLETE);
     } catch (error) {
@@ -126,22 +87,6 @@ export class SheetsService {
   }
 
   /**
-   * Obtém a planilha atual do usuário
-   */
-  static async getCurrentSheet(): Promise<{ sheetId?: string; sheetName?: string }> {
-    try {
-      const response = await pb.send<{ sheetId?: string; sheetName?: string }>(
-        API_ENDPOINTS.getCurrentSheet,
-        { method: 'GET' }
-      );
-      return response;
-    } catch (error) {
-      console.error('[SheetsService] Erro ao obter planilha atual:', error);
-      return {};
-    }
-  }
-
-  /**
    * Obtém o status de configuração do usuário
    */
   static async getConfigStatus(): Promise<ConfigStatus> {
@@ -163,142 +108,27 @@ export class SheetsService {
   /**
    * Adiciona um lançamento na planilha
    */
-  static async appendEntry(entry: Omit<SheetEntry, 'rowIndex'>): Promise<void> {
+  static async appendEntry(entry: EntryPayload): Promise<void> {
     try {
       await pb.send(API_ENDPOINTS.appendEntry, {
         method: 'POST',
         body: entry,
       });
       
-      // Invalida os caches após adicionar lançamento
+      // Invalida os caches após adicionar lançamento.
+      // ATENÇÃO: a chave de lançamentos é prefixada com a query
+      // ("...:sheet-entries:conta=Carteira"), então tem que limpar por
+      // PREFIXO — clear() exato não apaga nada. O dashboard tem cache
+      // próprio (cards/saldos) e precisa ser invalidado junto.
       console.log('[SheetsService] Invalidando caches após adicionar lançamento');
-      CacheService.clear(CACHE_KEYS.SHEET_ENTRIES);
+      CacheService.clearPrefix(CACHE_KEYS.SHEET_ENTRIES);
+      CacheService.clearPrefix(CACHE_KEYS.DASHBOARD_DATA);
+      CacheService.clearPrefix(CACHE_KEYS.DASHBOARD_DETAILS);
       CacheService.clear(CACHE_KEYS.SHEET_CATEGORIES);
       CacheService.clear(CACHE_KEYS.SHEET_CATEGORIES_COMPLETE);
     } catch (error) {
       console.error('[SheetsService] Erro ao adicionar lançamento:', error);
       throw error;
-    }
-  }
-
-  /**
-   * Edita um lançamento existente
-   */
-  static async editEntry(rowIndex: number, entry: Partial<SheetEntry>): Promise<void> {
-    try {
-      await pb.send(API_ENDPOINTS.editSheetEntry, {
-        method: 'PUT',
-        body: { rowIndex, ...entry },
-      });
-      
-      // Invalida os caches após editar lançamento
-      console.log('[SheetsService] Invalidando caches após editar lançamento');
-      CacheService.clear(CACHE_KEYS.SHEET_ENTRIES);
-      CacheService.clear(CACHE_KEYS.SHEET_CATEGORIES);
-      CacheService.clear(CACHE_KEYS.SHEET_CATEGORIES_COMPLETE);
-    } catch (error) {
-      console.error('[SheetsService] Erro ao editar lançamento:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Deleta um lançamento
-   */
-  static async deleteEntry(rowIndex: number): Promise<void> {
-    try {
-      await pb.send(API_ENDPOINTS.deleteSheetEntry, {
-        method: 'DELETE',
-        body: { rowIndex },
-      });
-      
-      // Invalida os caches após deletar lançamento
-      console.log('[SheetsService] Invalidando caches após deletar lançamento');
-      CacheService.clear(CACHE_KEYS.SHEET_ENTRIES);
-      CacheService.clear(CACHE_KEYS.SHEET_CATEGORIES);
-      CacheService.clear(CACHE_KEYS.SHEET_CATEGORIES_COMPLETE);
-    } catch (error) {
-      console.error('[SheetsService] Erro ao deletar lançamento:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Obtém os lançamentos de um mês específico
-   */
-  static async getSheetEntries(month: string, year: string): Promise<SheetEntry[]> {
-    try {
-      const response = await pb.send<{ entries: SheetEntry[] }>(
-        `${API_ENDPOINTS.getSheetEntries}?month=${month}&year=${year}`,
-        { method: 'GET' }
-      );
-      return response.entries || [];
-    } catch (error) {
-      console.error('[SheetsService] Erro ao obter lançamentos:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Obtém o resumo financeiro de um mês
-   */
-  static async getFinancialSummary(month: string, year: string): Promise<FinancialSummary> {
-    try {
-      const response = await pb.send<FinancialSummary>(
-        `${API_ENDPOINTS.getFinancialSummary}?month=${month}&year=${year}`,
-        { method: 'GET' }
-      );
-      return response;
-    } catch (error) {
-      console.error('[SheetsService] Erro ao obter resumo financeiro:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Obtém os meses disponíveis na planilha
-   */
-  static async getAvailableMonths(): Promise<string[]> {
-    try {
-      const response = await pb.send<{ months: string[] }>(
-        API_ENDPOINTS.getAvailableMonths,
-        { method: 'GET' }
-      );
-      return response.months || [];
-    } catch (error) {
-      console.error('[SheetsService] Erro ao obter meses disponíveis:', error);
-      return [];
-    }
-  }
-
-  /**
-   * Obtém as categorias da planilha
-   * @param forceRefresh - Se true, ignora o cache e busca do servidor
-   */
-  static async getSheetCategories(forceRefresh = false): Promise<string[]> {
-    // Se não for forceRefresh, tenta usar o cache
-    if (!forceRefresh) {
-      const cached = CacheService.get<{ categories: string[] }>(CACHE_KEYS.SHEET_CATEGORIES);
-      if (cached) {
-        console.log('[SheetsService] Usando categorias do cache');
-        return cached.categories || [];
-      }
-    }
-
-    try {
-      console.log('[SheetsService] Buscando categorias do servidor');
-      const response = await pb.send<{ categories: string[] }>(
-        API_ENDPOINTS.getSheetCategories,
-        { method: 'GET' }
-      );
-      
-      // Salva no cache
-      CacheService.set(CACHE_KEYS.SHEET_CATEGORIES, response);
-      
-      return response.categories || [];
-    } catch (error) {
-      console.error('[SheetsService] Erro ao obter categorias:', error);
-      return [];
     }
   }
 
@@ -329,48 +159,7 @@ export class SheetsService {
       return response.categoriesComplete || [];
     } catch (error) {
       console.error('[SheetsService] Erro ao obter categorias completas:', error);
-      
-      // Fallback: tenta usar o endpoint antigo e converte para o novo formato
-      console.log('[SheetsService] Tentando fallback para endpoint de categorias antigas');
-      try {
-        const categories = await SheetsService.getSheetCategories(forceRefresh);
-        return categories.map(cat => ({
-          categoria: cat,
-          tipo: '',
-          orcamento: 0
-        }));
-      } catch (fallbackError) {
-        console.error('[SheetsService] Erro no fallback:', fallbackError);
-        return [];
-      }
-    }
-  }
-
-  /**
-   * Limpa o conteúdo da planilha
-   */
-  static async clearSheetContent(): Promise<void> {
-    try {
-      await pb.send(API_ENDPOINTS.clearSheetContent, {
-        method: 'POST',
-      });
-    } catch (error) {
-      console.error('[SheetsService] Erro ao limpar planilha:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Deleta a configuração da planilha
-   */
-  static async deleteSheetConfig(): Promise<void> {
-    try {
-      await pb.send(API_ENDPOINTS.deleteSheetConfig, {
-        method: 'POST',
-      });
-    } catch (error) {
-      console.error('[SheetsService] Erro ao deletar configuração:', error);
-      throw error;
+      return [];
     }
   }
 
@@ -384,20 +173,6 @@ export class SheetsService {
       });
     } catch (error) {
       console.error('[SheetsService] Erro ao revogar acesso:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Renova o access token usando o refresh token
-   */
-  static async refreshToken(): Promise<void> {
-    try {
-      await pb.send(API_ENDPOINTS.googleRefreshToken, {
-        method: 'POST',
-      });
-    } catch (error) {
-      console.error('[SheetsService] Erro ao renovar token:', error);
       throw error;
     }
   }

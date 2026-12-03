@@ -7,13 +7,12 @@ import UploadArea from './UploadArea.vue'
 import CartaoItem from './CartaoItem.vue'
 import EntryModal from './EntryModal.vue'
 import ChatFAB from './ChatFAB.vue'
-import type { CartaoData, SheetEntry, GetCategoriesResponse } from '../types'
+import type { CartaoData } from '../types'
 import {
   DASHBOARD_URL,
   DASHBOARD_LANCAMENTOS_URL,
   DASHBOARD_CATEGORIAS_URL,
   DASHBOARD_CELULAR_URL,
-  WEBHOOK_OCR_URL,
 } from '../config'
 
 const router = useRouter()
@@ -39,8 +38,6 @@ const uploadError = ref<string | null>(null)
 const uploading = ref(false)
 const isLoading = ref(true)
 const sharedCartoes = ref<CartaoData[]>([])
-const entries = ref<SheetEntry[]>([])
-const apiCategorias = ref<string[]>([])
 
 // Modal state for shared cards
 const showModal = ref(false)
@@ -64,7 +61,6 @@ const categorias = computed(() => {
 // Upload configuration
 const uploadCollection = 'uploads'
 const fileFieldName = 'file'
-const webhookUrl = WEBHOOK_OCR_URL
 
 const currentUserId = computed(() => {
   // Para login de teste, usa um ID fictício
@@ -205,78 +201,6 @@ const installPWA = async () => {
 
 // --- Share Target Handling Logic ---
 
-// Busca entries da API
-const fetchEntries = async (): Promise<SheetEntry[]> => {
-  const entriesUrl = '/get-sheet-entries'
-  if (!entriesUrl) {
-    console.warn('endpoint /get-sheet-entries indisponível')
-    return []
-  }
-
-  try {
-    const token = pb.authStore.token
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json'
-    }
-
-    if (token) {
-      headers['Authorization'] = `${token}`
-    }
-
-    const response = await fetch(entriesUrl, {
-      method: 'GET',
-      headers
-    })
-
-    if (response.ok) {
-      const data = await response.json()
-      if (data.success && data.entries) {
-        return data.entries as SheetEntry[]
-      }
-    }
-  } catch (error) {
-    console.warn('⚠️ Erro ao buscar entries:', error)
-  }
-
-  return []
-}
-
-// Busca categorias da API
-const fetchCategorias = async (): Promise<string[]> => {
-  const categoriesUrl = '/get-sheet-categories'
-  if (!categoriesUrl) {
-    console.warn('endpoint /get-sheet-categories indisponível')
-    return []
-  }
-
-  try {
-    const token = pb.authStore.token
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json'
-    }
-
-    if (token) {
-      headers['Authorization'] = `${token}`
-    }
-
-    const response = await fetch(categoriesUrl, {
-      method: 'GET',
-      headers
-    })
-
-    if (response.ok) {
-      const data: GetCategoriesResponse = await response.json()
-      if (data.success && data.categories) {
-        return data.categories
-      }
-    }
-  } catch (error) {
-    console.warn('⚠️ Erro ao buscar categorias:', error)
-  }
-
-  return []
-}
-
 // Processa a resposta do webhook e extrai os cartões
 const processWebhookResponse = (responseData: any): CartaoData[] => {
   // A resposta pode ser diretamente um array ou um objeto com a propriedade cartoes
@@ -375,37 +299,26 @@ const uploadSharedFile = async (file: File) => {
       throw new Error('PocketBase não retornou o arquivo.')
     }
 
-    // 2. Busca entries e categorias existentes
-    const fetchedEntries = await fetchEntries()
-    const fetchedCategories = await fetchCategorias()
-
-    // 3. Envia para o webhook e processa a resposta diretamente
+    // 2. Chama o backend: ele monta o contexto (lançamentos + categorias da
+    //    planilha) e repassa para o webhook do n8n
     const uploadUri = pb.files.getUrl(record, fileName)
     uploadResponse.value = 'Analisando documento...'
 
-    const webhookResponse = await fetch(webhookUrl, {
+    const webhookData = await pb.send('/analyze-upload', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      body: {
         'upload-uri': uploadUri,
-        'record-id': record.id,
-        'entries': fetchedEntries,
-        'categories': fetchedCategories
-      }),
+        'record-id': record.id
+      }
     })
 
-    if (!webhookResponse.ok) {
-      throw new Error('Falha ao processar a imagem no servidor.')
-    }
-
-    // 4. Processa a resposta do webhook diretamente
-    const webhookData = await webhookResponse.json()
+    // 3. Processa a resposta do backend
     const cartaosList = processWebhookResponse(webhookData)
 
-    // 5. Armazena os cartões no estado
+    // 4. Armazena os cartões no estado
     sharedCartoes.value = cartaosList
 
-    // 6. Apaga a imagem do PocketBase
+    // 5. Apaga a imagem do PocketBase
     await deleteUploadedImage(record.id)
 
     uploadResponse.value = `${cartaosList.length} cartão(ões) criado(s) com sucesso!`
@@ -545,9 +458,6 @@ onMounted(async () => {
   // Verificar token antes de continuar
   await verificarToken()
 
-  // Load entries for ChatFAB
-  await loadEntries()
-
   // Handle PWA install prompt
   window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
   
@@ -660,18 +570,6 @@ const handleChatError = (message: string) => {
   uploadError.value = message
 }
 
-// Load entries on mount for ChatFAB
-const loadEntries = async () => {
-  try {
-    console.log('HomePage - Carregando entries...')
-    const fetchedEntries = await fetchEntries()
-    entries.value = fetchedEntries
-    console.log('HomePage - Entries carregadas:', entries.value.length, 'entries')
-  } catch (error) {
-    console.error('HomePage - Erro ao carregar entries:', error)
-  }
-}
-
 // App version injected at build time via Vite config
 const appVersion = import.meta.env.APP_VERSION || ''
 </script>
@@ -774,7 +672,6 @@ const appVersion = import.meta.env.APP_VERSION || ''
 
       <!-- ChatFAB para lançamento manual -->
       <ChatFAB
-        :entries="entries"
         :loading="isLoading || uploading"
         @chat-response="handleChatResponse"
         @error="handleChatError"

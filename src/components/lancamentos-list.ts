@@ -52,7 +52,7 @@ function renderActions(entry: SheetEntry): string {
 /**
  * Renderiza tabela de lançamentos (Desktop)
  */
-export function renderTable(entries: SheetEntry[]): string {
+function renderTable(entries: SheetEntry[]): string {
   if (entries.length === 0) {
     return `
       <div class="lancamentos__empty">
@@ -108,7 +108,7 @@ export function renderTable(entries: SheetEntry[]): string {
 /**
  * Renderiza lista de lançamentos (Mobile)
  */
-export function renderList(entries: SheetEntry[]): string {
+function renderList(entries: SheetEntry[]): string {
   if (entries.length === 0) {
     return `
       <div class="lancamentos__empty">

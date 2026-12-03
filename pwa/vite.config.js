@@ -31,11 +31,11 @@ const POCKETBASE_CUSTOM_ENDPOINTS = [
   '/edit-sheet-entry',
   '/delete-sheet-entry',
   '/get-sheet-entries',
-  '/get-financial-summary',
-  '/get-available-months',
   '/get-sheet-categories',
   '/get-sheet-categories-complete',
   '/post-categories',
+  '/analyze-upload',
+  '/analyze-chat',
 ]
 
 const PB_TARGET = 'http://localhost:8090'

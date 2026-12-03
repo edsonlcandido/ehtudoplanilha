@@ -30,13 +30,12 @@ const POCKETBASE_CUSTOM_ENDPOINTS = [
   '/get-sheet-entries',
   '/get-dashboard-data',
   '/get-dashboard-details',
-  // Relatórios
-  '/get-financial-summary',
-  '/get-available-months',
-  '/get-sheet-categories',
-  '/get-sheet-categories-complete',
   // Categorias
+  '/get-sheet-categories-complete',
   '/post-categories',
+  // Análise via n8n (chamada feita pelo backend)
+  '/analyze-upload',
+  '/analyze-chat',
 ];
 
 /**

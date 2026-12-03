@@ -152,11 +152,19 @@ Arquivo `.env` na raiz (gitignored):
 GOOGLE_CLIENT_ID=seu_client_id
 GOOGLE_CLIENT_SECRET=seu_client_secret
 GOOGLE_REDIRECT_URI=http://localhost:8090/google-oauth-callback
+
+# Webhooks do n8n (análise de lançamentos) — ver §6.2
+N8N_WEBHOOK_OCR_URL=https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload
+N8N_WEBHOOK_CHAT_URL=https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat
 ```
 
 ⚠️ O `.env.example` na raiz **só tem `GOOGLE_REDIRECT_URI`** e o resto
 fica em outro lugar — a config completa do OAuth pro login fica
 configurada **diretamente no PocketBase Admin UI** (`/_/`), não no `.env`.
+
+⚠️ **A URL do n8n NÃO pode ser hardcoded no repo** (é público e a URL do
+webhook é credencial). Sem `N8N_WEBHOOK_OCR_URL` / `N8N_WEBHOOK_CHAT_URL`,
+`/analyze-upload` e `/analyze-chat` respondem **503**.
 
 ### Comandos (Windows / PowerShell)
 
@@ -255,6 +263,12 @@ last_success_append_at  (date, opcional)
    - Errado: `routerAdd('GET', '/pwa/*', ...)` (nunca faz match)
    - Certo: `routerAdd('GET', '/pwa/{path...}', ...)`
 6. **Versão PB**: 0.31+ (do CHANGELOG). `require()` foi adicionado em v0.25.5.
+7. **Regra AUTOMÁTICA (trava o bug)**: `node tests/pb-hooks-escopo.test.mjs`
+   falha se algum `.pb.js` declarar `const`/`let`/`var`/`function`/`class` no
+   top-level e usar isso DENTRO de um corpo de função. Foi exatamente esse bug
+   que quebrou `/analyze-chat` e `/analyze-upload` em 2026-12-01
+   (`DEFAULT_LIMIT is not defined` → HTTP 500). Rode o teste ANTES de commitar
+   qualquer hook.
 
 ### Padrão de helper compartilhado
 
@@ -280,6 +294,11 @@ routerAdd('POST', '/append-entry', (c) => {
 });
 ```
 
+**Um helper `.js` pode chamar `require()` de OUTRO helper** — de dentro de uma
+função dele: o `require` do JSVM e os globals (`$app`, `$os`, `$http`) ficam
+disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
+`_google-sheets-helper.js` e `_lancamentos-domain.js` assim.
+
 ### Endpoints custom existentes
 
 | Método | Path | Hook | Função |
@@ -303,13 +322,23 @@ routerAdd('POST', '/append-entry', (c) => {
 | GET | `/get-sheet-entries` | `get-sheet-entries.pb.js` | Lançamentos **já filtrados/ordenados/normalizados** (ver §6.1) |
 | GET | `/get-dashboard-data` | `get-dashboard-data.pb.js` | Agregados do dashboard (cards, contas, orçamentos em destaque) |
 | GET | `/get-dashboard-details` | `get-dashboard-details.pb.js` | Detalhes (top 10 categorias, gráfico por tipo) dos orçamentos selecionados |
-| GET | `/get-sheet-categories` | `get-sheet-categories.pb.js` | Lista categorias (legado) |
+| GET | `/get-sheet-categories` | `get-sheet-categories.pb.js` | Lista categorias (legado — **só o PWA** consome) |
 | GET | `/get-sheet-categories-complete` | `get-sheet-categories-complete.pb.js` | Categorias com tipo + orcamento |
-| GET | `/get-available-months` | `get-available-months.pb.js` | Meses disponíveis (pelos lançamentos) |
-| GET | `/get-financial-summary` | `get-financial-summary.pb.js` | Resumo financeiro agregado |
 | POST | `/post-categories` | `post-categories.pb.js` | Sobrescreve aba Categorias |
+| POST | `/analyze-upload` | `analyze.pb.js` | **Análise via n8n (OCR de comprovante)** — monta o contexto e chama o webhook (ver §6.2) |
+| POST | `/analyze-chat` | `analyze.pb.js` | **Análise via n8n (texto natural)** — monta o contexto e chama o webhook (ver §6.2) |
 | GET | `/pwa/{path...}` | `pwa-spa-fallback.pb.js` | SPA fallback pro PWA |
 | GET | `/{$}`, rotas literais da raiz, `/dashboard/{path...}` | `static-html-cache.pb.js` | HTMLs do site com `Cache-Control: no-cache` (vide §9) |
+
+> **Endpoints legados removidos (2026-12-01):** `/get-financial-summary`
+> e `/get-available-months` (hooks `get-financial-summary.pb.js` e
+> `get-available-months.pb.js`) — eram o "resumo do mês" e a "lista de
+> meses" do frontend pré-migração. Ambos usavam a chave de orçamento no
+> formato **"MM/YYYY"**, que **não existe mais**: o orçamento é a
+> **DATA-CHAVE** (serial do dia, ex.: 45991 = 30/11/2025). Foram
+> substituídos por `/get-dashboard-data` + `/get-sheet-entries`.
+> **Não reintroduzir** — o `get-sheet-categories` também é legado, mas vive
+> porque o PWA ainda consome.
 
 ---
 
@@ -324,7 +353,10 @@ routerAdd('POST', '/append-entry', (c) => {
 |---|---|
 | `pb_hooks/_lancamentos-domain.js` | **FONTE ÚNICA** das regras: conversão de data, normalização, classificação, filtros, ordenação, agregações, rótulos de tela (`buildActiveFilters`) e datas-chave sugeridas (`resolveProximoOrcamento` / `resolveOrcamentoMesAtual`). É JS puro (CommonJS) — sem `$app`/`$http` — então roda/testa fora do PB. |
 | `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. |
-| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (36 verificações) |
+| `pb_hooks/_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha: `csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`, `orcamentosUnicos`. É `.js` puro, carregado via `require()` DENTRO do handler (top-level de `.pb.js` não é visível no handler — §6 regra 1). |
+| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (49 verificações) |
+| `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (12 verificações) |
+| `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (27 verificações) |
 
 ### DTO do lançamento (o que o backend devolve)
 
@@ -357,8 +389,7 @@ routerAdd('POST', '/append-entry', (c) => {
   (`tipo`) tem 4 estados: `todos` (os dois checkboxes), `consolidado`,
   `futuro` e `nenhum` (os dois desmarcados).
 - **Resumo**: `summarize(entries)` soma **exatamente o conjunto que recebe**
-  (exceções: lançamento sem data-chave não entra; transferência entra só no
-  saldo, não como receita/despesa).
+  (exceção: lançamento sem data-chave não entra).
   - **Página de Lançamentos**: o conjunto já vem filtrado pela pilha de
     filtros, incluindo a camada de tipo → se o checkbox "mostrar futuros"
     estiver marcado os futuros entram na soma; se só "futuros" estiver
@@ -367,8 +398,15 @@ routerAdd('POST', '/append-entry', (c) => {
     futuros** — igual aos cards por orçamento e ao saldo por conta (mesma
     base). O "só executados" do legado era a camada de tipo `consolidado`
     (estado padrão da página de Lançamentos).
-- **Transferência**: categoria "Transferência" → entra **só no saldo**, não conta
-  como receita/despesa nem no `count` do resumo
+- **Transferência**: categoria "Transferência" → entra nos somatórios como
+  qualquer outro lançamento (pelo sinal do valor: entrada = receita, saída =
+  despesa) e conta no `count` do resumo. **Não** é receita nem despesa
+  "real" (é dinheiro trocando de conta), mas **tem de compor o total**:
+  quando o filtro isola UMA conta, só entra uma das duas pernas da
+  transferência — ignorar a perna deixava o "Total de filtros aplicados"
+  divergindo do saldo da conta e do card por orçamento do dashboard.
+  ⚠️ Isso vale para a página de Lançamentos E para o `resumo` do dashboard
+  (mesma função `summarize`) — as duas telas usam a mesma base.
 - **Resumo** (`resumo`): ignora lançamentos **sem orçamento** (data-chave)
 - **Intervalo do dashboard**: `hoje-5 .. hoje+35`, calculado a partir do
   `hoje` que o **cliente** manda (o fuso do servidor não pode decidir isso)
@@ -402,6 +440,10 @@ Resposta: `{ success, entries[], total, count, limit, offset, meta, resumo, filt
   `orcamentos`) calculadas sobre **todos** os lançamentos (não só os filtrados)
   + `proximoOrcamento` / `orcamentoMesAtual` (datas-chave sugeridas, prontas
   pro `<input type="date">`)
+  + `descricoesCategorias` = par **descrição → categoria** pro autocomplete
+  (chave = descrição normalizada em minúsculas, ex.: `"mercado": "Alimentação"`)
+  — com ele o modal preenche a categoria sozinho quando o usuário escolhe uma
+  descrição já usada, sem o front precisar baixar a planilha inteira
 - `resumo` = `{ receitas, despesas, saldo, count }` do conjunto filtrado
 - `filtros` = eco dos filtros + `ativos[]`: lista dos filtros realmente
   aplicados, cada um com `{tipo, rotulo, valor}` já escrito
@@ -414,6 +456,83 @@ accounts[], meta, resumo, intervalo }`
 
 **`GET /get-dashboard-details?orcamentos=45961,45963`** — `{ topCategorias[],
 contas[], totalGeral, grafico[], graficoTotal, entradasPorCategoria{} }`
+
+## 6.2. Análise via n8n (OCR e chat)
+
+> **A chamada ao n8n mora no BACKEND.** O frontend (dashboard web, PWA ou
+> app nativo) manda só o que é da tela; o backend monta o **contexto que o
+> agente precisa** (lê a planilha do próprio usuário) e repassa pro webhook.
+> Nenhum frontend precisa conhecer a URL do n8n nem baixar a planilha pra
+> isso.
+
+**`POST /analyze-upload`** — OCR de comprovante.
+- Body: `{ "upload-uri": "https://...", "record-id": "..." }`
+  (`upload-uri` = URL pública do arquivo já enviado pelo cliente ao PB;
+  o backend **não** monta essa URL porque o host interno não é confiável
+  atrás do proxy)
+- Query: `limit` (int, default 100; 0 = todos) — quantos lançamentos vão no
+  **CSV de referência**. As listas de categorias/contas/datas-chave saem
+  sempre da planilha inteira.
+
+**`POST /analyze-chat`** — texto natural ("cria um lançamento de 50 no mercado").
+- Body: `{ "userMessage": "..." }`
+- Query: `limit` (mesmo do de cima)
+
+**Payload enviado ao n8n — só o CONTEXTO, nunca a lista crua de lançamentos:**
+
+| Campo | O que é |
+|---|---|
+| `csvDescricaoCategoria` | CSV `descricao,categoria` (aspas escapadas) — referência de descrições pra classificar. É uma **amostra** dos lançamentos mais recentes (`limit`) |
+| `categorias_unicas` | **TODAS** as categorias usadas nos lançamentos (ordenadas) |
+| `contas_unicas` | **TODAS** as contas existentes (ordenadas) |
+| `orcamentosUnicos` | **TODAS** as datas-chave existentes, em `DD/MM/YYYY` (ordenadas) |
+
+> ⚠️ As **listas** vêm da planilha **inteira**; só o **CSV** é amostrado.
+> Antes as listas saíam só das últimas 100 — era artefato do Code node do
+> n8n, que recebia os lançamentos já cortados. No backend a leitura é
+> completa, então o agente conhece todas as categorias/contas/datas-chave
+> que o usuário realmente usa (implementado em `buildAgentContext(entries,
+> amostra)` — `pb_hooks/_lancamentos-domain.js`).
+
+No `/analyze-upload` vão também `upload-uri`, `record-id`, `categories` (nomes
+da aba Categorias) e `categoriasCompletas` (categoria + tipo + orçamento).
+
+> Esse contexto é o **antigo node "Code in JavaScript" do workflow n8n**,
+> que foi movido pro backend (`buildAgentContext` em
+> `pb_hooks/_lancamentos-domain.js` — função pura, testável fora do PB;
+> o hook `pb_hooks/analyze.pb.js` só lê a planilha e repassa).
+> O workflow agora lê o contexto direto do body do webhook —
+> vide `n8n/README.md`.
+
+**Resposta**: o JSON do n8n é repassado como veio (o cliente aceita array,
+`{ cartoes: [] }` ou `{ data: [] }`). Erro do n8n vira 502 com
+`{ error: ... }`.
+
+**Arquivos**: `pb_hooks/analyze.pb.js` (rotas),
+`pb_hooks/_analyze-context.js` (montagem do CONTEXTO do agente) e
+`pb_hooks/_n8n-helper.js` (URL do webhook + POST).
+**Workflows**: `n8n/planilha-eh-tudo-analise-chat.json` e
+`n8n/planilha-eh-tudo-analise-upload.json` (importar no n8n) — contrato
+travado por `tests/n8n-workflows.test.mjs`.
+
+**URL do n8n — variável de ambiente, SEM fallback hardcoded** (o repo é
+público; a URL do webhook é credencial e não fica versionada):
+
+| Variável | O que é |
+|---|---|
+| `N8N_WEBHOOK_OCR_URL` | URL **completa** do fluxo de OCR (ex.: `https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload`) |
+| `N8N_WEBHOOK_CHAT_URL` | URL **completa** do fluxo de chat (ex.: `https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat`) |
+
+**Não existe base compartilhada**: cada fluxo tem a sua URL porque cada
+agente pode rodar num **servidor diferente** (o OCR num host, o chat noutro).
+Os fluxos são independentes — um não bloqueia o outro.
+
+> Sem a variável do fluxo, aquele endpoint responde **503** com
+> `{ error: 'Análise por IA indisponível: ... não configurada ...' }`.
+> Erro do n8n (webhook respondeu non-2xx) vira 502.
+
+⚠️ **Não reintroduzir a chamada direta no frontend.** O PWA já foi migrado
+(antes ele chamava a URL do n8n e mandava `entries`/`categories` no corpo).
 
 ### Datas-chave sugeridas (formulários)
 
@@ -607,14 +726,18 @@ import { API_ENDPOINTS } from '../config/env';
 import { CacheService, CACHE_KEYS } from './cache';
 
 export class SheetsService {
-  static async getSheetCategories(forceRefresh = false): Promise<string[]> {
+  static async getSheetCategoriesComplete(forceRefresh = false): Promise<CategoryComplete[]> {
     if (!forceRefresh) {
-      const cached = CacheService.get<{ categories: string[] }>(CACHE_KEYS.SHEET_CATEGORIES);
-      if (cached) return cached.categories || [];
+      const cached = CacheService.get<{ categoriesComplete: CategoryComplete[] }>(
+        CACHE_KEYS.SHEET_CATEGORIES_COMPLETE
+      );
+      if (cached) return cached.categoriesComplete || [];
     }
-    const response = await pb.send<{ categories: string[] }>(API_ENDPOINTS.getSheetCategories);
-    CacheService.set(CACHE_KEYS.SHEET_CATEGORIES, response);
-    return response.categories || [];
+    const response = await pb.send<{ categoriesComplete: CategoryComplete[] }>(
+      API_ENDPOINTS.getSheetCategoriesComplete
+    );
+    CacheService.set(CACHE_KEYS.SHEET_CATEGORIES_COMPLETE, response);
+    return response.categoriesComplete || [];
   }
 }
 ```
@@ -644,6 +767,9 @@ export class SheetsService {
 - **Logout**: `CacheService.clearAll()` antes de limpar auth
 - `CacheService.clearPrefix(prefix)` limpa todas as chaves com um prefixo
   (necessário porque a chave de lançamentos inclui os filtros)
+- ⚠️ `CacheService.clear(CACHE_KEYS.SHEET_ENTRIES)` **não invalida nada**: a
+  chave real é `ehtudoplanilha:sheet-entries:<query>`. Usar sempre
+  `clearPrefix` para `sheet-entries` (e para os caches do dashboard).
 
 ### Cache HTTP do site (`?v=` + `Cache-Control`)
 
@@ -785,7 +911,10 @@ as URLs são derivadas em `pwa/src/config.ts` baseado em
   `isDev`:
   - Dev: `http://localhost:5174/` → Vite proxy do PWA intercepta
     `/api/*` e os 21 custom endpoints, repassando pro PB em `:8090`.
-  - Prod: `https://planilha.ehtudo.app/` → PB serve no mesmo domínio.
+  - Prod: `` `${window.location.origin}/` `` → o PB do **mesmo host** que
+    serviu o PWA. Assim o **mesmo bundle** funciona em produção e em
+    staging (`dev.planilha.ehtudo.app` → backend de staging), sem URL
+    fixa no código.
   - **⚠️ NÃO passar `''` (vazio):** o `buildURL()` do
     `pocketbase@0.26.x` (vide `pocketbase.es.mjs:1`) trata URL
     vazia/relativa como `window.location.origin +
@@ -795,11 +924,19 @@ as URLs são derivadas em `pwa/src/config.ts` baseado em
     quebra **todas** as chamadas do SDK. **Esse bug também quebraria
     em prod** se o PWA tentasse fazer chamadas via SDK a partir de uma
     rota em `/pwa/...`. A regra é: sempre URL absoluta.
+  - **⚠️ NÃO fixar o host de produção aqui.** Em 2026-12-01 o PWA tinha
+    `https://planilha.ehtudo.app/` hardcoded: aberto no staging, ele
+    chamava `/analyze-chat` (e todo o resto) **na produção** — o
+    usuário testava o app do staging e batia no backend de prod. O
+    dashboard (`src/config/env.ts`) já usava `window.location.origin`;
+    o PWA ficou para trás.
 - **Dashboard URLs** (`DASHBOARD_URL`, etc): em dev apontam pra
   `http://localhost:5173/`; em prod usam paths relativos
   (`/dashboard/...`).
-- **Webhooks n8n** (OCR/Chat): hardcoded em `config.ts` (mesmo em
-  dev e prod, n8n é hospedado e acessível).
+- **Webhooks n8n** (OCR/Chat): **não ficam no frontend**. O PWA chama
+  `/analyze-upload` e `/analyze-chat` (paths relativos) e o **backend**
+  (`pb_hooks/analyze.pb.js`) é que fala com o n8n — a URL do n8n é env
+  var do servidor (ver §6.2).
 - **Endpoints PB** (`/get-sheet-entries`, etc): usados como paths
   relativos (sem `https://...`), mesma lógica do PB base.
 
@@ -943,7 +1080,7 @@ Frontend faz **DOIS POSTs** sequenciais em `/append-entry`:
 
 | Tema | Detalhe |
 |---|---|
-| **PB JSVM handlers isolados** | Variáveis top-level num `.pb.js` NÃO são visíveis em outro. Use `require()` dentro do handler. |
+| **PB JSVM handlers isolados** | Variáveis/funções top-level num `.pb.js` NÃO são visíveis DENTRO do handler → `ReferenceError: X is not defined` (HTTP 500 em produção; local pode "funcionar" por acaso). Declare DENTRO do handler, ou mova pra helper `.js` puro e carregue com `require()` dentro do handler. **Trava automática:** `node tests/pb-hooks-escopo.test.mjs`. |
 | **Estado entre requisições no PB** | Top-level **de dentro do handler** também não sobrevive: `let cache = {}` no topo do `.pb.js` dá `ReferenceError: cache is not defined` na 2ª request (PB 0.31 isola o escopo). Use `$app.store()` (in-memory do processo, não sobrevive restart). |
 | **Hook não faz hot-reload** | PB 0.31: alterar um `.pb.js` só loga "File ... changed, please restart the app manually". **Reinicie o processo** pra carregar a mudança. |
 | **Extensão de helper** | Helper compartilhado **deve ser `.js` puro** (não `.pb.js`). Senão PB rejeita com `ReferenceError: module is not defined`. |
@@ -971,8 +1108,11 @@ Frontend faz **DOIS POSTs** sequenciais em `/append-entry`:
 | **dev vs prod env** | PWA usa estratégia "Opção C" — **zero .env files**,
 URLs derivadas em `pwa/src/config.ts` baseado em
 `import.meta.env.DEV`. Dev: localhost:5174 + proxy → PB:8090.
-Prod: relativo → mesmo domínio. **POCKETBASE_URL sempre absoluto**
-(vide §10 — URL vazia quebra o `buildURL` do pocketbase@0.26.x). |
+Prod: `window.location.origin` → **PB do mesmo host** (staging fala com
+staging, prod com prod). **POCKETBASE_URL sempre absoluto**
+(vide §10 — URL vazia quebra o `buildURL` do pocketbase@0.26.x). **NUNCA
+fixar o host de produção**: o PWA hardcoded chamava a produção mesmo
+aberto no staging (bug de 2026-12-01). |
 | **Easypanel** | Termina TLS, mas NÃO envia `X-Forwarded-Host` (só `X-Forwarded-Proto`). Em prod, `request.url` chega como `localhost:3000` no Next.js — mas isso é problema de outro projeto (arvio), aqui não tem isso. |
 
 ---
@@ -988,6 +1128,7 @@ Prod: relativo → mesmo domínio. **POCKETBASE_URL sempre absoluto**
 | `LICENSE.md` | raiz | MIT |
 | `pb_hooks/README.md` | `pb_hooks/` | Documenta endpoints Google OAuth |
 | `tests/lancamentos-domain.test.mjs` | `tests/` | Teste diferencial das regras de lançamentos (backend vs frontend antigo). Rodar: `node tests/lancamentos-domain.test.mjs` |
+| `tests/n8n-helper.test.mjs` | `tests/` | Teste da resolução da URL do n8n (env var) + guarda contra URL hardcoded. Rodar: `node tests/n8n-helper.test.mjs` |
 | `pwa/OAUTH_CONFIG.md` | `pwa/` | **Setup OAuth login** do PWA — bem completo |
 | `pwa/ref/20251122 OAUTH_SETUP.md` | `pwa/ref/` | Idem, mais antigo |
 | `pwa/ref/20251122 OAUTH_IMPLEMENTATION_SUMMARY.md` | `pwa/ref/` | Resumo da implementação |

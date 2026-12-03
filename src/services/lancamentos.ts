@@ -9,6 +9,7 @@
  */
 
 import { pb } from '../main';
+import { API_ENDPOINTS } from '../config/env';
 import type {
   SheetEntriesResponse,
   DashboardData,
@@ -78,6 +79,7 @@ const META_VAZIA: LancamentosMeta = {
   categorias: [],
   descricoes: [],
   orcamentos: [],
+  descricoesCategorias: {},
   proximoOrcamento: '',
   orcamentoMesAtual: ''
 };
@@ -142,7 +144,7 @@ class LancamentosService {
       // `Authorization: <authStore.token>` automaticamente.
       // Passar SÓ o path — o SDK já prepende o baseURL.
       const data = await pb.send(
-        `/get-sheet-entries${queryString ? `?${queryString}` : ''}`,
+        `${API_ENDPOINTS.getSheetEntries}${queryString ? `?${queryString}` : ''}`,
         { method: 'GET' }
       );
 
@@ -200,7 +202,7 @@ class LancamentosService {
       const params = new URLSearchParams({ hoje });
       if (fresh) params.set('fresh', '1');
 
-      const data = await pb.send(`/get-dashboard-data?${params.toString()}`, {
+      const data = await pb.send(`${API_ENDPOINTS.getDashboardData}?${params.toString()}`, {
         method: 'GET'
       });
 
@@ -248,7 +250,7 @@ class LancamentosService {
       const params = new URLSearchParams({ orcamentos: lista });
       if (fresh) params.set('fresh', '1');
 
-      const data = await pb.send(`/get-dashboard-details?${params.toString()}`, {
+      const data = await pb.send(`${API_ENDPOINTS.getDashboardDetails}?${params.toString()}`, {
         method: 'GET'
       });
 
@@ -297,7 +299,7 @@ class LancamentosService {
       // `pb.send()` retorna o JSON parseado. Erros 4xx/5xx viram
       // `ClientResponseError` lançado pelo SDK.
       // Passar SÓ o path — SDK já prepende `pb.baseURL`.
-      const data = await pb.send('/edit-sheet-entry', {
+      const data = await pb.send(API_ENDPOINTS.editSheetEntry, {
         method: 'PUT',
         body: JSON.stringify({
           rowIndex,
@@ -327,7 +329,7 @@ class LancamentosService {
       // `pb.send()` retorna o JSON parseado. Erros 4xx/5xx viram
       // `ClientResponseError` lançado pelo SDK.
       // Passar SÓ o path — SDK já prepende `pb.baseURL`.
-      const data = await pb.send('/delete-sheet-entry', {
+      const data = await pb.send(API_ENDPOINTS.deleteSheetEntry, {
         method: 'DELETE',
         body: JSON.stringify({ rowIndex })
       });

@@ -9,7 +9,7 @@
 import { verifyTokenValidity } from '../services/auth';
 import { renderUserMenu } from '../components/user-menu';
 import { initEntryModal, openEntryModal, openEntryModalWithData } from '../components/entry-modal';
-import { initEditEntryModal, openEditEntryModal, setEditModalEntries } from '../components/edit-entry-modal';
+import { initEditEntryModal, openEditEntryModal, setEditModalMeta } from '../components/edit-entry-modal';
 import { initFutureEntryModal, openFutureEntryModal } from '../components/future-entry-modal';
 import { initTransferEntryModal, openTransferEntryModal } from '../components/transfer-entry-modal';
 import { initBalanceAdjustModal, openBalanceAdjustModal } from '../components/balance-adjust-modal';
@@ -32,6 +32,7 @@ const state: LancamentosState = {
     categorias: [],
     descricoes: [],
     orcamentos: [],
+    descricoesCategorias: {},
     proximoOrcamento: '',
     orcamentoMesAtual: ''
   },
@@ -579,15 +580,7 @@ function deleteEntry(rowIndex: number): void {
 (window as any).deleteEntry = deleteEntry;
 (window as any).lancamentosManager = {
   closeDeleteModal,
-  confirmDelete,
-  // Stubs para funções do split modal (funcionalidade futura)
-  closeSplitModal: () => {
-    const splitModal = document.getElementById('splitModal');
-    if (splitModal) splitModal.style.display = 'none';
-  },
-  confirmSplit: () => {
-    console.warn('Funcionalidade de divisão de parcelas não implementada');
-  }
+  confirmDelete
 };
 
 // ============================================================================
@@ -644,15 +637,6 @@ async function init(): Promise<void> {
     () => openTransferEntryModal(), // Transferência
     () => openBalanceAdjustModal()  // Ajuste de saldo
   );
-
-  // Configura botão de adicionar do header (se existir)
-  const addBtn = document.getElementById('openAddEntryModalBtn');
-  if (addBtn) {
-    addBtn.addEventListener('click', () => {
-      console.log('🔓 Abrindo modal de adicionar lançamento...');
-      openEntryModal();
-    });
-  }
 
   // Configura botão de atualizar
   const refreshBtn = document.getElementById('refreshEntriesBtn') as HTMLButtonElement;
@@ -776,36 +760,10 @@ async function init(): Promise<void> {
   // Carrega lançamentos
   await loadEntries();
 
-  // Atualiza autocomplete do modal de edição quando entradas são carregadas
-  setEditModalEntries(state.entries);
-
-  // Verifica se há parâmetros de filtro na URL
-  applyUrlFilters();
+  // Atualiza autocomplete do modal de edição com o meta do backend
+  setEditModalMeta(state.meta);
 
   console.log('✅ Página de lançamentos inicializada');
-}
-
-/**
- * Aplica filtros baseados nos parâmetros da URL
- */
-function applyUrlFilters(): void {
-  const urlParams = new URLSearchParams(window.location.search);
-  const conta = urlParams.get('conta');
-  const categoria = urlParams.get('categoria');
-
-  if (conta) {
-    console.log('[Lançamentos] Filtrando por conta:', conta);
-    handleSearch(conta);
-  } else if (categoria) {
-    console.log('[Lançamentos] Filtrando por categoria:', categoria);
-    handleSearch(categoria);
-  }
-
-  // Preenche o campo de busca se houver filtro
-  const searchInput = document.getElementById('searchInput') as HTMLInputElement;
-  if (searchInput && (conta || categoria)) {
-    searchInput.value = conta || categoria || '';
-  }
 }
 
 // Inicializa quando o DOM estiver pronto

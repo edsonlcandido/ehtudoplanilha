@@ -3,7 +3,7 @@
  * Form simplificado com: valor, descrição, categoria, orçamento
  */
 
-import type { OnEntryAddedCallback, SheetEntry, CategoryComplete, LancamentosMeta } from '../types';
+import type { OnEntryAddedCallback, CategoryComplete, LancamentosMeta } from '../types';
 import { SheetsService } from '../services/sheets';
 import lancamentosService, { primeiroDiaDoMes } from '../services/lancamentos';
 
@@ -27,7 +27,6 @@ class FutureEntryModal {
   private categories: string[] = [];
   private categoriesComplete: CategoryComplete[] = [];
   private descriptions: string[] = [];
-  private entries: SheetEntry[] = [];
   /** opções/datas-chave calculadas pelo backend */
   private meta: LancamentosMeta | null = null;
 
@@ -209,15 +208,16 @@ class FutureEntryModal {
 
   /**
    * Auto-preenche categoria baseado na descrição
+   *
+   * O par descrição->categoria vem pronto do backend
+   * (`meta.descricoesCategorias`), com a chave normalizada em minúsculas.
    */
   private autoFillCategoryFromDescription(description: string): void {
-    const entry = this.entries.find(e => 
-      e.descricao && e.descricao.trim().toLowerCase() === description.toLowerCase()
-    );
-    if (entry && entry.categoria) {
+    const categoria = this.meta?.descricoesCategorias?.[description.trim().toLowerCase()];
+    if (categoria) {
       const categoryInput = document.getElementById('futureExpenseCategory') as HTMLInputElement;
       if (categoryInput) {
-        categoryInput.value = entry.categoria;
+        categoryInput.value = categoria;
       }
     }
   }
@@ -333,17 +333,14 @@ class FutureEntryModal {
     console.log('[FutureEntryModal] 📦 Carregando dados para autocomplete...');
     
     try {
-      // Busca entries usando LancamentosService (com cache)
-      const response = await lancamentosService.fetchEntries({ limit: 0 });
-      this.entries = response?.entries ?? [];
+      // O backend já devolve as listas de opções no `meta` (calculadas sobre
+      // TODOS os lançamentos) e o par descrição->categoria em
+      // `meta.descricoesCategorias`. Não precisa baixar a planilha inteira.
+      const response = await lancamentosService.fetchEntries({ limit: 1 });
       this.meta = response?.meta ?? null;
-      
-      // Extrai descrições únicas
-      this.descriptions = [...new Set(
-        this.entries
-          .map(e => e.descricao)
-          .filter(d => d && d.trim())
-      )].sort();
+
+      // Descrições vêm prontas do backend
+      this.descriptions = this.meta?.descricoes ?? [];
 
       // Busca categorias completas usando SheetsService (com cache)
       console.log('[FutureEntryModal] Buscando categorias completas com cache...');

@@ -1,0 +1,227 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        64
+      ],
+      "id": "cb733205-0147-40f2-8b41-15301c12d293",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "analise a imagem",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Você é um assistente de uma planilha financeira onde deve sempre entender o contexto e extrair o maximo de informações possiveis para ser inserido numa planilha\n\no formato de saida deve ser um json com essas propriedades, não seja prolixo \n\nUse a feramenta lista_descricao_categoria_tool para referencias de descrições e categorias passadas\n\nLimite o campo categoria para as opções exitentes na ferramenta lista_categorias_tool\n\nescreva alguma mensagem no campo observação para ser usado como referencia num futuro\n\nnão crie propriedades obedeça o o seguinte schema\n[{\n\"data\": \"24/09/2025 16:07\",\n\"conta\": \"Conta\",\n\"valor\": 250.00,\n\"descricao\": \"Clinica Pghini\",\n\"categoria\": \"Outros\",\n\"orcamento\":  \"24/09/205\",\n\"observacao\": \"Obeserção bem grande\"\n},...]\n\n<ferramentas>\n- lista_descricao_categoria_tool\n- lista_categorias_tool\n- lista_contas_tool\n- lista_orcamento_unicos_tool\n</ferramentas>\n\n<regras>\na propriedades \"valor\" pode ser tanto negativa quando for um debito ou compra no credito, como positiva casa seja um deposito um tranferencia de entrada acredito que a imagem mostre com o simbo de \"-\" ou sem simbolo para valores positivos.\nprocure sempre colocar hora na propriedade \"data\", caso não localize pode usar 00:01 como hora default\nna propriedade \"descricao\" não precisa colocar débito ou crédito, quero a descrição do nome do estabelecimento, temos como compra não deve aparecer também.\na categoria tranferencia deve ser usada somente quando for um lançamento do tipo tranferencia, caso seja uma transferencia enviada use a categoria Outras ou similar disponivel na lista_categorias_tool\numa transfencia recebida use a categoria Outros rendimentos ou similar disponivel na lista_categorias_tool\n</regras>\n\no retorno é um array pois pode acontecer de uma imagem ser um extrato com mais de 1 lançamento.\n\n<lista_descricao_categoria_tool>\nUse essa ferramenta para ter uma referencias de de descrição, categorias e observação de lançamentos anteriores\n{{ $node[\"Webhook\"].json[\"body\"][\"csvDescricaoCategoria\"] }}\n</lista_descricao_categoria_tool>\n<lista_categorias_tool>\nUse essa ferramenta para ter uma lista de categorias para ajudar a categorizar lançamentos\n{{ $node[\"Webhook\"].json[\"body\"][\"categorias_unicas\"] }}\n</lista_categorias_tool>\n<lista_contas_tool>\nUse essa ferramenta para ter a lista das opções de contas existentes e colocar no lançamento\n{{ $node[\"Webhook\"].json[\"body\"][\"contas_unicas\"] }}\n</lista_contas_tool>\n<lista_orcamento_unicos_tool>\nUse essa ferramenta para listar os possiveis valores para o campo orcamento coloque a data mais proxima do dia de hoje ({{$now.format('dd/LL/yyyy')}})\n{{ $node[\"Webhook\"].json[\"body\"][\"orcamentosUnicos\"] }}\n</lista_orcamento_unicos_tool>\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        192,
+        -48
+      ],
+      "id": "88b7c634-349e-45ff-bc32-eeb70f594146",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "[{\n\"data\": \"24/09/2025 16:07\",\n\"conta\": \"NUCONTA\",\n\"valor\": 250.00,\n\"descricao\": \"Clinica Pghini\",\n\"categoria\": \"Outros\",\n\"orcamento\":  \"24/09/205\",\n\"observacao\": \"Obeserção bem grande\"\n}]"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        432,
+        176
+      ],
+      "id": "13d387f1-5a06-4876-b7bb-96ae6d8f53f0",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        544,
+        -48
+      ],
+      "id": "f7eaad3e-98aa-4f0d-9c7a-905d5f99fd8a",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "v1/planilha-eh-tudo-analise-upload",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -528,
+        -160
+      ],
+      "id": "5f087a9e-4a75-4926-9333-5cdd97a7e44f",
+      "name": "Webhook",
+      "webhookId": "77267222-d8e2-4a66-9fe7-819b4fec9c4c"
+    },
+    {
+      "parameters": {
+        "url": "={{ $node[\"Webhook\"].json[\"body\"][\"upload-uri\"] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -32,
+        -48
+      ],
+      "id": "21cdf78e-2f16-49d9-ac9c-0eca03e7c7ea",
+      "name": "GET-imageUri"
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3-vl-30b-a3b-instruct",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        64,
+        176
+      ],
+      "id": "c447b112-7c51-4748-a361-c396d03102d6",
+      "name": "OpenRouter Model qwen-vl-32b-instruct",
+      "credentials": {
+        "openRouterApi": {
+          "id": "E9K0CcPccTgQvK8g",
+          "name": "OpenRouter (onepiece-general)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "GET-imageUri",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "GET-imageUri",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET-imageUri": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Model qwen-vl-32b-instruct": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Webhook": [
+      {
+        "headers": {
+          "content-type": "application/json"
+        },
+        "params": {},
+        "query": {},
+        "body": {
+          "upload-uri": "https://planilha.ehtudo.app/api/files/EXEMPLO/comprovante.jpg",
+          "record-id": "EXEMPLO000000000",
+          "csvDescricaoCategoria": "descricao,categoria\n\"Mercado\",\"Alimentação\"\n\"Uber Trip\",\"Uber e táxi\"\n\"CPFL\",\"Luz\"",
+          "categorias_unicas": [
+            "Alimentação",
+            "Luz",
+            "Uber e táxi"
+          ],
+          "categories": [
+            "Alimentação",
+            "Casa",
+            "Luz",
+            "Saúde",
+            "Uber e táxi"
+          ],
+          "contas_unicas": [
+            "ITAU",
+            "NUBANK"
+          ],
+          "orcamentosUnicos": [
+            "30/11/2025",
+            "31/12/2025"
+          ]
+        },
+        "executionMode": "production"
+      }
+    ]
+  },
+  "meta": {
+    "instanceId": "360f2edff261a99fbd1adfb0b9720a9ba0e96f2e0a4cca0e0d97b9671157c427"
+  },
+  "name": "Planilha Eh Tudo - Análise via IA (OCR)",
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

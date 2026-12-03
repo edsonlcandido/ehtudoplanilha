@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
 import pb from '../pocketbase';
 import CartaoItem from './CartaoItem.vue';
 import EntryModal from './EntryModal.vue';
-import type { CartaoData, ProcessImageResponse, GetEntriesResponse, GetCategoriesResponse, SheetEntry } from '../types';
-import { WEBHOOK_OCR_URL } from '../config';
+import type { CartaoData } from '../types';
 
 const files = ref<File[]>([]);
 const uploadStatus = ref<'idle' | 'uploading' | 'analyzing' | 'success' | 'error'>('idle');
@@ -16,100 +15,6 @@ const recordId = ref<string | null>(null); // Para armazenar o ID do registro do
 const showModal = ref(false);
 const selectedCartao = ref<CartaoData | null>(null);
 const selectedCartaoIndex = ref<number>(-1);
-
-// Estados para dados das APIs
-const apiEntries = ref<SheetEntry[]>([]);
-const apiCategorias = ref<string[]>([]);
-const isLoadingEntries = ref(false);
-const isLoadingCategorias = ref(false);
-
-// Buscar entries da API
-const fetchEntries = async () => {
-  const entriesUrl = '/get-sheet-entries'
-  if (!entriesUrl) {
-    console.warn('endpoint /get-sheet-entries indisponível')
-    return
-  }
-
-  isLoadingEntries.value = true
-  try {
-    const token = pb.authStore.token
-    
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json'
-    }
-    
-    if (token) {
-      headers['Authorization'] = `${token}`
-    }
-    
-    const response = await fetch(entriesUrl, {
-      method: 'GET',
-      headers
-    })
-    
-    if (response.ok) {
-      const data: GetEntriesResponse = await response.json()
-      if (data.success && data.entries) {
-        apiEntries.value = data.entries
-        console.log(`✅ ${apiEntries.value.length} entries carregados`)
-      }
-    } else {
-      console.warn(`⚠️ Erro ao buscar entries: ${response.status} ${response.statusText}`)
-    }
-  } catch (error) {
-    console.warn('⚠️ Erro ao buscar entries:', error)
-  } finally {
-    isLoadingEntries.value = false
-  }
-}
-
-// Buscar categorias da API
-const fetchCategorias = async () => {
-  const categoriesUrl = '/get-sheet-categories'
-  if (!categoriesUrl) {
-    console.warn('endpoint /get-sheet-categories indisponível')
-    return
-  }
-
-  isLoadingCategorias.value = true
-  try {
-    const token = pb.authStore.token
-    
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json'
-    }
-    
-    if (token) {
-      headers['Authorization'] = `${token}`
-    }
-    
-    const response = await fetch(categoriesUrl, {
-      method: 'GET',
-      headers
-    })
-    
-    if (response.ok) {
-      const data: GetCategoriesResponse = await response.json()
-      if (data.success && data.categories) {
-        apiCategorias.value = data.categories
-        console.log(`✅ ${apiCategorias.value.length} categorias carregadas`)
-      }
-    } else {
-      console.warn(`⚠️ Erro ao buscar categorias: ${response.status} ${response.statusText}`)
-    }
-  } catch (error) {
-    console.warn('⚠️ Erro ao buscar categorias:', error)
-  } finally {
-    isLoadingCategorias.value = false
-  }
-}
-
-// Carregar dados ao montar o componente
-onMounted(() => {
-  fetchEntries()
-  fetchCategorias()
-})
 
 // Autocomplete data - extracted from existing cartoes
 const contas = computed(() => {
@@ -127,7 +32,6 @@ const categorias = computed(() => {
 
 const uploadCollection = 'uploads';
 const fileFieldName = 'file';
-const webhookUrl = WEBHOOK_OCR_URL;
 
 const currentUserId = computed(() => {
   // Para login de teste, usa um ID fictício
@@ -319,40 +223,30 @@ const uploadFile = async () => {
       throw new Error('PocketBase não retornou o arquivo.');
     }
 
-    // 2. Busca entries existentes
-    const entries = await fetchEntries()
-    
-    // 3. Envia para o webhook e processa a resposta diretamente
+    // 2. Chama o backend: ele monta o contexto (lançamentos + categorias da
+    //    planilha) e repassa para o webhook do n8n
     const uploadUri = pb.files.getUrl(record, fileName);
     uploadStatus.value = 'analyzing';
     uploadMessage.value = 'Analisando documento...';
-    
-    const webhookResponse = await fetch(webhookUrl, {
+
+    const webhookData = await pb.send('/analyze-upload', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
+      body: {
         'upload-uri': uploadUri,
-        'record-id': record.id,
-        'entries': apiEntries.value,
-        'categories': apiCategorias.value
-      }),
+        'record-id': record.id
+      }
     });
 
-    if (!webhookResponse.ok) {
-      throw new Error('Falha ao processar a imagem no servidor.');
-    }
-
-    // 4. Processa a resposta do webhook diretamente
-    const webhookData = await webhookResponse.json();
+    // 3. Processa a resposta do backend
     const cartaosList = processWebhookResponse(webhookData);
     
-    // 5. Armazena os cartões no estado
+    // 4. Armazena os cartões no estado
     cartoes.value = cartaosList;
     
-    // 6. Apaga a imagem do PocketBase
+    // 5. Apaga a imagem do PocketBase
     await deleteUploadedImage(record.id);
     
-    // 7. Remove o arquivo local da interface
+    // 6. Remove o arquivo local da interface
     clearObjectURLs();
     files.value = [];
     

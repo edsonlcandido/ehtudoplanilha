@@ -8,16 +8,13 @@
  * Em dev: POCKETBASE_URL = `http://localhost:5174/` → Vite proxy do PWA
  *         intercepta `/api/*` e os custom endpoints, repassando pro PB
  *         em `http://localhost:8090`.
- * Em prod: POCKETBASE_URL = `https://planilha.ehtudo.app/` → PB serve
- *          tudo no mesmo domínio.
+ * Em prod: POCKETBASE_URL = `window.location.origin` → o PB do MESMO host
+ *          que serviu o PWA. Assim staging (`dev.planilha.ehtudo.app`) fala
+ *          com o staging, e produção fala com a produção — o mesmo bundle
+ *          funciona nos dois sem URL fixa.
  *
  * - **Dashboard**: derivado do `window.location` + `/dashboard/...` em
  *   prod, ou `http://localhost:5173/dashboard/...` em dev.
- * - **Webhooks n8n** (OCR/chat): hardcoded, mesmo em dev e prod
- *   (n8n é hospedado e acessível publicamente).
- *
- * Se precisar de override temporário em dev (ex: testar webhook
- * local), é só editar o valor aqui.
  */
 
 const isDev = import.meta.env.DEV
@@ -42,13 +39,20 @@ const isDev = import.meta.env.DEV
  *
  * - Em dev: `http://localhost:5174/` → Vite proxy intercepta `/api/*`
  *   e os custom endpoints, repassando pro PB em `:8090`.
- * - Em prod: `https://planilha.ehtudo.app/` → PB serve no mesmo domínio.
+ * - Em prod: `window.location.origin` → o PB do MESMO host que serviu o
+ *   PWA. O PB serve o PWA em `/pwa/` e os endpoints na raiz, então a
+ *   origin + `/analyze-chat` acerta o backend certo em QUALQUER ambiente
+ *   (staging `dev.planilha.ehtudo.app` → staging, produção → produção).
+ *   **Não fixar o host aqui**: URL fixa faz o staging falar com a
+ *   produção (bug de 2026-12-01).
  *
- * Se quiser apontar pra outro ambiente, sobrescreve aqui.
+ * ⚠️ `window.location.origin` não tem barra no fim. O `buildURL()` do SDK
+ * normaliza isso, mas o `pb.files.getURL()` (upload)_prefere a barra —
+ * por isso o `+ '/'`.
  */
 export const POCKETBASE_URL: string = isDev
   ? 'http://localhost:5174/'
-  : 'https://planilha.ehtudo.app/'
+  : `${window.location.origin}/`
 
 // ─────────────────────────────────────────────────────────────────────
 // Dashboard
@@ -87,28 +91,6 @@ export const DASHBOARD_CELULAR_URL: string = isDev
   : '/pwa/'
 
 // ─────────────────────────────────────────────────────────────────────
-// Webhooks n8n (OCR + Chat)
-// ─────────────────────────────────────────────────────────────────────
-
-/**
- * Webhook de OCR (análise de upload de imagem).
- * Mesmo em dev e prod (n8n é hospedado e acessível).
- *
- * PRD-011: recebe imagem, retorna array de lançamentos.
- */
-export const WEBHOOK_OCR_URL: string =
-  'https://ehtudo-n8n-2.pfdgdz.easypanel.host/webhook/v1/planilha-eh-tudo-analise-upload'
-
-/**
- * Webhook de Chat (agente de lançamentos).
- * Mesmo em dev e prod.
- *
- * PRD-012: recebe texto natural, retorna array de lançamentos.
- */
-export const WEBHOOK_CHAT_URL: string =
-  'https://ehtudo-n8n-2.pfdgdz.easypanel.host/webhook/v1/planilha-eh-tudo-analise-chat'
-
-// ─────────────────────────────────────────────────────────────────────
 // Endpoints do PocketBase (paths relativos)
 // ─────────────────────────────────────────────────────────────────────
 //
@@ -116,6 +98,11 @@ export const WEBHOOK_CHAT_URL: string =
 // Em prod: PB serve esses paths no mesmo domínio
 //
 // Lista mantida alinhada com pb_hooks/* (vide AGENTS.md §6 e PRD-002)
+//
+// ⚠️ Os webhooks do n8n (OCR e chat) NÃO aparecem aqui de propósito:
+// a chamada mora no BACKEND (hooks `analyze.pb.js`), que monta o contexto
+// (lançamentos + categorias da planilha) e repassa para o n8n. O frontend
+// só chama `/analyze-upload` e `/analyze-chat`.
 const PB_CUSTOM_ENDPOINTS = [
   '/google-oauth-callback',
   '/google-refresh-token',
@@ -133,11 +120,11 @@ const PB_CUSTOM_ENDPOINTS = [
   '/edit-sheet-entry',
   '/delete-sheet-entry',
   '/get-sheet-entries',
-  '/get-financial-summary',
-  '/get-available-months',
   '/get-sheet-categories',
   '/get-sheet-categories-complete',
   '/post-categories',
+  '/analyze-upload',
+  '/analyze-chat',
 ] as const
 
 export type PocketBaseEndpoint = (typeof PB_CUSTOM_ENDPOINTS)[number]
@@ -163,8 +150,7 @@ export function debugConfig(): void {
     isDev,
     pocketbase: POCKETBASE_URL || '(window.location.origin)',
     dashboard: DASHBOARD_URL,
-    webhookOcr: WEBHOOK_OCR_URL,
-    webhookChat: WEBHOOK_CHAT_URL,
+    // a chamada ao n8n é feita pelo backend (/analyze-upload, /analyze-chat)
     appVersion: APP_VERSION,
   })
 }

@@ -4,7 +4,7 @@
  * Categoria sempre "Transferência"
  */
 
-import type { OnEntryAddedCallback, SheetEntry, LancamentosMeta } from '../types';
+import type { OnEntryAddedCallback, LancamentosMeta } from '../types';
 import lancamentosService, { primeiroDiaDoMes } from '../services/lancamentos';
 import { SheetsService } from '../services/sheets';
 
@@ -27,7 +27,6 @@ class TransferEntryModal {
   private form: HTMLFormElement | null = null;
   private callback: OnEntryAddedCallback | undefined;
   private accounts: string[] = [];
-  private entries: SheetEntry[] = [];
   /** opções/datas-chave calculadas pelo backend */
   private meta: LancamentosMeta | null = null;
 
@@ -269,17 +268,13 @@ class TransferEntryModal {
     console.log('[TransferEntryModal] 📦 Carregando dados para autocomplete...');
     
     try {
-      // Busca entries usando LancamentosService (com cache)
-      const response = await lancamentosService.fetchEntries({ limit: 0 });
-      this.entries = response?.entries ?? [];
+      // O backend já devolve a lista de contas no `meta` (calculada sobre TODOS
+      // os lançamentos). Não precisa baixar a planilha inteira.
+      const response = await lancamentosService.fetchEntries({ limit: 1 });
       this.meta = response?.meta ?? null;
-      
-      // Extrai contas únicas
-      this.accounts = [...new Set(
-        this.entries
-          .map(e => e.conta)
-          .filter(c => c && c.trim())
-      )].sort();
+
+      // Contas vêm prontas do backend
+      this.accounts = this.meta?.contas ?? [];
 
       console.log('[TransferEntryModal] ✅ Dados carregados');
 
