@@ -81,6 +81,14 @@ routerAdd("POST", "/provision-sheet", (c) => {
                     properties: {
                         title: "Categorias"
                     }
+                },
+                {
+                    // Registro de contas (contas bancárias + cartões de crédito).
+                    // Criado vazio aqui: o app popula quando o usuário
+                    // cadastrar as contas (PRD-014).
+                    properties: {
+                        title: "Contas"
+                    }
                 }
             ]
         };
@@ -129,6 +137,28 @@ routerAdd("POST", "/provision-sheet", (c) => {
 
         const populateResponse = $http.send({
             url: `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Categorias!A1:B${CATEGORIAS_PADRAO.length}?valueInputOption=RAW`,
+            method: "PUT",
+            headers: {
+                "Authorization": `Bearer ${accessToken}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(requestBody)
+        });
+
+        return populateResponse;
+    };
+
+    /**
+     * Popula aba Contas com o cabeçalho (registro de contas/cartões).
+     * As linhas de dados são cadastradas pelo usuário na tela de Contas.
+     */
+    const populateContas = (spreadsheetId, accessToken) => {
+        const requestBody = {
+            values: [["conta", "tipo", "dia_fechamento", "dia_vencimento", "limite"]]
+        };
+
+        const populateResponse = $http.send({
+            url: `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Contas!A1:E1?valueInputOption=RAW`,
             method: "PUT",
             headers: {
                 "Authorization": `Bearer ${accessToken}`,
@@ -292,6 +322,15 @@ routerAdd("POST", "/provision-sheet", (c) => {
             console.log(`⚠️ [provision-sheet] Planilha criada mas categorias devem ser adicionadas manualmente:`, populateResponse.json);
         } else {
             console.log(`✅ [provision-sheet] Categorias populadas com sucesso`);
+        }
+
+        // Popula cabeçalho da aba Contas (registro de contas/cartões)
+        console.log(`📋 [provision-sheet] Populando cabeçalho de Contas...`);
+        const populateContasResponse = populateContas(newSheetId, accessToken);
+        if (populateContasResponse.statusCode !== 200) {
+            console.log(`⚠️ [provision-sheet] Aviso: Falha ao popular header de Contas. Status: ${populateContasResponse.statusCode}`);
+        } else {
+            console.log(`✅ [provision-sheet] Cabeçalho de Contas populado com sucesso`);
         }
 
         // Salvar informações da planilha

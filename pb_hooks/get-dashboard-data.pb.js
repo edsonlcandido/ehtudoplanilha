@@ -30,6 +30,7 @@ routerAdd('GET', '/get-dashboard-data', (c) => {
   try {
     const gsheets = require(`${__hooks}/_google-sheets-helper.js`);
     const domain = require(`${__hooks}/_lancamentos-domain.js`);
+    const contasDomain = require(`${__hooks}/_contas-domain.js`);
 
     const auth = c.auth;
     if (!auth || !auth.id) {
@@ -84,7 +85,20 @@ routerAdd('GET', '/get-dashboard-data', (c) => {
     });
 
     // Saldo por conta (todos os lançamentos, inclusive futuros)
-    const accounts = domain.aggregateByAccount(entries);
+    //
+    // Anotado com o REGISTRO DE CONTAS (aba "Contas"): uma conta marcada
+    // como CARTAO recebe `excluidoDoTotal: true` — o saldo de um cartão de
+    // crédito é DÍVIDA (fatura em aberto), não dinheiro na conta, então não
+    // compõe o saldo total. Quem soma é o frontend, obedecendo a marca.
+    //
+    // Se a aba "Contas" não existir (planilha antiga), a lista vem vazia e
+    // nenhuma conta é tratada como cartão — o comportamento é o de sempre.
+    const contasSheet = gsheets.getContasRows(googleInfo, {});
+    const contas = contasSheet.ok ? contasDomain.normalizeContasRows(contasSheet.rows) : [];
+    const accounts = contasDomain.annotateAccounts(
+        domain.aggregateByAccount(entries),
+        contas
+    );
 
     return c.json(200, {
       success: true,

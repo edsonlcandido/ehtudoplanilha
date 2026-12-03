@@ -70,6 +70,55 @@ export interface CategoryComplete {
   orcamento: number;
 }
 
+// ============================================================================
+// Registro de contas (aba "Contas") — PRD-014
+// ============================================================================
+
+/**
+ * Tipo da conta no registro.
+ *
+ * - `CONTA`  — conta normal (o saldo compõe o saldo total)
+ * - `CARTAO` — cartão de crédito (o saldo é DÍVIDA: não compõe o saldo total)
+ */
+export type TipoConta = 'CONTA' | 'CARTAO';
+
+/**
+ * Conta do registro de contas (aba "Contas" da planilha do usuário).
+ *
+ * A coluna `conta` da aba `Lançamentos` continua texto livre: o registro é
+ * vinculado por NOME (case-insensitive, sem acentos).
+ */
+export interface Conta {
+  conta: string;
+  tipo: TipoConta;
+  isCartao: boolean;
+  /** dia do mês em que a fatura fecha (1–31) — Fase 2 */
+  diaFechamento: number | null;
+  /** dia do mês em que a fatura vence (1–31) — Fase 2 */
+  diaVencimento: number | null;
+  /** limite do cartão (R$) — Fase 2 */
+  limite: number;
+}
+
+/**
+ * Resposta do endpoint /get-contas
+ */
+export interface ContasResponse {
+  success?: boolean;
+  contas: Conta[];
+  /** false = a planilha ainda não tem a aba "Contas" (não é erro) */
+  tabExists: boolean;
+}
+
+/**
+ * Resposta do endpoint /post-contas
+ */
+export interface PostContasResponse {
+  success: boolean;
+  message: string;
+  count: number;
+}
+
 /**
  * Totais calculados no backend
  */
@@ -187,6 +236,20 @@ export interface AccountSummary {
   conta: string;
   total: number;
   count: number;
+  /**
+   * Tipo da conta no registro de contas (aba "Contas").
+   * Vem preenchido pelo backend; `undefined` = sem registro (conta normal).
+   */
+  tipo?: TipoConta;
+  /** conta marcada como cartão de crédito */
+  isCartao?: boolean;
+  /**
+   * true = a conta NÃO compõe o saldo total.
+   *
+   * Regra do backend (PRD-014): cartão de crédito tem saldo = DÍVIDA
+   * (fatura em aberto), não dinheiro na conta.
+   */
+  excluidoDoTotal?: boolean;
 }
 
 /**

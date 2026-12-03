@@ -325,6 +325,9 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | GET | `/get-sheet-categories` | `get-sheet-categories.pb.js` | Lista categorias (legado — **só o PWA** consome) |
 | GET | `/get-sheet-categories-complete` | `get-sheet-categories-complete.pb.js` | Categorias com tipo + orcamento |
 | POST | `/post-categories` | `post-categories.pb.js` | Sobrescreve aba Categorias |
+| GET | `/get-contas` | `contas.pb.js` | Registro de contas da aba `Contas` (+ `tabExists`: a aba existe?) |
+| POST | `/post-contas` | `contas.pb.js` | Sobrescreve a aba `Contas` (cria a aba se faltar) |
+| POST | `/ensure-contas-tab` | `contas.pb.js` | Cria a aba `Contas` (idempotente) pra planilha antiga, populada com as contas detectadas |
 | POST | `/analyze-upload` | `analyze.pb.js` | **Análise via n8n (OCR de comprovante)** — monta o contexto e chama o webhook (ver §6.2) |
 | POST | `/analyze-chat` | `analyze.pb.js` | **Análise via n8n (texto natural)** — monta o contexto e chama o webhook (ver §6.2) |
 | GET | `/pwa/{path...}` | `pwa-spa-fallback.pb.js` | SPA fallback pro PWA |
@@ -352,11 +355,13 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | Arquivo | Papel |
 |---|---|
 | `pb_hooks/_lancamentos-domain.js` | **FONTE ÚNICA** das regras: conversão de data, normalização, classificação, filtros, ordenação, agregações, rótulos de tela (`buildActiveFilters`) e datas-chave sugeridas (`resolveProximoOrcamento` / `resolveOrcamentoMesAtual`). É JS puro (CommonJS) — sem `$app`/`$http` — então roda/testa fora do PB. |
-| `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. |
+| `pb_hooks/_contas-domain.js` | Regras do **registro de contas** (aba `Contas`, PRD-014): normalização das linhas, parsing de `tipo`/`dia_fechamento`/`dia_vencimento`/`limite`, comparação de nomes de conta (case-insensitive, **sem acento** — `String.prototype.normalize` NÃO existe no goja, então a dobra é por tabela) e `annotateAccounts` (a regra: **cartão de crédito fica fora do saldo total**). JS puro, testa fora do PB. |
+| `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. Também lê/cria a aba `Contas` (cache 5min) e cria abas via `batchUpdate addSheet`. |
 | `pb_hooks/_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha: `csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`, `orcamentosUnicos`. É `.js` puro, carregado via `require()` DENTRO do handler (top-level de `.pb.js` não é visível no handler — §6 regra 1). |
-| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (49 verificações) |
+| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (51 verificações) |
+| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento) e a regra do cartão fora do total. `node tests/contas-domain.test.mjs` (18 verificações) |
 | `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (12 verificações) |
-| `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (27 verificações) |
+| `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (28 verificações) |
 
 ### DTO do lançamento (o que o backend devolve)
 
@@ -675,21 +680,48 @@ normalizeWriteDate(raw, comHora)    // payload do form → texto pro Sheets
 **Validação recomendada** (manual na planilha, vide `arquitetura.md` §3.2):
 - Coluna E de Lançamentos → data validation apontando pra `Categorias!A:A`
 
+**Aba `Contas` (A:E)** — registro de contas (PRD-014, Fase 1):
+
+| Col | Campo | Tipo | Notas |
+|---|---|---|---|
+| A | conta | Texto | Chave única (case-insensitive, sem acento). Casa com a coluna B de `Lançamentos` **por nome** |
+| B | tipo | Texto | `CONTA` (padrão) \| `CARTAO` (cartão de crédito) |
+| C | dia_fechamento | Número 1–31 | Fase 2 (fatura). Vazio = sem fatura |
+| D | dia_vencimento | Número 1–31 | Fase 2 (fatura). Vazio = sem fatura |
+| E | limite | Número | Limite do cartão (R$). Fase 2 |
+
+> ⚠️ A coluna `conta` de `Lançamentos` **continua texto livre** — o registro
+> não é foreign key. Isso mantém a retrocompatibilidade com planilhas já
+> existentes e não bloqueia lançamento com conta fora do registro.
+> O vínculo é por NOME, comparado de forma tolerante
+> (`_contas-domain.js` → `normalizeContaKey`: lowercase + dobra de acento +
+> trim). Erro de digitação real ("Nubank Gold" vs "Nubank") **não** casa —
+> por isso a Fase 2 vai trocar o campo `conta` do formulário por `<select>`.
+
+**Regra da Fase 1:** conta marcada como `CARTAO` **não entra na soma do
+saldo total** — o saldo de um cartão é DÍVIDA (fatura em aberto), não dinheiro
+na conta. A marca é decided no BACKEND (`annotateAccounts` em
+`_contas-domain.js`) e chega no DTO como `excluidoDoTotal: true`. O frontend
+só obedece a marca (`src/components/details.ts` → `somarSaldoTotal`).
+
 ---
 
 ## 8. ⚠️ Contrato de nomes: abas Sheets são hardcoded
 
-> **As abas `Lançamentos` e `Categorias` são parte do CONTRATO DO PRODUTO.**
+> **As abas `Lançamentos`, `Categorias` e `Contas` são parte do CONTRATO DO
+> PRODUTO.**
 > Não usar o `sheet_name` salvo em `google_infos` — é só informativo.
 
 **Aplicar em TODOS os hooks** que mexem com Sheets:
 - `append-entry`, `edit-sheet-entry`, `delete-sheet-entry`
 - `get-sheet-entries`, `get-sheet-categories-complete`
 - `clear-sheet-content` e qualquer outro que referencie aba
+- `contas` (aba `Contas` — `gsheets.CONTAS_SHEET_NAME`)
 
 Sempre usar a constante: `gsheets.SHEET_NAME_DEFAULT` (= `'Lançamentos'`).
 Para categorias, o helper provavelmente tem `CATEGORIES_SHEET_NAME`
 (= `'Categorias'`) — confirmar se existe no `_google-sheets-helper.js`.
+Para contas: `gsheets.CONTAS_SHEET_NAME` (= `'Contas'`).
 
 Se o user renomear a aba na planilha, **ele quebrou a integração** —
 não é config personalizável. Não tem como contornar sem mudar o código.
@@ -710,6 +742,8 @@ salvo, teríamos ambiguidade (duas planilhas com mesmo nome, etc).
 ### Estrutura de arquivos
 - Cada página HTML tem um `<script type="module" src="...">` apontando pro TS
   correspondente. Ex: `dashboard/lancamentos.html` → `dashboard/lancamentos.ts`
+- Páginas do dashboard: `index` (dashboard), `lancamentos`, `categorias`,
+  `contas` (registro de contas/cartões — PRD-014), `configuracao`
 - Componentes ficam em `src/components/*.ts` (são funções, não classes —
   vide `entry-modal.ts`, `lancamentos-list.ts`)
 - Lógica de página fica em `src/dashboard/*.ts` (controller)

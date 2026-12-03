@@ -103,6 +103,24 @@ export async function inicializarDetalhes(
   };
 
   /**
+   * Soma o saldo das contas que COMPÕEM o saldo total.
+   *
+   * Ficam FORA do total:
+   *  - as contas excluídas manualmente (localStorage);
+   *  - as contas marcadas como CARTÃO DE CRÉDITO no registro de contas — o
+   *    saldo de um cartão é DÍVIDA (fatura em aberto), não dinheiro na conta.
+   *    Essa marca vem do BACKEND (`excluidoDoTotal` no DTO das contas): a
+   *    regra é do servidor, o frontend só obedece.
+   */
+  const somarSaldoTotal = (): number => {
+    return accounts.reduce((acc, item) => {
+      if (excludedAccounts.has(item.conta)) return acc;
+      if (item.excluidoDoTotal) return acc;
+      return acc + item.total;
+    }, 0);
+  };
+
+  /**
    * ✨ Renderiza TODAS as contas (sem filtro de budget)
    * Agora renderiza na seção dashboard__balance-section ao invés de dentro do container details
    */
@@ -116,13 +134,8 @@ export async function inicializarDetalhes(
       elAggregates.classList.remove('loading');
     }
 
-    // Calcula saldo total excluindo contas desmarcadas
-    const saldoTotal = accounts.reduce((acc, item) => {
-      if (excludedAccounts.has(item.conta)) {
-        return acc; // Não adiciona se a conta está excluída
-      }
-      return acc + item.total;
-    }, 0);
+    // Calcula saldo total (cartões de crédito e exclusões manuais fora)
+    const saldoTotal = somarSaldoTotal();
 
     if (elSaldo) {
       elSaldo.textContent = formatarMoeda(saldoTotal);
@@ -132,11 +145,19 @@ export async function inicializarDetalhes(
     if (elAccounts) {
       elAccounts.innerHTML = '';
 
-      accounts.forEach(({ conta, total }) => {
+      accounts.forEach((item) => {
+        const conta = item.conta;
+        const total = item.total;
+        const isCartao = item.isCartao === true;
+        const isExcluded = excludedAccounts.has(conta) || item.excluidoDoTotal === true;
+
         const card = document.createElement('div');
-        const isExcluded = excludedAccounts.has(conta);
-        card.className = `details__card details__card--clickable${isExcluded ? ' details__card--excluded' : ''}`;
+        card.className = `details__card details__card--clickable${isExcluded ? ' details__card--excluded' : ''}${isCartao ? ' details__card--cartao' : ''}`;
         card.dataset.conta = conta;
+
+        if (isCartao) {
+          card.title = 'Cartão de crédito: o saldo é uma fatura em aberto, então fica fora do saldo total';
+        }
 
         // Cria estrutura do card com checkbox
         const cardContent = document.createElement('div');
@@ -170,6 +191,14 @@ export async function inicializarDetalhes(
 
         // Clique no card para toggle incluir/excluir do saldo
         card.addEventListener('click', () => {
+          // Cartão de crédito é SEMPRE fora do saldo total (regra do backend):
+          // o toggle manual não muda nada — ele entraria no total, e isso é
+          // justamente o que não pode acontecer.
+          if (isCartao) {
+            console.log(`[Details] "${conta}" é cartão de crédito: permanece fora do saldo total`);
+            return;
+          }
+
           const iconEl = cardContent.querySelector('.details__card-icon') as HTMLElement;
 
           if (excludedAccounts.has(conta)) {
@@ -188,12 +217,7 @@ export async function inicializarDetalhes(
           saveExcludedAccounts(excludedAccounts);
 
           // Recalcula e atualiza saldo total
-          const novoSaldo = accounts.reduce((acc, item) => {
-            if (excludedAccounts.has(item.conta)) return acc;
-            return acc + item.total;
-          }, 0);
-
-          if (elSaldo) elSaldo.textContent = formatarMoeda(novoSaldo);
+          if (elSaldo) elSaldo.textContent = formatarMoeda(somarSaldoTotal());
         });
 
         elAccounts.appendChild(card);

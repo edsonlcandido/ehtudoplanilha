@@ -158,6 +158,25 @@
     background: rgba(0, 116, 217, 0.05);
 }
 
+/* Conta excluída manualmente do saldo total (toggle do usuário) */
+.details__card--excluded {
+    opacity: 0.6;
+    border-style: dashed;
+}
+
+/* Cartão de crédito: fora do saldo total por regra do backend.
+   Não é clicável (o toggle manual não muda nada). */
+.details__card--cartao {
+    cursor: default;
+    border-color: rgba(0, 116, 217, 0.35);
+    background: rgba(0, 116, 217, 0.04);
+}
+
+.details__card--cartao:hover {
+    border-color: rgba(0, 116, 217, 0.5);
+    box-shadow: none;
+}
+
 .details__card-content {
     flex: 1;
     cursor: pointer;

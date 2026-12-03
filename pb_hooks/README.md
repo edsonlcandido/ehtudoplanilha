@@ -25,11 +25,13 @@ Endpoints auxiliares para integração Google:
 #### 4. `pb_hooks/provision-sheet.pb.js`
 Hook para **criar planilha programaticamente** no Drive do usuário:
 - **Endpoint POST `/provision-sheet`**: Cria planilha do zero via Sheets API
-  com as abas `Lançamentos` e `Categorias` hardcoded (parte do contrato do
-  produto — não configurável, não usa template, não copia do nosso Drive).
-  Popula header de `Lançamentos!A1:G1` e a lista padrão de categorias em
-  `Categorias!A1:B<n>`. Salva `sheet_id` em `google_infos`. Idempotente
-  (se já tem `sheet_id`, retorna `action: existing`).
+  com as abas `Lançamentos`, `Categorias` e `Contas` hardcoded (parte do
+  contrato do produto — não configurável, não usa template, não copia do
+  nosso Drive).
+  Popula header de `Lançamentos!A1:G1`, a lista padrão de categorias em
+  `Categorias!A1:B<n>` e o header de `Contas!A1:E1`. Salva `sheet_id` em
+  `google_infos`. Idempotente (se já tem `sheet_id`, retorna
+  `action: existing`).
 
 #### 5. `pb_hooks/get-sheet-categories.pb.js`
 Hook para buscar categorias da planilha:
@@ -53,6 +55,20 @@ Hook para buscar categorias completas da planilha:
 - Filtra apenas categorias do tipo DESPESA com orçamento > 0 para análise de orçamento
 - Implementa refresh token automático igual aos outros endpoints
 
+#### 7. `pb_hooks/contas.pb.js`
+Hooks do **registro de contas** (aba `Contas` da planilha) — PRD-014, Fase 1:
+- **Endpoint GET `/get-contas`**: Lê a aba `Contas` (A:E) com cache de 5min.
+  Devolve `{contas: [...], tabExists}`. `tabExists: false` = a planilha foi
+  criada antes da feature e ainda não tem a aba — **não é erro**.
+- **Endpoint POST `/post-contas`**: Sobrescreve a aba `Contas` inteira (mesmo
+  modelo do `post-categories`). Cria a aba antes de escrever, se faltar.
+- **Endpoint POST `/ensure-contas-tab`**: Cria a aba `Contas` (idempotente) e
+  a popula com as contas já detectadas nos lançamentos (todas como `CONTA`).
+  Usado por quem tem planilha antiga.
+
+> A coluna `conta` da aba `Lançamentos` continua **texto livre** — o registro
+> é vinculado por NOME (case-insensitive, sem acentos). Não é foreign key.
+
 > ℹ️ **Frontend mudou**: este README ainda menciona `pb_public/js/google/oauth-service.js`
 > e `pb_public/js/google/sheets-api.js` como módulos ES6 usados pelo frontend.
 > **Esses arquivos não existem mais** — o frontend foi migrado pra Vite + TypeScript
@@ -74,7 +90,8 @@ em produção.
 | Arquivo | Papel |
 |---|---|
 | `_lancamentos-domain.js` | Regras de lançamento (datas, normalização, filtros, agregações) — JS puro, sem `$app`/`$http`, roda fora do PB. |
-| `_google-sheets-helper.js` | Leitura da planilha (Sheets API) + cache curto em `$app.store()`. |
+| `_contas-domain.js` | Regras do registro de contas (aba `Contas`): normalização, matching de nome (case/acento), e a regra "cartão de crédito fora do saldo total" — JS puro, roda fora do PB. |
+| `_google-sheets-helper.js` | Leitura da planilha (Sheets API) + cache curto em `$app.store()`. Também lê/cria a aba `Contas`. |
 | `_n8n-helper.js` | URL do webhook do n8n (env var por fluxo) + POST. |
 | `_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha. |
 | `_static-html-cache.js` | `Cache-Control` dos HTMLs do site. |
