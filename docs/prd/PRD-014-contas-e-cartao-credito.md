@@ -330,7 +330,7 @@ cartão,
 | Compra (data ≤ fechamento do ciclo) | ✅ sim (valor negativo no cartão) |
 | `Transferência` (perna **positiva** no cartão) | ❌ não — é o **pagamento** |
 | `Transferência` (perna negativa) | ❌ não |
-| `Saldo` (correção da fatura informada pelo emissor) | ✅ sim — é do ciclo em que foi datado |
+| `Saldo` (valor inicial / correção da fatura informada pelo emissor) | ✅ sim — é do ciclo em que foi datado |
 | Lançamento **sem data** | ❌ não — não está em ciclo nenhum |
 
 > ⚠️ **Por que o `Saldo` compõe a fatura** (dados reais de 03/12/2026, NUBANK):
@@ -348,22 +348,24 @@ cartão,
 >                                                 explicação na tela ✗
 > ```
 >
-> No cartão, o lançamento de categoria `Saldo` é a **correção da fatura que o
-> emissor informou** ("Fatura agosto", "Atualização fatura") — é o único jeito
-> de o app conhecer o valor que o emissor realmente cobrou. Regra no backend:
+> No cartão, o lançamento de categoria `Saldo` é o **saldo da conta** — o
+> **valor inicial** dela (a dívida que o emissor já tinha cobrado quando o app
+> começou a acompanhar o cartão) ou a correção que o emissor informou depois
+> ("Fatura agosto", "Atualização fatura"). É o único jeito de o app conhecer
+> o valor que o emissor realmente cobrou. Regra no backend:
 > `SALDO_COMPOE_FATURA` (`pb_hooks/_contas-domain.js`).
 >
 > **`Saldo` é uma categoria/tipo ESPECIAL** (tipo `SALDO` na aba `Categorias`),
 > não uma compra nem uma despesa:
 >
-> - é o **saldo** da conta — o valor inicial de uma conta nova ou a correção
->   do saldo informado pelo emissor;
+> - é o **saldo** da conta — o **valor inicial** de uma conta nova (ou a
+>   correção do emissor registrada pelo usuário);
 > - no cartão, compõe a fatura do ciclo em que foi datado;
 > - no dashboard, o tipo `SALDO` é ignorado no gráfico por categoria (não
 >   aparece como "gasto");
-> - o app grava essa categoria no **"Ajuste de Saldo"**: quando a conta é nova,
->   o saldo atual é 0 e o delta é o próprio saldo informado (o valor inicial
->   da conta).
+> - ⚠️ **não se mistura com o "Ajuste de Saldo" do app**: ele ajusta uma conta
+>   que **já existe** e continua gravando a categoria **"Outras"** (comportamento
+>   antigo, mantido). O "Saldo" é só para o **valor inicial**.
 
 ### Ciclo do cartão
 

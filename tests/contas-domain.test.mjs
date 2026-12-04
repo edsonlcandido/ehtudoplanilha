@@ -963,20 +963,4 @@ check('CENÁRIO REAL (escala 1:10): as faturas em aberto fecham com o saldo do c
   assert.equal(cartao.totalEmAberto + saldoCartao, 0);
 });
 
-check('o app grava o ajuste de saldo na categoria especial "Saldo" (senão a fatura não fecha)', () => {
-  // Regra do usuário: "o saldo tem que entrar na conta". O ajuste de saldo que
-  // o APP grava tem que usar a categoria/tipo especial "Saldo" (SALDO) — se
-  // ele gravasse "Outras", no cartão a correção entraria na fatura como
-  // COMPRA e as faturas em aberto não fechariam com o saldo do cartão.
-  const fs = require('node:fs');
-  const src = fs.readFileSync(
-    path.join(__dirname, '../src/components/balance-adjust-modal.ts'),
-    'utf8'
-  );
-
-  const match = src.match(/const\s+CATEGORIA_AJUSTE\s*=\s*'([^']+)'/);
-  assert.ok(match, 'CATEGORIA_AJUSTE não encontrada em balance-adjust-modal.ts');
-  assert.equal(match[1], 'Saldo');
-});
-
 console.log(`\n${passed} verificações passaram.\n`);

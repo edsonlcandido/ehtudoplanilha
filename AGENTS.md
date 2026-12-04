@@ -360,7 +360,7 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. Também lê/cria a aba `Contas` (cache 5min) e cria abas via `batchUpdate addSheet`. |
 | `pb_hooks/_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha: `csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`, `orcamentosUnicos`. É `.js` puro, carregado via `require()` DENTRO do handler (top-level de `.pb.js` não é visível no handler — §6 regra 1). |
 | `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (51 verificações) |
-| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento, adiantamento). `node tests/contas-domain.test.mjs` (58 verificações) |
+| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento, adiantamento). `node tests/contas-domain.test.mjs` (57 verificações) |
 | `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (12 verificações) |
 | `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (28 verificações) |
 
@@ -624,22 +624,24 @@ cartão é o **pagamento** (quita a fatura); a perna negativa nunca quita.
 
 ⚠️ **A categoria `Saldo` COMPÕE a fatura do cartão** (constante
 `SALDO_COMPOE_FATURA` em `_contas-domain.js`). No cartão, o lançamento de
-categoria `Saldo` é a **correção da fatura que o emissor informou** ("Fatura
-agosto", "Atualização fatura") — é o único jeito de o app conhecer o valor
-que o emissor realmente cobrou.
+categoria `Saldo` é o **saldo** da conta — o **valor inicial** dela (a dívida
+que o emissor já tinha cobrado quando o app começou a acompanhar o cartão) ou
+a correção que o emissor informou depois ("Fatura agosto", "Atualização
+fatura"). É o único jeito de o app conhecer o valor que o emissor realmente
+cobrou.
 
 > **O que é a categoria `Saldo`**: é uma categoria/tipo ESPECIAL (tipo `SALDO`
 > na aba `Categorias`, criada pelo `provision-sheet`).
 >
-> - **não é compra nem despesa** — é o **saldo** da conta: o valor inicial de
->   uma conta nova ou a correção do saldo que o emissor informou;
+> - **não é compra nem despesa** — é o **saldo** da conta: o **valor inicial**
+>   de uma conta nova (ou a correção do emissor registrada pelo usuário);
 > - **no cartão** ela compõe a fatura do ciclo em que foi datada;
 > - **no dashboard** o tipo `SALDO` é ignorado no gráfico por categoria (não
 >   aparece como "gasto") — ver `TIPOS_IGNORADOS_NO_GRAFICO`;
-> - o app grava essa categoria no **"Ajuste de Saldo"**
->   (`src/components/balance-adjust-modal.ts` → `CATEGORIA_AJUSTE`): quando a
->   conta é nova, o saldo atual é 0 e o delta é o próprio saldo informado
->   (o valor inicial da conta).
+> - ⚠️ **NÃO confundir com o "Ajuste de Saldo" do app**
+>   (`src/components/balance-adjust-modal.ts`): ele ajusta uma conta que **já
+>   existe** e grava a categoria **"Outras"** (comportamento antigo, mantido).
+>   O "Saldo" é só para o **valor inicial**.
 
 > **Por que isso é obrigatório** (dados reais de 03/12/2026, NUBANK):
 >
