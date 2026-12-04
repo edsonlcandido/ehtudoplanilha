@@ -50,6 +50,18 @@
     min-width: 298px;
 }
 
+/* O título do card pode ser longo (conta + orçamento + período): ele quebra,
+   mas o VALOR nunca quebra em duas linhas ("-R$" / "890,00"). */
+.custom-card .details__card-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.custom-card .details__card-value {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
 /* While o valor carrega */
 .custom-card__value {
     color: var(--text-light, #7f8c8d);
