@@ -12,6 +12,7 @@ import {
   DASHBOARD_URL,
   DASHBOARD_LANCAMENTOS_URL,
   DASHBOARD_CATEGORIAS_URL,
+  DASHBOARD_CONTAS_URL,
   DASHBOARD_CELULAR_URL,
 } from '../config'
 
@@ -21,6 +22,7 @@ const router = useRouter()
 const dashboardUrl = DASHBOARD_URL
 const lancamentosUrl = DASHBOARD_LANCAMENTOS_URL
 const categoriasUrl = DASHBOARD_CATEGORIAS_URL
+const contasUrl = DASHBOARD_CONTAS_URL
 const celularUrl = DASHBOARD_CELULAR_URL
 
 // PWA Install related states
@@ -698,6 +700,10 @@ const appVersion = import.meta.env.APP_VERSION || ''
       <span class="nav-icon">🏷️</span>
       <span class="nav-text">Categorias</span>
     </a>
+    <a :href="contasUrl" class="nav-link" title="Contas">
+      <span class="nav-icon">🏦</span>
+      <span class="nav-text">Contas</span>
+    </a>
     <a :href="celularUrl" class="nav-link active" title="Celular">
       <span class="nav-icon">📱</span>
       <span class="nav-text">Celular</span>
@@ -1071,7 +1077,9 @@ const appVersion = import.meta.env.APP_VERSION || ''
   display: flex;
   justify-content: space-around;
   align-items: center;
-  gap: 0.5rem;
+  /* 5 itens (Dashboard | Lançamentos | Categorias | Contas | Celular):
+     o gap é apertado pra caber em tela de 375px sem estourar */
+  gap: 0.25rem;
   z-index: 9999;
   box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
   padding: 0.5rem 0;
@@ -1089,7 +1097,7 @@ const appVersion = import.meta.env.APP_VERSION || ''
   color: var(--color-text-light);
   transition: color 0.2s ease, background-color 0.2s ease;
   border-radius: 8px;
-  width: 70px;
+  width: 64px;
   height: 56px;
   flex-shrink: 0;
 }
