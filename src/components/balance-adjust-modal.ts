@@ -622,10 +622,22 @@ class BalanceAdjustModal {
       this.updatePreview();
     });
 
-    // Foca no campo de conta
+    // Foca o campo certo para o contexto:
+    //
+    // - com a conta JÁ ESCOLHIDA (ícone ⚖️ do card do dashboard), o foco vai
+    //   direto no "Novo saldo". Focar no campo de conta abriria o autocomplete
+    //   de contas por cima do campo que o usuário precisa preencher;
+    // - sem conta (menu FAB "Ajuste de saldo"), o foco vai no campo de conta,
+    //   que é o primeiro passo — e aí o autocomplete faz sentido.
     setTimeout(() => {
       const accountInput = document.getElementById('balanceAdjustAccount') as HTMLInputElement;
-      accountInput?.focus();
+      const targetInput = document.getElementById('balanceAdjustTarget') as HTMLInputElement;
+
+      if (conta) {
+        targetInput?.focus();
+      } else {
+        accountInput?.focus();
+      }
     }, 100);
   }
 
