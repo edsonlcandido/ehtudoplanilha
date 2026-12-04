@@ -185,7 +185,7 @@ function sugerirHint(status, mensagem, reason) {
         return 'O Google recusou por configuração do projeto (API desabilitada). Tente novamente em alguns minutos.';
     }
     if (m.indexOf('storage quota') !== -1 || m.indexOf('storagequotaexceeded') !== -1) {
-        return 'Não há espaço no seu Google Drive. Libere espaço (ou esvazie a lixeira) e tente de novo.';
+        return 'O Google Drive desta conta está sem espaço (cota de armazenamento). Libere espaço em drive.google.com/drive/quota — ou esvazie a lixeira — e tente de novo.';
     }
     if (m.indexOf('access blocked') !== -1 || m.indexOf('not verified') !== -1 || m.indexOf("isn't verified") !== -1) {
         return 'O Google bloqueou o acesso do app para esta conta. Tente autorizar o Google novamente.';
@@ -197,7 +197,7 @@ function sugerirHint(status, mensagem, reason) {
         return 'Sua autorização do Google expirou. Autorize o Google novamente na tela de Configuração.';
     }
     if (status === 403) {
-        return 'O Google recusou criar a planilha nesta conta. Tente novamente em alguns minutos.';
+        return 'O Google recusou criar a planilha nesta conta. Se o Drive estiver cheio, libere espaço e tente de novo.';
     }
     if (status === 404) {
         return 'O Google não encontrou a planilha. Verifique a configuração.';
@@ -358,6 +358,67 @@ function popularAbas(token, spreadsheetId) {
     };
 }
 
+/**
+ * Escolhe o erro MAIS INFORMATIVO entre o da Sheets API e o da Drive API.
+ *
+ * Na prática (2026-12-04): a Sheets API responde 403 com a mensagem genérica
+ * "The caller does not have permission", enquanto a Drive API devolve o
+ * motivo real — "The user's Drive storage quota has been exceeded".
+ * Reportar a genérica esconde a causa (o usuário lia "tente de novo" em vez
+ * de "libere espaço no Drive"), então a gente reporta a específica.
+ */
+function escolherErroPrincipal(erroSheets, erroDrive) {
+    const sheets = erroSheets || { status: 0, reason: '', message: '', hint: '' };
+    const drive = erroDrive || { status: 0, reason: '', message: '', hint: '' };
+
+    const mS = String(sheets.message || '').toLowerCase();
+    const mD = String(drive.message || '').toLowerCase();
+
+    const falaDeCota = m => m.indexOf('storage quota') !== -1 || m.indexOf('quota has been exceeded') !== -1;
+    const eGenerico = m => m.indexOf('does not have permission') !== -1;
+
+    if (falaDeCota(mD) && !falaDeCota(mS)) return drive;
+    if (falaDeCota(mS)) return sheets;
+    if (eGenerico(mS) && !eGenerico(mD)) return drive;
+    return sheets;
+}
+
+/**
+ * Espaço usado/total do Drive do usuário (best effort).
+ * Devolve null se a API não responder (ex.: escopo insuficiente) — a
+ * mensagem pro usuário não pode depender disso.
+ */
+function storageQuota(token) {
+    try {
+        const res = googleRequest('https://www.googleapis.com/drive/v3/about?fields=storageQuota', 'GET', token);
+        if (res.status !== 200) return null;
+
+        const q = res.json && res.json.storageQuota ? res.json.storageQuota : null;
+        if (!q) return null;
+
+        return { limite: Number(q.limit || 0), uso: Number(q.usage || 0) };
+    } catch (e) {
+        return null;
+    }
+}
+
+/** Formata bytes como "14,9 GB" / "512 MB". */
+function formatarBytes(bytes) {
+    const n = Number(bytes || 0);
+    if (n <= 0) return '0 B';
+
+    const unidades = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let i = 0;
+    let v = n;
+    while (v >= 1024 && i < unidades.length - 1) {
+        v = v / 1024;
+        i++;
+    }
+
+    const casas = i === 0 ? 0 : 1;
+    return String(v.toFixed(casas)).replace('.', ',') + ' ' + unidades[i];
+}
+
 module.exports = {
     SHEETS_API_BASE: SHEETS_API_BASE,
     DRIVE_API_BASE: DRIVE_API_BASE,
@@ -374,5 +435,8 @@ module.exports = {
     criarViaDrive: criarViaDrive,
     prepararAbas: prepararAbas,
     escreverValores: escreverValores,
-    popularAbas: popularAbas
+    popularAbas: popularAbas,
+    escolherErroPrincipal: escolherErroPrincipal,
+    storageQuota: storageQuota,
+    formatarBytes: formatarBytes
 };
