@@ -137,6 +137,52 @@
     cursor: default;
     border: 2px solid rgba(0, 116, 217, 0.35);
     background: rgba(0, 116, 217, 0.04);
+    /* No lugar do saldo, o card lista as FATURAS do período: layout em coluna */
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+}
+
+.details__card--cartao .details__card-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+/* No cartão não tem valor no fim da linha (o valor é o de cada fatura):
+   o nome fica à esquerda, como no card de conta. */
+.details__card--cartao .details__card-info {
+    justify-content: flex-start;
+}
+
+/* Uma linha por fatura: "fatura 05-12-2026" + valor */
+.details__card-faturas {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.details__card-fatura {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.details__card-fatura__data {
+    color: var(--text-light);
+}
+
+.details__card-fatura__valor {
+    font-weight: 600;
+    color: var(--text-color);
+    white-space: nowrap;
+}
+
+.details__card-faturas__vazio {
+    font-size: 0.8rem;
+    color: var(--text-muted, #999);
 }
 
 .details__card-content {

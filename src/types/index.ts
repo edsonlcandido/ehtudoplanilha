@@ -368,6 +368,30 @@ export interface BudgetSummary {
 }
 
 /**
+ * Fatura de cartão de crédito mostrada no card da conta (dashboard).
+ *
+ * Vem do backend (`/get-dashboard-data`): a fatura é DERIVADA dos
+ * lançamentos + do registro de contas, e só entra no card se cair no
+ * intervalo do dashboard (hoje-5 .. hoje+35).
+ */
+export interface AccountFaturaResumo {
+  /** "DD-MM-YYYY" — data que aparece no card (vencimento; fallback: fechamento) */
+  dataLabel: string;
+  /** valor total da fatura */
+  total: number;
+  /** quanto já foi pago */
+  pago: number;
+  /** quanto falta pagar */
+  restante: number;
+  /** 'aberta' | 'aguardando' | 'vencida' | 'paga' */
+  status?: string;
+  /** "YYYY-MM-DD" */
+  vencimento?: string | null;
+  /** "YYYY-MM-DD" */
+  fechamento?: string | null;
+}
+
+/**
  * Saldo agregado por conta
  */
 export interface AccountSummary {
@@ -388,6 +412,13 @@ export interface AccountSummary {
    * (fatura em aberto), não dinheiro na conta.
    */
   excluidoDoTotal?: boolean;
+  /**
+   * Faturas do intervalo do dashboard — só existe nas contas do tipo
+   * CARTÃO (é o que o card do cartão mostra no lugar do saldo).
+   */
+  faturas?: AccountFaturaResumo[];
+  /** cartão sem dia de fechamento configurado (não tem fatura) */
+  semFechamento?: boolean;
 }
 
 /**

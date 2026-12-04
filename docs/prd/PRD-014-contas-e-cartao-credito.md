@@ -316,6 +316,30 @@ cartão,
 - [ ] Estorno maior que as compras vira **crédito** (a fatura não fica com
       valor negativo)
 
+### US-14.12 — Faturas do período no card do cartão (dashboard)
+
+**Como** usuário com cartão de crédito,
+**quero** ver as faturas que vencem por perto direto no dashboard,
+**para** saber o que está vencendo sem abrir a página de Contas.
+
+**Critérios de aceite:**
+- [ ] O card da conta do tipo **CARTAO** na seção "Saldo e contas" **não
+      mostra o saldo** (o saldo de um cartão é dívida) — mostra as **faturas
+      do período**, uma linha por fatura:
+      `fatura 05-12-2026  R$ 6.994,00`
+- [ ] O período é o pedido: **`> hoje-5` e `< hoje+35`** (limites **estritos** —
+      a fatura que vence exatamente no limite não entra)
+- [ ] A data da linha é o **vencimento** (cartão sem dia de vencimento usa o
+      fechamento), no formato `DD-MM-YYYY`
+- [ ] As linhas vêm em **ordem crescente** de vencimento
+- [ ] O card do cartão **não tem o botão ⚖️** (ajuste de saldo) — o ajuste é
+      de conta (caixa), o cartão só tem fatura
+- [ ] Cartão sem fatura no período mostra "Nenhuma fatura no período"; cartão
+      sem dia de fechamento mostra "Sem dia de fechamento configurado"
+- [ ] A regra (quais faturas entram no período) mora no **BACKEND**
+      (`faturasNoIntervalo` em `_contas-domain.js` + `intervalCivil` em
+      `_lancamentos-domain.js`) — o frontend só renderiza
+
 ## Fase 2 — Faturas (modelo)
 
 > A fatura **não é armazenada**: ela é *derivada* de
@@ -622,6 +646,7 @@ sequenceDiagram
 | `POST /post-contas` | `contas.pb.js` | Sobrescreve a aba `Contas` (cria a aba antes, se faltar) |
 | `POST /ensure-contas-tab` | `contas.pb.js` | Cria a aba `Contas` (idempotente) pré-populada com as contas detectadas |
 | `GET /get-card-invoices` | `contas.pb.js` | **Fase 2** — deriva as faturas dos cartões (lançamentos + registro). Devolve `{faturas[], resumo, contasSemRegistro}` |
+| `GET /get-dashboard-data` | `get-dashboard-data.pb.js` | **Fase 2** — cada conta `CARTAO` do `accounts[]` ganha `faturas[]` (as do período `hoje-5 .. hoje+35`, pela data de vencimento) e `semFechamento` |
 
 ### Domínio (puro, testável)
 
@@ -632,7 +657,8 @@ sequenceDiagram
   **Fase 2** — o mesmo módulo ganhou as regras de fatura (funções puras):
   `resolveFatura`, `resolveVencimento`, `statusFatura`,
   `extrairFaturaDaDescricao`, `mesmaDataCivil`, `ehPagamentoDoCartao`,
-  `alocarPagamentos`, `buildFaturas`, `resumoFaturasAbertas`,
+  `alocarPagamentos`, `buildFaturas`, `faturasNoIntervalo`,
+  `resumoFaturasAbertas`,
   `findContasSemRegistro`.
   ⚠️ A fatura usa **data civil (ISO)**, não o serial do Excel: ela é um eixo
   novo, sem correspondência com a data-chave do orçamento — assim o módulo

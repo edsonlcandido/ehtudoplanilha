@@ -149,17 +149,68 @@ export async function inicializarDetalhes(
         card.className = `details__card${isCartao ? ' details__card--cartao' : ''}`;
         card.dataset.conta = conta;
 
-        if (isCartao) {
-          card.title = 'Cartão de crédito: o saldo é uma fatura em aberto, então fica fora do saldo total';
-        }
-
         // Cria estrutura do card com checkbox
         const cardContent = document.createElement('div');
         cardContent.className = 'details__card-content';
 
+        if (isCartao) {
+          // CARTÃO DE CRÉDITO: no lugar do saldo, o card mostra as FATURAS
+          // do período (hoje-5 .. hoje+35) — o saldo de um cartão é DÍVIDA
+          // (fatura em aberto), não dinheiro na conta, então ele não compõe
+          // o saldo total. As faturas chegam prontas do backend.
+          card.title =
+            'Cartão de crédito: faturas do período. O saldo é uma fatura em aberto, então fica fora do saldo total';
+
+          const info = document.createElement('div');
+          info.className = 'details__card-info';
+          info.innerHTML = `
+            <span class="details__card-icon">💳</span>
+            <span class="details__card-title">${conta}</span>
+          `;
+          cardContent.appendChild(info);
+
+          const faturas = item.faturas || [];
+          const lista = document.createElement('div');
+          lista.className = 'details__card-faturas';
+
+          if (faturas.length === 0) {
+            const aviso = document.createElement('span');
+            aviso.className = 'details__card-faturas__vazio';
+            aviso.textContent = item.semFechamento
+              ? 'Sem dia de fechamento configurado'
+              : 'Nenhuma fatura no período';
+            lista.appendChild(aviso);
+          } else {
+            faturas.forEach((fatura) => {
+              const linha = document.createElement('div');
+              linha.className = 'details__card-fatura';
+
+              const data = document.createElement('span');
+              data.className = 'details__card-fatura__data';
+              data.textContent = `fatura ${fatura.dataLabel}`;
+
+              const valor = document.createElement('span');
+              valor.className = 'details__card-fatura__valor';
+              valor.textContent = formatarMoeda(fatura.total);
+
+              linha.appendChild(data);
+              linha.appendChild(valor);
+              lista.appendChild(linha);
+            });
+          }
+
+          cardContent.appendChild(lista);
+          card.appendChild(cardContent);
+
+          // ⚠️ Sem botão de ajuste de saldo no cartão: o ajuste é da conta
+          // (caixa), e o cartão só tem fatura.
+          elAccounts.appendChild(card);
+          return;
+        }
+
         cardContent.innerHTML = `
           <div class="details__card-info">
-            <span class="details__card-icon">${isCartao ? '💳' : ''}</span>
+            <span class="details__card-icon"></span>
             <span class="details__card-title">${conta}</span>
             <span class="details__card-value">${formatarMoeda(total)}</span>
           </div>

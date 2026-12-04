@@ -963,4 +963,80 @@ check('CENÁRIO REAL (escala 1:10): as faturas em aberto fecham com o saldo do c
   assert.equal(cartao.totalEmAberto + saldoCartao, 0);
 });
 
+// ---------------------------------------------------------------------------
+// Faturas no intervalo do dashboard (o card do cartão no dashboard)
+// ---------------------------------------------------------------------------
+
+check('faturasNoIntervalo: só devolve as faturas do período, pela data de vencimento', () => {
+  const entries = [
+    lancamento('2026-09-10', -100, 'Mercado', 'Alimentação', 'Nubank'),    // fecha 25/09 -> vence 05/10
+    lancamento('2026-10-10', -200, 'Farmácia', 'Saúde', 'Nubank'),          // fecha 25/10 -> vence 05/11
+    lancamento('2026-11-10', -300, 'Restaurante', 'Alimentação', 'Nubank'), // fecha 25/11 -> vence 05/12
+    lancamento('2026-12-01', -400, 'Loja', 'Compras', 'Nubank')             // fecha 25/12 -> vence 05/01/2027
+  ];
+
+  const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
+  const lista = contas.faturasNoIntervalo(cartao, civil('2026-11-29'), civil('2027-01-08'));
+
+  // só as duas faturas que vencem dentro do período, em ordem crescente
+  assert.equal(lista.length, 2);
+  assert.equal(lista[0].dataLabel, '05-12-2026');
+  assert.equal(lista[0].total, 300);
+  assert.equal(lista[1].dataLabel, '05-01-2027');
+  assert.equal(lista[1].total, 400);
+});
+
+check('faturasNoIntervalo: o rótulo da fatura é DD-MM-YYYY', () => {
+  const entries = [lancamento('2026-11-10', -300, 'Restaurante', 'Alimentação', 'Nubank')];
+  const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
+  const lista = contas.faturasNoIntervalo(cartao, civil('2026-11-29'), civil('2027-01-08'));
+
+  assert.equal(lista[0].dataLabel, '05-12-2026');
+  assert.equal(lista[0].vencimento, '2026-12-05');
+  assert.equal(lista[0].fechamento, '2026-11-25');
+});
+
+check('faturasNoIntervalo: cartão sem dia de vencimento usa o fechamento', () => {
+  const registro = [
+    { conta: 'Nubank', tipo: 'CARTAO', isCartao: true, diaFechamento: 28, diaVencimento: null, limite: 0 }
+  ];
+  const entries = [lancamento('2026-11-10', -100, 'Mercado', 'Alimentação', 'Nubank')];
+
+  const cartao = contas.buildFaturas(entries, registro, HOJE, {})[0];
+  const lista = contas.faturasNoIntervalo(cartao, civil('2026-11-01'), civil('2026-12-31'));
+
+  assert.equal(lista.length, 1);
+  assert.equal(lista[0].vencimento, null);
+  assert.equal(lista[0].dataLabel, '28-11-2026');
+});
+
+check('faturasNoIntervalo: cartão sem fatura devolve lista vazia', () => {
+  assert.deepEqual(contas.faturasNoIntervalo(undefined, civil('2026-11-01'), civil('2026-12-31')), []);
+  assert.deepEqual(contas.faturasNoIntervalo({ faturas: [] }, civil('2026-11-01'), civil('2026-12-31')), []);
+});
+
+check('faturasNoIntervalo: fatura fora do período não aparece', () => {
+  const entries = [lancamento('2026-09-10', -100, 'Mercado', 'Alimentação', 'Nubank')];
+  const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
+
+  // vence em 05/10/2026 — fora de 29/11/2026 .. 08/01/2027
+  assert.equal(contas.faturasNoIntervalo(cartao, civil('2026-11-29'), civil('2027-01-08')).length, 0);
+});
+
+check('faturasNoIntervalo: os limites do período são estritos (> hoje-5 e < hoje+35)', () => {
+  // A fatura vence em 05/12/2026. Ela NÃO entra quando o limite bate
+  // exatamente na data dela, e entra um dia antes do limite.
+  const entries = [lancamento('2026-11-10', -300, 'Restaurante', 'Alimentação', 'Nubank')];
+  const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
+
+  // vencimento exatamente no fim do período -> fora
+  assert.equal(contas.faturasNoIntervalo(cartao, civil('2026-11-29'), civil('2026-12-05')).length, 0);
+  // vencimento exatamente no início do período -> fora
+  assert.equal(contas.faturasNoIntervalo(cartao, civil('2026-12-05'), civil('2027-01-08')).length, 0);
+  // um dia antes do fim -> dentro
+  assert.equal(contas.faturasNoIntervalo(cartao, civil('2026-11-29'), civil('2026-12-06')).length, 1);
+  // um dia depois do início -> dentro
+  assert.equal(contas.faturasNoIntervalo(cartao, civil('2026-12-04'), civil('2027-01-08')).length, 1);
+});
+
 console.log(`\n${passed} verificações passaram.\n`);

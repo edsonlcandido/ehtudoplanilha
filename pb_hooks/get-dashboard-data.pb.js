@@ -19,11 +19,16 @@
  *     intervalo: { inicioSerial, fimSerial },
  *     budgets: [{ serial, label, sum, incomes, expenses, count, inInterval }],
  *     budgetsInInterval: [serial...],
- *     accounts: [{ conta, total, count }],
+ *     accounts: [{ conta, total, count, isCartao, excluidoDoTotal,
+ *                  faturas: [{ dataLabel, total, pago, restante, status,
+ *                               vencimento, fechamento }] }],
  *     meta: { contas[], categorias[], descricoes[], orcamentos[] },
  *     resumo: { receitas, despesas, saldo, count },
  *     totalLancamentos
  *   }
+ *
+ * ⚠️ `faturas` só existe nas contas do tipo CARTAO: são as faturas do
+ * intervalo do dashboard (hoje-5 .. hoje+35), pela data de VENCIMENTO.
  */
 
 routerAdd('GET', '/get-dashboard-data', (c) => {
@@ -100,6 +105,35 @@ routerAdd('GET', '/get-dashboard-data', (c) => {
         contas
     );
 
+    // Faturas dos CARTÕES no intervalo do dashboard (hoje-5 .. hoje+35).
+    //
+    // O card do cartão no dashboard não mostra o saldo (o saldo de um cartão
+    // é DÍVIDA, não dinheiro na conta): ele mostra as FATURAS do período,
+    // uma linha por fatura ("fatura 05-12-2026 R$ 6.994,00").
+    //
+    // A fatura é DERIVADA (nada é armazenado) e o filtro de intervalo é a
+    // MESMA regra dos orçamentos em destaque — o "hoje" é o do CLIENTE.
+    const faturasPorCartao = contasDomain.buildFaturas(entries, contas, hojeCivil, { maxFaturas: 60 });
+    const cartoesPorChave = {};
+    faturasPorCartao.forEach(function (cartao) {
+        cartoesPorChave[contasDomain.normalizeContaKey(cartao.conta)] = cartao;
+    });
+
+    const intervaloCivil = domain.intervalCivil(hoje);
+    const accountsComFaturas = accounts.map(function (acc) {
+        if (!acc.isCartao) return acc;
+
+        const cartao = cartoesPorChave[contasDomain.normalizeContaKey(acc.conta)];
+        const faturas = contasDomain.faturasNoIntervalo(cartao, intervaloCivil.inicio, intervaloCivil.fim);
+
+        return Object.assign({}, acc, {
+            // Cartão SEM dia de fechamento não tem fatura (o app avisa na
+            // tela de Contas). Aqui a lista vem vazia.
+            semFechamento: !cartao || cartao.semFechamento === true,
+            faturas: faturas
+        });
+    });
+
     return c.json(200, {
       success: true,
       hoje: hoje,
@@ -109,7 +143,7 @@ routerAdd('GET', '/get-dashboard-data', (c) => {
       },
       budgets: budgets,
       budgetsInInterval: budgetsInInterval,
-      accounts: accounts,
+      accounts: accountsComFaturas,
       meta: meta,
       // O dashboard não tem filtro de tipo: o total soma tudo, inclusive os
       // lançamentos futuros — igual aos cards por orçamento e ao saldo por

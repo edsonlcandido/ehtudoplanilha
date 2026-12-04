@@ -748,6 +748,36 @@ desempata quando a data é igual.
   `CACHE_KEYS.SHEET_CARD_INVOICES`, invalidado a cada lançamento — o
   pagamento da fatura É um lançamento)
 
+### Card do CARTÃO no dashboard ("Saldo e contas")
+
+> O card de uma conta do tipo **CARTAO** **não mostra o saldo** (o saldo de
+> um cartão é DÍVIDA, não dinheiro na conta): ele mostra as **FATURAS do
+> período** — o mesmo intervalo dos orçamentos em destaque (`hoje-5 ..
+> hoje+35`), pela data de **VENCIMENTO**.
+
+```
+💳 NUBANK
+fatura 05-12-2026      R$ 6.994,00
+fatura 05-01-2027      R$ 2.009,15
+```
+
+- **Sem total e sem o botão ⚖️ (ajuste de saldo)** no card do cartão — o
+  ajuste é de conta (caixa), o cartão só tem fatura.
+- **Backend** (`pb_hooks/get-dashboard-data.pb.js`): cada conta `CARTAO` do
+  `accounts[]` ganha `faturas: [{ dataLabel, total, pago, restante, status,
+  vencimento, fechamento }]` e `semFechamento`.
+  - `dataLabel` = "DD-MM-YYYY" (vencimento; cartão sem dia de vencimento cai
+    no fechamento).
+  - Regra de seleção: `faturasNoIntervalo()` em `pb_hooks/_contas-domain.js`
+    (puro, testável) + `intervalCivil()` em `_lancamentos-domain.js` (mesmos
+    offsets do `intervalSerials`, mas em data civil — a fatura é data civil).
+    ⚠️ Os limites são **ESTRITOS** (`> hoje-5` e `< hoje+35`): a fatura que
+    vence exatamente no limite não entra.
+  - O "hoje" é o do **CLIENTE** (query `hoje`).
+- **Frontend** (`src/components/details.ts`): renderiza a lista de faturas;
+  o CSS é `src/css/components/details.css` (`.details__card--cartao`,
+  `.details__card-fatura`).
+
 ---
 
 ## 7. Integração Google

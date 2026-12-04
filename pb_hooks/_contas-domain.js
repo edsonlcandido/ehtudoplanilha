@@ -1016,6 +1016,59 @@ function buildFaturas(entries, contas, hojeCivil, opts) {
 }
 
 /**
+ * Faturas de um cartão que caem no intervalo do card do dashboard.
+ *
+ * O card do cartão de crédito no dashboard mostra as faturas do PERÍODO
+ * (hoje-5 .. hoje+35). A data usada é a que o usuário vê na tela: o
+ * VENCIMENTO. Cartão sem dia de vencimento cai no FECHAMENTO (é o que
+ * identifica a fatura).
+ *
+ * ⚠️ Os limites são **ESTRITOS**: a fatura entra se a data for
+ * ESTRITAMENTE maior que `inicioCivil` e ESTRITAMENTE menor que `fimCivil`
+ * (o período pedido: "> hoje-5 e < hoje+35").
+ *
+ * @param {object} cartao um item do resultado de buildFaturas
+ * @param {{y,m,d}} inicioCivil data inicial (EXCLUSIVA)
+ * @param {{y,m,d}} fimCivil data final (EXCLUSIVA)
+ * @returns {Array<object>} [{ dataLabel, total, pago, restante, status, vencimento, fechamento }]
+ */
+function faturasNoIntervalo(cartao, inicioCivil, fimCivil) {
+    const faturas = (cartao && cartao.faturas) || [];
+
+    return faturas
+        .map(function (f) {
+            const dataIso = f.vencimento || f.fechamento;
+            if (!isoToCivil(dataIso)) return null;
+
+            const label = labelFromISO(dataIso);
+            return {
+                vencimento: f.vencimento || null,
+                fechamento: f.fechamento || null,
+                // "DD-MM-YYYY" — o formato do card do dashboard
+                dataLabel: label ? label.replace(/\//g, '-') : null,
+                total: round2(f.total || 0),
+                pago: round2(f.pago || 0),
+                restante: round2(f.restante || 0),
+                status: f.status || null
+            };
+        })
+        .filter(function (f) { return f !== null; })
+        .filter(function (f) {
+            const civil = isoToCivil(f.vencimento || f.fechamento);
+            if (!civil) return false;
+            if (inicioCivil && compareCivil(civil, inicioCivil) <= 0) return false;
+            if (fimCivil && compareCivil(civil, fimCivil) >= 0) return false;
+            return true;
+        })
+        .sort(function (a, b) {
+            return compareCivil(
+                isoToCivil(a.vencimento || a.fechamento),
+                isoToCivil(b.vencimento || b.fechamento)
+            );
+        });
+}
+
+/**
  * Resumo enxuto das faturas em aberto (para o card do dashboard).
  *
  * @param {Array<object>} faturas resultado de buildFaturas
@@ -1112,6 +1165,7 @@ module.exports = {
     extrairFaturaDaDescricao: extrairFaturaDaDescricao,
     alocarPagamentos: alocarPagamentos,
     buildFaturas: buildFaturas,
+    faturasNoIntervalo: faturasNoIntervalo,
     resumoFaturasAbertas: resumoFaturasAbertas,
     findContasSemRegistro: findContasSemRegistro
 };
