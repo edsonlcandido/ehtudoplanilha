@@ -7,11 +7,23 @@
  *   - conta     : conta que está sendo ajustada
  *   - valor     : DELTA (novo saldo - saldo atual), para que a soma dos
  *                 lançamentos da conta passe a ser exatamente o novo saldo
- *   - categoria : "Outras"
+ *   - categoria : "Saldo"
  *   - descrição: "Ajuste de saldo (<novo saldo>)"
  *   - orçamento : data-chave do mês corrente
  *
  * Exemplo: saldo atual -3200, novo saldo -4000 -> lançamento de -800.
+ *
+ * ⚠️ A CATEGORIA É "Saldo" (e tipo "SALDO"), que é uma categoria/tipo
+ * ESPECIAL: ela não é uma compra nem uma despesa.
+ *
+ *   - no CARTÃO, ela COMPÕE a fatura do ciclo em que foi datada (é a
+ *     correção que o emissor informou — sem isso as faturas em aberto não
+ *     fecham com o saldo do cartão);
+ *   - no DASHBOARD, o tipo SALDO é ignorado no gráfico por categoria (não
+ *     aparece como "gasto").
+ *
+ * Quando a conta é NOVA, o saldo atual é 0 e o delta é o próprio saldo
+ * informado — ou seja, o valor inicial da conta.
  */
 
 import type { OnEntryAddedCallback, LancamentosMeta } from '../types';
@@ -23,9 +35,13 @@ import { formatarMoeda } from './financial-cards';
 let modalInstance: BalanceAdjustModal | null = null;
 
 /**
- * Categoria usada no lançamento de ajuste (categoria padrão da planilha)
+ * Categoria usada no lançamento de ajuste.
+ *
+ * ⚠️ É a categoria/tipo ESPECIAL "Saldo" (SALDO) — não uma compra. No cartão
+ * ela compõe a fatura do ciclo (correção do emissor) e no dashboard ela não
+ * aparece no gráfico por categoria.
  */
-const CATEGORIA_AJUSTE = 'Outras';
+const CATEGORIA_AJUSTE = 'Saldo';
 
 interface BalanceAdjustFormData {
   conta: string;

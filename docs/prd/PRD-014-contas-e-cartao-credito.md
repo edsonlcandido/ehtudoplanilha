@@ -352,6 +352,18 @@ cartão,
 > emissor informou** ("Fatura agosto", "Atualização fatura") — é o único jeito
 > de o app conhecer o valor que o emissor realmente cobrou. Regra no backend:
 > `SALDO_COMPOE_FATURA` (`pb_hooks/_contas-domain.js`).
+>
+> **`Saldo` é uma categoria/tipo ESPECIAL** (tipo `SALDO` na aba `Categorias`),
+> não uma compra nem uma despesa:
+>
+> - é o **saldo** da conta — o valor inicial de uma conta nova ou a correção
+>   do saldo informado pelo emissor;
+> - no cartão, compõe a fatura do ciclo em que foi datado;
+> - no dashboard, o tipo `SALDO` é ignorado no gráfico por categoria (não
+>   aparece como "gasto");
+> - o app grava essa categoria no **"Ajuste de Saldo"**: quando a conta é nova,
+>   o saldo atual é 0 e o delta é o próprio saldo informado (o valor inicial
+>   da conta).
 
 ### Ciclo do cartão
 
