@@ -622,6 +622,12 @@ decide o status da fatura.
 `Transferência` e `Saldo` ficam fora. A **perna positiva** da `Transferência`
 no cartão é o **pagamento** (quita a fatura); a perna negativa nunca quita.
 
+### Ordem das compras dentro da fatura
+
+As compras de uma fatura saem ordenadas pela **data da compra** (da mais
+antiga pra mais nova), **não** pela linha da planilha — o `rowIndex` só
+desempata quando a data é igual.
+
 ### Alocação do pagamento (ordem)
 
 1. **Nota na descrição** — a ação "pagar fatura" escreve `fatura DD/MM/AAAA`

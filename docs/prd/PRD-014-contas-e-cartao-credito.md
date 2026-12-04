@@ -245,6 +245,8 @@ cartão,
       faturas em aberto e o **limite disponível** (limite − faturas em aberto
       + pagamento em excesso + crédito em favor)
 - [ ] As compras de cada fatura em aberto são expansíveis (`<details>`)
+      e vêm ordenadas pela **data da compra** (da mais antiga pra mais nova),
+      **não** pela linha da planilha
 - [ ] `Transferência` e `Saldo` **não** compõem a fatura
 
 ### US-14.9 — Pagar fatura (Fase 2)

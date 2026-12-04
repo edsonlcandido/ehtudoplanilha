@@ -299,9 +299,9 @@ function civil(iso) {
 /**
  * Lançamento normalizado (o mesmo DTO que o `normalizeRows` devolve).
  */
-function lancamento(data, valor, descricao, categoria, conta) {
+function lancamento(data, valor, descricao, categoria, conta, rowIndex) {
   return {
-    rowIndex: 1,
+    rowIndex: rowIndex === undefined ? 1 : rowIndex,
     conta: conta,
     valor: valor,
     descricao: descricao,
@@ -731,6 +731,45 @@ check('buildFaturas: limite disponível desconta as faturas em aberto', () => {
   assert.equal(cartao.totalEmAberto, 150);
   assert.equal(cartao.limite, 5000);
   assert.equal(cartao.limiteDisponivel, 4850);
+});
+
+check('buildFaturas: as compras da fatura vêm ordenadas pela DATA, não pela linha', () => {
+  // A linha 1 da planilha é a compra de 20/11 e a linha 2 é a de 10/11:
+  // a lista precisa sair na ordem em que o usuário GASTOU (10/11 primeiro).
+  const entries = [
+    lancamento('2026-11-20', -200, 'Gasolina', 'Transporte', 'Nubank', 1),
+    lancamento('2026-11-10', -100, 'Mercado', 'Alimentação', 'Nubank', 2),
+    lancamento('2026-11-15', -50, 'Café', 'Alimentação', 'Nubank', 3)
+  ];
+
+  const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
+  const fatura = cartao.faturas.filter((f) => f.fechamento === '2026-11-25')[0];
+
+  assert.equal(fatura.itens.length, 3);
+  assert.deepEqual(
+    fatura.itens.map((i) => i.descricao),
+    ['Mercado', 'Café', 'Gasolina']
+  );
+  assert.deepEqual(
+    fatura.itens.map((i) => i.rowIndex),
+    [2, 3, 1]
+  );
+  assert.equal(fatura.total, 350);
+});
+
+check('buildFaturas: empate de data desempata pela linha (ordem estável)', () => {
+  const entries = [
+    lancamento('2026-11-10', -100, 'Mercado', 'Alimentação', 'Nubank', 5),
+    lancamento('2026-11-10', -50, 'Café', 'Alimentação', 'Nubank', 2)
+  ];
+
+  const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
+  const fatura = cartao.faturas.filter((f) => f.fechamento === '2026-11-25')[0];
+
+  assert.deepEqual(
+    fatura.itens.map((i) => i.descricao),
+    ['Café', 'Mercado']
+  );
 });
 
 check('findContasSemRegistro aponta as contas dos lançamentos fora do registro', () => {

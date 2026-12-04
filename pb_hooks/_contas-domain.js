@@ -681,9 +681,20 @@ function buildFaturas(entries, contas, hojeCivil, opts) {
 
     cartoes.forEach(function (cartao) {
         const chave = normalizeContaKey(cartao.conta);
-        const doCartao = (entries || []).filter(function (e) {
-            return normalizeContaKey(e.conta) === chave;
-        });
+        // As compras do cartão são ordenadas pela DATA DA COMPRA (da mais
+        // antiga pra mais nova) — e NÃO pela linha da planilha. Sem isso a
+        // lista de compras da fatura sai na ordem em que o user foi
+        // digitando, que não é a ordem em que ele gastou.
+        // (empate de data/hora desempata pela linha, pra ser estável)
+        const doCartao = (entries || [])
+            .filter(function (e) {
+                return normalizeContaKey(e.conta) === chave;
+            })
+            .sort(function (a, b) {
+                const cmp = compareCivil(a.dataCivil, b.dataCivil);
+                if (cmp !== 0) return cmp;
+                return (a.rowIndex || 0) - (b.rowIndex || 0);
+            });
 
         // Cartão SEM dia de fechamento: não existe fatura (a fatura É
         // definida pelo fechamento). O cartão continua aparecendo na tela
