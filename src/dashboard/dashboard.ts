@@ -20,6 +20,7 @@ import {
   mostrarErro
 } from '../components/financial-cards';
 import { inicializarDetalhes } from '../components/details';
+import { inicializarCustomCards } from '../components/custom-cards';
 import lancamentosService, { hojeLocal } from '../services/lancamentos';
 
 // ============================================================================
@@ -197,6 +198,9 @@ async function loadAndRenderData(forceRefresh: boolean = false): Promise<void> {
 
     // Renderiza cards de orçamento
     renderizarCards(data.budgets || []);
+
+    // Cards personalizados do usuário (personalização do dispositivo)
+    await inicializarCustomCards(forceRefresh);
 
     // Inicializa detalhes (top 10 categorias, gráfico e contas)
     await inicializarDetalhes(data.budgetsInInterval || [], data.accounts || []);

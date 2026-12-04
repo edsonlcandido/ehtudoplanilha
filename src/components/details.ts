@@ -214,48 +214,6 @@ export async function inicializarDetalhes(
   };
 
   /**
-   * Renderiza cards de contas filtradas pelos orçamentos selecionados
-   */
-  const renderizarContasDoOrcamento = (
-    contas: AccountSummary[],
-    totalGeral: number
-  ): void => {
-    // Busca o elemento no documento (não no container, pois está fora da seção details)
-    const elBudgetAccountsCards = document.querySelector('#detail-budget-accounts-cards') as HTMLElement;
-    const elBudgetTotal = document.querySelector('#detail-budget-total') as HTMLElement;
-
-    if (!elBudgetAccountsCards) return;
-
-    // Atualiza o total
-    if (elBudgetTotal) {
-      elBudgetTotal.textContent = formatarMoeda(totalGeral);
-    }
-
-    // Limpa conteúdo anterior
-    elBudgetAccountsCards.innerHTML = '';
-
-    if (contas.length === 0) {
-      elBudgetAccountsCards.innerHTML = '<p class="category-entries-empty">Nenhuma conta encontrada nos orçamentos selecionados.</p>';
-      return;
-    }
-
-    // Renderiza cards
-    contas.forEach(({ conta, total }) => {
-      const card = document.createElement('div');
-      card.className = 'details__card';
-
-      card.innerHTML = `
-        <div class="details__card-info">
-          <span class="details__card-title">${conta}</span>
-          <span class="details__card-value">${formatarMoeda(total)}</span>
-        </div>
-      `;
-
-      elBudgetAccountsCards.appendChild(card);
-    });
-  };
-
-  /**
    * Renderiza lançamentos de uma categoria específica
    */
   const renderizarLancamentosCategoria = (categoria: string): void => {
@@ -378,9 +336,6 @@ export async function inicializarDetalhes(
 
     // Renderiza gráfico de despesas por tipo (mesmos orçamentos filtrados)
     await renderizarGraficoRosca(details.grafico || []);
-
-    // Renderiza cards de contas filtradas pelos orçamentos selecionados
-    renderizarContasDoOrcamento(details.contas || [], details.totalGeral || 0);
   };
 
   // ✨ Renderização inicial

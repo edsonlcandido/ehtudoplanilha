@@ -311,6 +311,41 @@ export interface SheetEntriesResponse {
 }
 
 // ============================================================================
+// Cards personalizados do dashboard (personalização do DISPOSITIVO)
+// ============================================================================
+
+/**
+ * Filtros de um card personalizado — as mesmas opções do filtro da página de
+ * Lançamentos (conta, categoria, orçamento, período, busca e a camada de tipo).
+ */
+export interface CustomCardFiltros {
+  conta: string;
+  categoria: string;
+  /** serial da data-chave (o value do <select> de orçamento) */
+  orcamento: string;
+  /** "YYYY-MM-DD" */
+  dataInicio: string;
+  /** "YYYY-MM-DD" */
+  dataFim: string;
+  /** busca textual (descrição, categoria, conta...) */
+  q: string;
+  tipo: 'todos' | 'consolidado' | 'futuro' | 'nenhum';
+}
+
+/**
+ * Card personalizado do dashboard.
+ *
+ * ⚠️ Vive no DISPOSITIVO (localStorage): não vai para a planilha nem para o
+ * servidor. Cada navegador tem a sua própria lista.
+ */
+export interface CustomCard {
+  id: string;
+  filtros: CustomCardFiltros;
+  /** rótulo que o usuário deu pro card (opcional) */
+  nome?: string;
+}
+
+// ============================================================================
 // Dashboard
 // ============================================================================
 

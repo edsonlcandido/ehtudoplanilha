@@ -94,6 +94,7 @@ Então [resultado esperado].
 | [PRD-012](./PRD-012-chat-ia.md) | Chat: Agente de Lançamentos | Texto natural → **array** de lançamentos (não conversacional) |
 | [PRD-013](./PRD-013-ajuste-de-saldo.md) | Ajuste de Saldo da Conta | Reconciliação: informa o **novo saldo** e o app cria o lançamento de ajuste |
 | [PRD-014](./PRD-014-contas-e-cartao-credito.md) | Contas e Cartão de Crédito | **Fase 1:** aba `Contas`, seção de contas, cartão **fora do saldo total**. Faturas = Fase 2 |
+| [PRD-015](./PRD-015-cards-personalizados-dashboard.md) | Meus cards (dashboard) | Cards **personalizados** que o usuário monta com o filtro de Lançamentos — personalização **no dispositivo** (`localStorage`) |
 
 > **Convenções usadas nos títulos do índice:**
 > - Itens em **negrito** são alertas/limitações importantes

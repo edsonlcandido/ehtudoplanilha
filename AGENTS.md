@@ -988,6 +988,31 @@ export class SheetsService {
   chave real é `ehtudoplanilha:sheet-entries:<query>`. Usar sempre
   `clearPrefix` para `sheet-entries` (e para os caches do dashboard).
 
+### Cards personalizados do dashboard (`src/components/custom-cards.ts`)
+
+> Seção **"Meus cards"** — substitui a antiga seção fixa "Gastos por contas"
+> (que saiu em 2026-12-04). Spec: `docs/prd/PRD-015-cards-personalizados-dashboard.md`.
+
+- O botão **+** (`#addCustomCardBtn`) abre um modal com as **mesmas opções do
+  filtro da página de Lançamentos**: conta, categoria, orçamento, busca, data
+  início, data fim + a camada de tipo (consolidados/futuros).
+- O **título do card** é montado pelo BACKEND: `filtros.ativos` (que já vem com
+  o texto pronto — ex.: `NUBANK`, `30/10/2026`, `01/11/2026 — 30/11/2026`,
+  `"mercado"`) unido por `" - "`.
+- O **valor** também vem do backend: `GET /get-sheet-entries` com os filtros do
+  card e `limit=1` (o `resumo.saldo` é a soma do conjunto filtrado INTEIRO, não
+  da página). O frontend **não soma nada**.
+- ⚠️ A personalização é **DO DISPOSITIVO**: `localStorage` na chave
+  `dashboardCustomCards` (`{ id, filtros, nome? }[]`). Não vai pra planilha nem
+  pro servidor — cada navegador tem a sua lista (mesmo contrato do antigo
+  `excludedAccounts`).
+- ⚠️ Bug do framework (picnic.css): ele fixa `height` nos inputs (2.1em) e nos
+  selects (2.2em); com o `box-sizing: border-box` global + o padding do
+  `.form-control`, sobra ~7px de caixa de texto e o **texto do select aparece
+  cortado/esmagado**. A correção é a **altura explícita** no CSS do modal
+  (`#customCardModal .entry-modal__form .form-control { height: 2.75rem }`) —
+  mesma técnica do `.conta-modal__select`.
+
 ### Cache HTTP do site (`?v=` + `Cache-Control`)
 
 > Duas peças diferentes, ambas necessárias pro site atualizar no celular.
@@ -1346,6 +1371,7 @@ aberto no staging (bug de 2026-12-01). |
 | `pb_hooks/README.md` | `pb_hooks/` | Documenta endpoints Google OAuth |
 | `tests/lancamentos-domain.test.mjs` | `tests/` | Teste diferencial das regras de lançamentos (backend vs frontend antigo). Rodar: `node tests/lancamentos-domain.test.mjs` |
 | `tests/n8n-helper.test.mjs` | `tests/` | Teste da resolução da URL do n8n (env var) + guarda contra URL hardcoded. Rodar: `node tests/n8n-helper.test.mjs` |
+| `docs/prd/PRD-015-cards-personalizados-dashboard.md` | `docs/prd/` | Spec dos "Meus cards" (cards personalizados do dashboard, personalização no dispositivo) |
 | `pwa/OAUTH_CONFIG.md` | `pwa/` | **Setup OAuth login** do PWA — bem completo |
 | `pwa/ref/20251122 OAUTH_SETUP.md` | `pwa/ref/` | Idem, mais antigo |
 | `pwa/ref/20251122 OAUTH_IMPLEMENTATION_SUMMARY.md` | `pwa/ref/` | Resumo da implementação |

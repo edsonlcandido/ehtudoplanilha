@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="../css/components/financial-cards.css" />
     <link rel="stylesheet" href="../css/components/details.css" />
     <link rel="stylesheet" href="../css/components/entry-modal.css" />
+    <link rel="stylesheet" href="../css/components/custom-cards.css" />
     <link rel="stylesheet" href="../css/components/fab-menu.css" />
     <link rel="stylesheet" href="../css/components/category-budget-chart.css" />
   </head>
@@ -115,19 +116,27 @@
               </div>
             </section>
 
-            <!-- Título para seção de orçamentos -->
-            <h3 class="dashboard__section-title">Detalhes orçamentos</h3>
-
-            <!-- Seção de gastos por contas -->
-            <section class="dashboard__budget-accounts-section">
-              <div class="details__aggregates">
-                <h3 class="details__title">Gastos por contas</h3>
-                <h3 class="details__saldo-title"><span class="details__saldo" id="detail-budget-total">R$ 0,00</span></h3>
-                <div class="details__cards" id="detail-budget-accounts-cards">
-                  <!-- Cards de contas filtradas por orçamento serão renderizados aqui -->
-                </div>
+            <!-- Cards personalizados (personalização do DISPOSITIVO) -->
+            <section class="dashboard__custom-cards-section">
+              <div class="dashboard__custom-cards-header">
+                <h3 class="dashboard__section-title">Meus cards</h3>
+                <button
+                  id="addCustomCardBtn"
+                  type="button"
+                  class="button primary"
+                  title="Adicionar card"
+                  aria-label="Adicionar card"
+                >
+                  +
+                </button>
+              </div>
+              <div class="details__cards" id="customCardsContainer">
+                <!-- Cards personalizados serão renderizados aqui -->
               </div>
             </section>
+
+            <!-- Título para seção de orçamentos -->
+            <h3 class="dashboard__section-title">Detalhes orçamentos</h3>
 
             <!-- Row dividida em 2 colunas -->
             <div class="dashboard__row">
