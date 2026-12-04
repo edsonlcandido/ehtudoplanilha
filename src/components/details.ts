@@ -54,30 +54,26 @@ export async function inicializarDetalhes(
   // Últimos detalhes recebidos do backend (pra desenhar os lançamentos da categoria)
   let currentDetails: DashboardDetails | null = null;
 
-  // Estado das contas excluídas do saldo total (útil para cartões de crédito)
-  // Carrega do localStorage
-  const STORAGE_KEY = 'excludedAccounts';
-  const loadExcludedAccounts = (): Set<string> => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        return new Set(JSON.parse(stored));
-      }
-    } catch (error) {
-      console.error('Erro ao carregar contas excluídas:', error);
-    }
-    return new Set<string>();
-  };
-
-  const saveExcludedAccounts = (accounts: Set<string>): void => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(accounts)));
-    } catch (error) {
-      console.error('Erro ao salvar contas excluídas:', error);
-    }
-  };
-
-  const excludedAccounts = loadExcludedAccounts();
+  /*
+   * ⚠️ REMOVIDO (PRD-014): a exclusão MANUAL de contas do saldo total.
+   *
+   * Antes, clicar no card de uma conta a tirava do total, e a lista ficava
+   * salva no localStorage (`excludedAccounts`). Isso dava dois problemas:
+   * a exclusão era por navegador (não viajava entre dispositivos) e não
+   * tinha relação nenhuma com a conta ser um cartão de crédito.
+   *
+   * Agora a única conta fora do saldo total é o CARTÃO DE CRÉDITO — e essa
+   * marca vem do BACKEND (registro de contas, aba "Contas" → `excluidoDoTotal`).
+   * O card não é mais clicável.
+   *
+   * A chave antiga é removida do localStorage pra não deixar lixo.
+   */
+  const STORAGE_KEY_LEGADO = 'excludedAccounts';
+  try {
+    localStorage.removeItem(STORAGE_KEY_LEGADO);
+  } catch (error) {
+    console.error('Erro ao limpar contas excluídas (legado):', error);
+  }
 
   /**
    * Renderiza o gráfico de despesas por tipo
@@ -105,16 +101,13 @@ export async function inicializarDetalhes(
   /**
    * Soma o saldo das contas que COMPÕEM o saldo total.
    *
-   * Ficam FORA do total:
-   *  - as contas excluídas manualmente (localStorage);
-   *  - as contas marcadas como CARTÃO DE CRÉDITO no registro de contas — o
-   *    saldo de um cartão é DÍVIDA (fatura em aberto), não dinheiro na conta.
-   *    Essa marca vem do BACKEND (`excluidoDoTotal` no DTO das contas): a
-   *    regra é do servidor, o frontend só obedece.
+   * A única conta fora do total é o CARTÃO DE CRÉDITO — o saldo de um cartão
+   * é DÍVIDA (fatura em aberto), não dinheiro na conta. A marca vem do
+   * BACKEND (`excluidoDoTotal` no DTO das contas, PRD-014): a regra é do
+   * servidor, o frontend só obedece.
    */
   const somarSaldoTotal = (): number => {
     return accounts.reduce((acc, item) => {
-      if (excludedAccounts.has(item.conta)) return acc;
       if (item.excluidoDoTotal) return acc;
       return acc + item.total;
     }, 0);
@@ -149,10 +142,11 @@ export async function inicializarDetalhes(
         const conta = item.conta;
         const total = item.total;
         const isCartao = item.isCartao === true;
-        const isExcluded = excludedAccounts.has(conta) || item.excluidoDoTotal === true;
 
         const card = document.createElement('div');
-        card.className = `details__card details__card--clickable${isExcluded ? ' details__card--excluded' : ''}${isCartao ? ' details__card--cartao' : ''}`;
+        // O card NÃO é clicável: a única conta fora do saldo total é o
+        // cartão de crédito, e isso é decidido pelo backend.
+        card.className = `details__card${isCartao ? ' details__card--cartao' : ''}`;
         card.dataset.conta = conta;
 
         if (isCartao) {
@@ -165,7 +159,7 @@ export async function inicializarDetalhes(
 
         cardContent.innerHTML = `
           <div class="details__card-info">
-            <span class="details__card-icon">${isExcluded ? '💳' : ''}</span>
+            <span class="details__card-icon">${isCartao ? '💳' : ''}</span>
             <span class="details__card-title">${conta}</span>
             <span class="details__card-value">${formatarMoeda(total)}</span>
           </div>
@@ -181,44 +175,12 @@ export async function inicializarDetalhes(
         adjustBtn.setAttribute('aria-label', `Ajustar saldo de ${conta}`);
         adjustBtn.textContent = '⚖️';
         adjustBtn.addEventListener('click', (e) => {
-          // Evita acionar o toggle de incluir/excluir a conta do saldo
           e.stopPropagation();
           document.dispatchEvent(new CustomEvent('balance:adjust', {
             detail: { conta }
           }));
         });
         card.appendChild(adjustBtn);
-
-        // Clique no card para toggle incluir/excluir do saldo
-        card.addEventListener('click', () => {
-          // Cartão de crédito é SEMPRE fora do saldo total (regra do backend):
-          // o toggle manual não muda nada — ele entraria no total, e isso é
-          // justamente o que não pode acontecer.
-          if (isCartao) {
-            console.log(`[Details] "${conta}" é cartão de crédito: permanece fora do saldo total`);
-            return;
-          }
-
-          const iconEl = cardContent.querySelector('.details__card-icon') as HTMLElement;
-
-          if (excludedAccounts.has(conta)) {
-            // Incluir no saldo
-            excludedAccounts.delete(conta);
-            card.classList.remove('details__card--excluded');
-            if (iconEl) iconEl.textContent = '';
-          } else {
-            // Excluir do saldo
-            excludedAccounts.add(conta);
-            card.classList.add('details__card--excluded');
-            if (iconEl) iconEl.textContent = '💳';
-          }
-
-          // Salva no localStorage
-          saveExcludedAccounts(excludedAccounts);
-
-          // Recalcula e atualiza saldo total
-          if (elSaldo) elSaldo.textContent = formatarMoeda(somarSaldoTotal());
-        });
 
         elAccounts.appendChild(card);
       });

@@ -340,7 +340,15 @@
 
 .conta-modal__input,
 .conta-modal__select {
-  padding: 0.75rem;
+  /*
+   * O framework (picnic.css) fixa `height` nos inputs (2.1em) e no select
+   * (2.2em). Com o `box-sizing: border-box` global, o padding do modal
+   * esmaga a caixa de texto e o RÓTULO DO SELECT FICA CORTADO.
+   * Aqui a altura é explícita e igual pros dois controles.
+   */
+  height: 2.75rem;
+  line-height: 1.5;
+  padding: var(--spacing-sm, 0.5rem) var(--spacing-md, 1rem);
   border: 1px solid var(--border-color-alt, #ddd);
   border-radius: 8px;
   font-size: 1rem;

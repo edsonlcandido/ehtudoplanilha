@@ -142,44 +142,21 @@
     position: relative;
 }
 
-.details__card--clickable {
-    cursor: pointer;
-    border: 2px solid rgba(0,0,0,0.06);
-    transition: all 0.2s ease;
-}
-
-.details__card--clickable:hover {
-    border-color: var(--primary-color, #0074d9);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-
 .details__card--selected {
     border-color: var(--primary-color, #0074d9);
     background: rgba(0, 116, 217, 0.05);
 }
 
-/* Conta excluída manualmente do saldo total (toggle do usuário) */
-.details__card--excluded {
-    opacity: 0.6;
-    border-style: dashed;
-}
-
-/* Cartão de crédito: fora do saldo total por regra do backend.
-   Não é clicável (o toggle manual não muda nada). */
+/* Cartão de crédito: fora do saldo total por regra do backend (PRD-014).
+   O card não é clicável — a única conta fora do total é o cartão. */
 .details__card--cartao {
     cursor: default;
-    border-color: rgba(0, 116, 217, 0.35);
+    border: 2px solid rgba(0, 116, 217, 0.35);
     background: rgba(0, 116, 217, 0.04);
-}
-
-.details__card--cartao:hover {
-    border-color: rgba(0, 116, 217, 0.5);
-    box-shadow: none;
 }
 
 .details__card-content {
     flex: 1;
-    cursor: pointer;
 }
 
 .details__card-info {

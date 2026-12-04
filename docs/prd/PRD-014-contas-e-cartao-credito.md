@@ -18,9 +18,11 @@ Isso quebra em dois pontos quando o usuário tem **cartão de crédito**:
    dashboard soma o saldo de todas as contas. Um cartão com fatura em aberto
    entra como valor **negativo** e distorce o total de patrimônio do usuário.
    Hoje existe um contorno: `excludedAccounts` no `localStorage`
-   (`src/components/details.ts:57`), que o usuário desmarca manualmente.
-   É **por navegador**, não viaja entre dispositivos, some ao limpar cache e
-   o app não tem como saber que aquela conta é um cartão.
+   (`src/components/details.ts`), em que o usuário clicava no card da conta
+   para tirá-la do total. É **por navegador**, não viaja entre dispositivos,
+   some ao limpar cache e o app não tem como saber que aquela conta é um
+   cartão. Na Fase 1 esse contorno é **removido**: a exclusão passa a ser
+   do registro de contas (servidor) e vale em todos os dispositivos.
 
 2. **Não existe o conceito de fatura.** O usuário de cartão quer ver as
    faturas do cartão e quer que a compra caia na fatura certa. Para isso o app
@@ -190,8 +192,9 @@ coluna `orçamento` nem no schema de `Lançamentos`.
 - [ ] O card do cartão continua visível na lista de contas (com 💳 e com o
       próprio saldo), apenas não compõe o total
 - [ ] A regra é do **backend** — o frontend não decide o que é cartão
-- [ ] O `excludedAccounts` manual (localStorage) continua funcionando
-      (exclusão de outras contas), somando-se à regra do cartão
+- [ ] O card da conta **não é clicável**: não existe mais exclusão manual
+      (o `excludedAccounts` do `localStorage` foi removido — só o cartão de
+      crédito fica fora do total)
 - [ ] O saldo **por conta** (card individual) não muda — só o total
 
 ### US-14.7 — Fechamento/vencimento/limite guardados (Fase 1)
@@ -337,6 +340,9 @@ sequenceDiagram
 - **Conta no registro sem nenhum lançamento**: aparece na lista de contas,
   mas não aparece no dashboard (que só lista contas com movimento). Não é
   erro.
+- **Conta que o usuário tinha excluído manualmente** (antes da Fase 1):
+  volta a compor o saldo total — a exclusão manual foi removida. A chave
+  legada `excludedAccounts` é apagada do `localStorage` na carga.
 - **Conta com lançamentos e excluída do registro**: os lançamentos continuam
   intactos e a conta volta a ser conta normal. Exclusão de conta **nunca**
   mexe em `Lançamentos`.
@@ -465,11 +471,11 @@ Nenhum campo existente muda de formato → **compatível**.
 - **Parcelamento** fica fora: exigiria coluna nova ou convenção de escrita.
 - **`limite` no Fase 1 não é subtraído** de nada — a "limite disponível"
   (limite − faturas em aberto) depende da Fase 2.
-- O `excludedAccounts` do `localStorage` **não foi removido** — ele é
-  ortogonal (excluir outras contas do total) e continua funcionando junto
-  com a regra do cartão.
-- O `excludedAccounts` **não é mais a única forma** de tirar uma conta do
-  total: a marcação de cartão é do servidor e vale em todos os dispositivos.
+- O `excludedAccounts` do `localStorage` foi **removido**. Antes, clicar no
+  card de uma conta a tirava do saldo total e a lista ficava salva por
+  navegador. Agora a **única** conta fora do total é o cartão de crédito, e
+  a marca vem do servidor (vale em todos os dispositivos). A chave legada é
+  apagada do `localStorage` na carga.
 - **PWA**: a Fase 1 é só no dashboard web. O PWA não lê a aba `Contas`.
 - O **agente de IA (n8n)** não muda na Fase 1. Na Fase 2 pode receber as
   regras dos cartões no contexto (`cartoes[]`) pra classificar lançamento em
