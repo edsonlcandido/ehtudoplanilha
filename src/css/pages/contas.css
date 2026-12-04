@@ -817,6 +817,17 @@
   color: var(--text-color, #333);
 }
 
+/* Erro na carga das faturas */
+.faturas__erro {
+  padding: 0.85rem 1rem;
+  background: rgba(231, 76, 60, 0.1);
+  border-left: 3px solid var(--expense-color, #e74c3c);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: var(--text-light, #666);
+  line-height: 1.6;
+}
+
 /* ===================================
    RESPONSIVIDADE
    =================================== */

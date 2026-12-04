@@ -360,7 +360,7 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. Também lê/cria a aba `Contas` (cache 5min) e cria abas via `batchUpdate addSheet`. |
 | `pb_hooks/_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha: `csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`, `orcamentosUnicos`. É `.js` puro, carregado via `require()` DENTRO do handler (top-level de `.pb.js` não é visível no handler — §6 regra 1). |
 | `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (51 verificações) |
-| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento). `node tests/contas-domain.test.mjs` (46 verificações) |
+| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento). `node tests/contas-domain.test.mjs` (48 verificações) |
 | `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (12 verificações) |
 | `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (28 verificações) |
 

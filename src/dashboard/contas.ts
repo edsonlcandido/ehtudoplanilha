@@ -37,6 +37,8 @@ interface ContasState {
   /** contas que existem nos lançamentos mas não estão no registro */
   contasSemRegistro: string[];
   isLoadingFaturas: boolean;
+  /** erro da última carga de faturas (a seção mostra o aviso em vez de sumir) */
+  faturasErro: string | null;
 }
 
 const state: ContasState = {
@@ -48,7 +50,8 @@ const state: ContasState = {
   tabExists: true,
   faturas: [],
   contasSemRegistro: [],
-  isLoadingFaturas: false
+  isLoadingFaturas: false,
+  faturasErro: null
 };
 
 // ============================================================================
@@ -356,6 +359,15 @@ function renderFaturas(): void {
 
   const cartoes = state.faturas;
 
+  // Erro na carga: mostra o aviso em vez de esconder a seção (senão um 500
+  // seria indistinguível de "não tenho cartão cadastrado")
+  if (state.faturasErro) {
+    section.style.display = 'block';
+    container.innerHTML = `<div class="faturas__erro">⚠️ ${escapeHtml(state.faturasErro)}</div>`;
+    if (aviso) aviso.style.display = 'none';
+    return;
+  }
+
   // Sem cartão no registro = a seção não existe
   if (cartoes.length === 0) {
     section.style.display = 'none';
@@ -502,12 +514,16 @@ async function loadFaturas(forceRefresh = false): Promise<void> {
 
     state.faturas = data.faturas || [];
     state.contasSemRegistro = data.contasSemRegistro || [];
+    state.faturasErro = data.success === false
+      ? 'Não foi possível carregar as faturas agora. Tente atualizar a página.'
+      : null;
 
     renderFaturas();
   } catch (error: unknown) {
     console.error('Erro ao carregar faturas:', error);
     state.faturas = [];
     state.contasSemRegistro = [];
+    state.faturasErro = 'Não foi possível carregar as faturas agora. Tente atualizar a página.';
     renderFaturas();
   } finally {
     state.isLoadingFaturas = false;
