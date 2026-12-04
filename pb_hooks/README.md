@@ -66,6 +66,19 @@ Hooks do **registro de contas** (aba `Contas` da planilha) — PRD-014, Fase 1:
   a popula com as contas já detectadas nos lançamentos (todas como `CONTA`).
   Usado por quem tem planilha antiga.
 
+E as **faturas dos cartões** — PRD-014, Fase 2:
+- **Endpoint GET `/get-card-invoices`**: Deriva as faturas de cada cartão a
+  partir dos lançamentos + do registro de contas. Query: `hoje` (YYYY-MM-DD,
+  dia local do cliente), `fresh=1`, `max` (histórico por cartão, default 24).
+  Devolve `{faturas: [...], resumo, contasSemRegistro}`.
+
+> A fatura **não é armazenada**: identidade = data de fechamento
+> (`data ≤ fechamento(M)` → fatura `fechamento(M)`; senão `fechamento(M+1)`).
+> ⚠️ **Não existe "data de corte"** — quem precisa compensar o emissor edita
+> a data do lançamento à mão (decisão do usuário, PRD-014).
+> O pagamento é a **Transferência** que o app já faz (2 pernas): a perna
+> positiva no cartão quita a fatura. Ver AGENTS.md §6.3.
+
 > A coluna `conta` da aba `Lançamentos` continua **texto livre** — o registro
 > é vinculado por NOME (case-insensitive, sem acentos). Não é foreign key.
 
@@ -90,7 +103,7 @@ em produção.
 | Arquivo | Papel |
 |---|---|
 | `_lancamentos-domain.js` | Regras de lançamento (datas, normalização, filtros, agregações) — JS puro, sem `$app`/`$http`, roda fora do PB. |
-| `_contas-domain.js` | Regras do registro de contas (aba `Contas`): normalização, matching de nome (case/acento), e a regra "cartão de crédito fora do saldo total" — JS puro, roda fora do PB. |
+| `_contas-domain.js` | Regras do registro de contas (aba `Contas`): normalização, matching de nome (case/acento), a regra "cartão de crédito fora do saldo total" **e as regras de fatura** (composição, vencimento, status, alocação do pagamento) — JS puro, roda fora do PB. |
 | `_google-sheets-helper.js` | Leitura da planilha (Sheets API) + cache curto em `$app.store()`. Também lê/cria a aba `Contas`. |
 | `_n8n-helper.js` | URL do webhook do n8n (env var por fluxo) + POST. |
 | `_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha. |

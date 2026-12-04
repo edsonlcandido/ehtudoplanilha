@@ -81,6 +81,7 @@ export const API_ENDPOINTS = {
   getContas: '/get-contas',                          // GET  - Contas do registro + se a aba existe
   postContas: '/post-contas',                        // POST - Sobrescreve a aba Contas
   ensureContasTab: '/ensure-contas-tab',              // POST - Cria a aba Contas (planilha antiga)
+  getCardInvoices: '/get-card-invoices',              // GET  - Faturas dos cartões de crédito
 } as const;
 
 /**

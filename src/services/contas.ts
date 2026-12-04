@@ -1,7 +1,13 @@
 import { pb } from '../main';
 import { API_ENDPOINTS } from '../config/env';
 import { CacheService, CACHE_KEYS } from './cache';
-import type { Conta, ContasResponse, PostContasResponse } from '../types';
+import { hojeLocal } from './lancamentos';
+import type {
+  Conta,
+  ContasResponse,
+  PostContasResponse,
+  CardInvoicesResponse
+} from '../types';
 
 /**
  * Serviço do REGISTRO DE CONTAS (aba "Contas" da planilha do usuário).
@@ -70,6 +76,9 @@ export class ContasService {
       CacheService.clear(CACHE_KEYS.SHEET_CONTAS);
       CacheService.clearPrefix(CACHE_KEYS.DASHBOARD_DATA);
       CacheService.clearPrefix(CACHE_KEYS.DASHBOARD_DETAILS);
+      // As faturas derivam do registro (tipo/dia de fechamento): mudar o
+      // registro muda as faturas.
+      CacheService.clear(CACHE_KEYS.SHEET_CARD_INVOICES);
 
       return response;
     } catch (error) {
@@ -94,6 +103,7 @@ export class ContasService {
       CacheService.clear(CACHE_KEYS.SHEET_CONTAS);
       CacheService.clearPrefix(CACHE_KEYS.DASHBOARD_DATA);
       CacheService.clearPrefix(CACHE_KEYS.DASHBOARD_DETAILS);
+      CacheService.clear(CACHE_KEYS.SHEET_CARD_INVOICES);
 
       return {
         success: response.success,
@@ -103,6 +113,62 @@ export class ContasService {
     } catch (error) {
       console.error('[ContasService] Erro ao criar a aba de contas:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Faturas dos cartões de crédito (PRD-014, Fase 2).
+   *
+   * A fatura NÃO é armazenada: o backend deriva ela dos lançamentos + do
+   * registro de contas (dia de fechamento/vencimento do cartão).
+   *
+   * O `hoje` enviado é o dia LOCAL do cliente — o fuso do servidor não pode
+   * decidir o status (aberta / aguardando / vencida / paga) da fatura.
+   */
+  static async getCardInvoices(forceRefresh = false): Promise<CardInvoicesResponse> {
+    if (!forceRefresh) {
+      const cached = CacheService.get<CardInvoicesResponse>(CACHE_KEYS.SHEET_CARD_INVOICES);
+      if (cached) {
+        console.log('[ContasService] Usando faturas do cache');
+        return cached;
+      }
+    }
+
+    try {
+      console.log('[ContasService] Buscando faturas do servidor');
+      const params = new URLSearchParams({ hoje: hojeLocal() });
+      if (forceRefresh) params.set('fresh', '1');
+
+      const response = await pb.send<CardInvoicesResponse>(
+        `${API_ENDPOINTS.getCardInvoices}?${params.toString()}`,
+        { method: 'GET' }
+      );
+
+      const payload: CardInvoicesResponse = {
+        success: response.success,
+        hoje: response.hoje || hojeLocal(),
+        faturas: response.faturas || [],
+        resumo: response.resumo || {
+          totalEmAberto: 0,
+          qtdCartoes: 0,
+          qtdFaturasAbertas: 0
+        },
+        contasSemRegistro: response.contasSemRegistro || []
+      };
+
+      CacheService.set(CACHE_KEYS.SHEET_CARD_INVOICES, payload);
+
+      return payload;
+    } catch (error) {
+      console.error('[ContasService] Erro ao obter as faturas:', error);
+      // Sem faturas = tela vazia. Não quebra a página de contas.
+      return {
+        success: false,
+        hoje: hojeLocal(),
+        faturas: [],
+        resumo: { totalEmAberto: 0, qtdCartoes: 0, qtdFaturasAbertas: 0 },
+        contasSemRegistro: []
+      };
     }
   }
 }

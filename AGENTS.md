@@ -328,6 +328,7 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | GET | `/get-contas` | `contas.pb.js` | Registro de contas da aba `Contas` (+ `tabExists`: a aba existe?) |
 | POST | `/post-contas` | `contas.pb.js` | Sobrescreve a aba `Contas` (cria a aba se faltar) |
 | POST | `/ensure-contas-tab` | `contas.pb.js` | Cria a aba `Contas` (idempotente) pra planilha antiga, populada com as contas detectadas |
+| GET | `/get-card-invoices` | `contas.pb.js` | **Faturas dos cartões de crédito** (PRD-014 Fase 2) — deriva das lançamentos + do registro (ver §6.3) |
 | POST | `/analyze-upload` | `analyze.pb.js` | **Análise via n8n (OCR de comprovante)** — monta o contexto e chama o webhook (ver §6.2) |
 | POST | `/analyze-chat` | `analyze.pb.js` | **Análise via n8n (texto natural)** — monta o contexto e chama o webhook (ver §6.2) |
 | GET | `/pwa/{path...}` | `pwa-spa-fallback.pb.js` | SPA fallback pro PWA |
@@ -355,11 +356,11 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | Arquivo | Papel |
 |---|---|
 | `pb_hooks/_lancamentos-domain.js` | **FONTE ÚNICA** das regras: conversão de data, normalização, classificação, filtros, ordenação, agregações, rótulos de tela (`buildActiveFilters`) e datas-chave sugeridas (`resolveProximoOrcamento` / `resolveOrcamentoMesAtual`). É JS puro (CommonJS) — sem `$app`/`$http` — então roda/testa fora do PB. |
-| `pb_hooks/_contas-domain.js` | Regras do **registro de contas** (aba `Contas`, PRD-014): normalização das linhas, parsing de `tipo`/`dia_fechamento`/`dia_vencimento`/`limite`, comparação de nomes de conta (case-insensitive, **sem acento** — `String.prototype.normalize` NÃO existe no goja, então a dobra é por tabela) e `annotateAccounts` (a regra: **cartão de crédito fica fora do saldo total**). JS puro, testa fora do PB. |
+| `pb_hooks/_contas-domain.js` | Regras do **registro de contas** (aba `Contas`, PRD-014): normalização das linhas, parsing de `tipo`/`dia_fechamento`/`dia_vencimento`/`limite`, comparação de nomes de conta (case-insensitive, **sem acento** — `String.prototype.normalize` NÃO existe no goja, então a dobra é por tabela) e `annotateAccounts` (a regra: **cartão de crédito fica fora do saldo total**). **Fase 2**: as regras de **fatura** (`resolveFatura`, `resolveVencimento`, `statusFatura`, `alocarPagamentos`, `buildFaturas`) — ver §6.3. JS puro, testa fora do PB. |
 | `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. Também lê/cria a aba `Contas` (cache 5min) e cria abas via `batchUpdate addSheet`. |
 | `pb_hooks/_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha: `csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`, `orcamentosUnicos`. É `.js` puro, carregado via `require()` DENTRO do handler (top-level de `.pb.js` não é visível no handler — §6 regra 1). |
 | `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (51 verificações) |
-| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento) e a regra do cartão fora do total. `node tests/contas-domain.test.mjs` (18 verificações) |
+| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento). `node tests/contas-domain.test.mjs` (46 verificações) |
 | `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (12 verificações) |
 | `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (28 verificações) |
 
@@ -573,6 +574,120 @@ e normalizam no backend com `normalizeWriteDate()`.
 
 ---
 
+## 6.3. Faturas de cartão de crédito (PRD-014, Fase 2)
+
+> **A fatura NÃO é armazenada.** Ela é DERIVADA de
+> `(data da compra, dia_fechamento)`. A identidade da fatura é a **data de
+> fechamento**. `Lançamentos` continua **A:G intocada**.
+
+### Regra de composição
+
+```
+data da compra ≤ fechamento(M)  →  fatura fechamento(M)
+data da compra > fechamento(M)  →  fatura fechamento(M+1)
+```
+
+⚠️ **NÃO existe "data de corte"** — decisão do usuário (PRD-014): quem precisa
+compensar o comportamento do emissor (a compra é contada pela data de
+postagem) **edita a data do lançamento à mão**. Não reintroduzir coluna nem
+parâmetro pra isso.
+
+### Vencimento
+
+O vencimento cai sempre na janela `(fechamento, próximo fechamento]`:
+
+| `dia_fechamento` | `dia_vencimento` | vence |
+|---|---|---|
+| 25 | 5 | **mês seguinte** (fatura que fecha 25/11 → vence 05/12) |
+| 1 | 10 | **mesmo mês** (fatura que fecha 01/11 → vence 10/11) |
+| 25 | 28 | **mesmo mês** (28/11) |
+
+Regra: `diaVencimento >= diaFechamento` → mesmo mês; senão → mês seguinte.
+O dia é clampado no último dia do mês.
+
+### Status
+
+| Status | Quando |
+|---|---|
+| `aberta` | ainda acumulando compras (fecha depois de hoje) |
+| `aguardando` | já fechou, não venceu |
+| `vencida` | venceu sem ser quitada |
+| `paga` | quitada (restante ≤ R$ 0,01) |
+
+O `hoje` é o **dia local do cliente** (query `hoje`); o fuso do servidor não
+decide o status da fatura.
+
+### O que NÃO compõe a fatura
+
+`Transferência` e `Saldo` ficam fora. A **perna positiva** da `Transferência`
+no cartão é o **pagamento** (quita a fatura); a perna negativa nunca quita.
+
+### Alocação do pagamento (ordem)
+
+1. **Nota na descrição** — a ação "pagar fatura" escreve `fatura DD/MM/AAAA`
+   na descrição → é essa fatura (torna o pagamento determinístico);
+2. **Valor exato** — bate com o restante de uma fatura em aberto → é essa;
+3. **FIFO** — a fatura em aberto mais **antiga** (por **fechamento**, nunca por
+   vencimento — o cartão pode não ter dia de vencimento) que já fechou até a
+   data do pagamento;
+4. **FIFO até hoje** — a mais antiga que já fechou até hoje;
+5. **Excedente** → `pagamentoExtra` (rotativo/crédito, libera limite).
+
+> **Limite disponível** = `limite − faturas em aberto + pagamento em excesso +
+> crédito em favor`. O crédito em favor (estorno maior que as compras) também
+> libera limite — o cartão usou MENOS do que o total em aberto sugere.
+>
+> ⚠️ Um pagamento abaixo da tolerância (R$ 0,01) **não pode sumir**: ele não
+> quita fatura, mas entra no `pagamentoExtra`.
+
+### Endpoint
+
+**`GET /get-card-invoices`** — query: `hoje` (YYYY-MM-DD, do cliente),
+`fresh=1`, `max` (histórico por cartão, default 24).
+
+```jsonc
+{
+  "success": true,
+  "hoje": "2026-12-03",
+  "faturas": [{
+    "conta": "Nubank", "tipo": "CARTAO", "isCartao": true,
+    "limite": 5000, "limiteDisponivel": 3150,
+    "diaFechamento": 25, "diaVencimento": 5,
+    "semFechamento": false,          // true = falta o dia de fechamento
+    "totalEmAberto": 1850, "qtdEmAberto": 2, "pagamentoExtra": 0,
+    "faturas": [{
+      "fechamento": "2026-11-25", "fechamentoLabel": "25/11/2026",
+      "vencimento": "2026-12-05", "vencimentoLabel": "05/12/2026",
+      "total": 1200, "pago": 400, "restante": 800,
+      "status": "vencida", "parcial": true, "count": 3,
+      "itens": [{ "rowIndex": 12, "data": "10/11/2026 14:28",
+                  "descricao": "Mercado", "categoria": "Alimentação",
+                  "valor": -500 }]
+    }]
+  }],
+  "resumo": { "totalEmAberto": 1850, "qtdCartoes": 1, "qtdFaturasAbertas": 2 },
+  "contasSemRegistro": ["Poupança"]   // existem nos lançamentos, não no registro
+}
+```
+
+> ⚠️ A fatura usa **data civil (ISO)**, não o serial do Excel: ela é um eixo
+> NOVO, sem correspondência com a data-chave do orçamento. Por isso as regras
+> de fatura vivem em `_contas-domain.js` (independente do
+> `_lancamentos-domain.js`) e o módulo continua testável em node.
+
+### Frontend (Fase 2)
+
+- `src/dashboard/contas.ts` — seção "Faturas dos cartões" (renderiza o que o
+  backend devolveu) + botão **Pagar fatura**
+- `src/components/transfer-entry-modal.ts` — `openTransferEntryModal(prefill?)`
+  + campo **Nota**: o prefill da fatura (valor, cartão de destino, nota) faz o
+  modal abrir pronto, com o foco no campo que falta (a conta de origem)
+- `src/services/contas.ts` → `getCardInvoices()` (cache
+  `CACHE_KEYS.SHEET_CARD_INVOICES`, invalidado a cada lançamento — o
+  pagamento da fatura É um lançamento)
+
+---
+
 ## 7. Integração Google
 
 ### OAuth 2.0
@@ -686,9 +801,9 @@ normalizeWriteDate(raw, comHora)    // payload do form → texto pro Sheets
 |---|---|---|---|
 | A | conta | Texto | Chave única (case-insensitive, sem acento). Casa com a coluna B de `Lançamentos` **por nome** |
 | B | tipo | Texto | `CONTA` (padrão) \| `CARTAO` (cartão de crédito) |
-| C | dia_fechamento | Número 1–31 | Fase 2 (fatura). Vazio = sem fatura |
-| D | dia_vencimento | Número 1–31 | Fase 2 (fatura). Vazio = sem fatura |
-| E | limite | Número | Limite do cartão (R$). Fase 2 |
+| C | dia_fechamento | Número 1–31 | Define a fatura (Fase 2). Vazio = cartão sem fatura (a UI avisa) |
+| D | dia_vencimento | Número 1–31 | Define o vencimento (Fase 2). Vazio = fatura sem vencimento |
+| E | limite | Número | Limite do cartão (R$). Fase 2 mostra o limite disponível |
 
 > ⚠️ A coluna `conta` de `Lançamentos` **continua texto livre** — o registro
 > não é foreign key. Isso mantém a retrocompatibilidade com planilhas já
@@ -696,13 +811,19 @@ normalizeWriteDate(raw, comHora)    // payload do form → texto pro Sheets
 > O vínculo é por NOME, comparado de forma tolerante
 > (`_contas-domain.js` → `normalizeContaKey`: lowercase + dobra de acento +
 > trim). Erro de digitação real ("Nubank Gold" vs "Nubank") **não** casa —
-> por isso a Fase 2 vai trocar o campo `conta` do formulário por `<select>`.
+> por isso a Fase 2 devolve `contasSemRegistro` e a UI avisa ("cadastre com o
+> mesmo nome"). Trocar o campo `conta` do formulário por `<select>` do registro
+> é **backlog**.
 
 **Regra da Fase 1:** conta marcada como `CARTAO` **não entra na soma do
 saldo total** — o saldo de um cartão é DÍVIDA (fatura em aberto), não dinheiro
-na conta. A marca é decided no BACKEND (`annotateAccounts` em
+na conta. A marca é decidida no BACKEND (`annotateAccounts` em
 `_contas-domain.js`) e chega no DTO como `excluidoDoTotal: true`. O frontend
 só obedece a marca (`src/components/details.ts` → `somarSaldoTotal`).
+
+**Regra da Fase 2:** o mesmo registro vira a **fatura** — dia de fechamento
+define o ciclo, dia de vencimento define quando vence, limite define o total
+disponível. Ver §6.3.
 
 ---
 

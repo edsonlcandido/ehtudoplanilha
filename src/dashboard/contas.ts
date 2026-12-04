@@ -3,8 +3,13 @@
  * Gerencia o registro de contas (aba "Contas" da planilha) e marca quais
  * são cartões de crédito — PRD-014, Fase 1.
  *
+ * Também mostra as FATURAS dos cartões (PRD-014, Fase 2): a fatura é uma
+ * VISÃO DERIVADA (não existe na planilha), calculada no backend a partir
+ * das compras + do dia de fechamento do cartão.
+ *
  * Regra de negócio que mora NO BACKEND: cartão de crédito não compõe o
- * saldo total do dashboard (o saldo dele é dívida, não dinheiro na conta).
+ * saldo total do dashboard (o saldo dele é dívida, não dinheiro na conta) e
+ * o agrupamento das compras em faturas também é do backend.
  * Aqui a tela só cadastra o registro e mostra o que o backend devolveu.
  */
 
@@ -12,7 +17,8 @@ import { verifyTokenValidity } from '../services/auth';
 import { renderUserMenu } from '../components/user-menu';
 import { showSuccessToast, showErrorToast } from '../components/toast';
 import { ContasService } from '../services/contas';
-import type { Conta, TipoConta } from '../types';
+import { initTransferEntryModal, openTransferEntryModal } from '../components/transfer-entry-modal';
+import type { Conta, TipoConta, CardInvoice, Fatura } from '../types';
 
 // ============================================================================
 // Estado da aplicação
@@ -26,6 +32,11 @@ interface ContasState {
   deleteIndex: number;
   /** false = a planilha ainda não tem a aba "Contas" */
   tabExists: boolean;
+  /** faturas dos cartões de crédito (PRD-014, Fase 2) */
+  faturas: CardInvoice[];
+  /** contas que existem nos lançamentos mas não estão no registro */
+  contasSemRegistro: string[];
+  isLoadingFaturas: boolean;
 }
 
 const state: ContasState = {
@@ -34,7 +45,10 @@ const state: ContasState = {
   isSaving: false,
   editIndex: -1,
   deleteIndex: -1,
-  tabExists: true
+  tabExists: true,
+  faturas: [],
+  contasSemRegistro: [],
+  isLoadingFaturas: false
 };
 
 // ============================================================================
@@ -48,6 +62,18 @@ function escapeHtml(text: string): string {
   const div = document.createElement('div');
   div.textContent = text;
   return div.innerHTML;
+}
+
+/**
+ * Escapa HTML para uso dentro de um atributo (`attr="..."`).
+ *
+ * O `escapeHtml` sozinho NÃO escapa aspas — um nome de conta com `"` fecharia
+ * o atributo e o resto viraria HTML.
+ */
+function escapeAttr(text: string): string {
+  return escapeHtml(text)
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /**
@@ -227,6 +253,201 @@ function renderContas(): void {
 }
 
 // ============================================================================
+// FATURAS DOS CARTÕES (PRD-014, Fase 2)
+// ============================================================================
+
+/**
+ * Rótulo e classe de cada status de fatura.
+ * O status (e o texto) é decidido pelo BACKEND — aqui é só a apresentação.
+ */
+const STATUS_FATURA: Record<Fatura['status'], { rotulo: string; classe: string }> = {
+  aberta: { rotulo: 'Em aberto', classe: 'fatura-item__badge--aberta' },
+  aguardando: { rotulo: 'Aguardando vencimento', classe: 'fatura-item__badge--aguardando' },
+  vencida: { rotulo: 'Vencida', classe: 'fatura-item__badge--vencida' },
+  paga: { rotulo: 'Paga', classe: 'fatura-item__badge--paga' }
+};
+
+/**
+ * Lista de compras que compõem a fatura (só vem nas faturas em aberto).
+ */
+function renderFaturaCompras(fatura: Fatura): string {
+  if (!fatura.itens || fatura.itens.length === 0) return '';
+
+  const compras = fatura.itens
+    .map(
+      (item) => `
+        <li class="fatura-item__compra">
+          <span class="fatura-item__compra-data">${escapeHtml(item.data || '')}</span>
+          <span class="fatura-item__compra-desc">${escapeHtml(item.descricao || item.categoria || '')}</span>
+          <span class="fatura-item__compra-valor">${formatarMoeda(Math.abs(item.valor))}</span>
+        </li>
+      `
+    )
+    .join('');
+
+  const plural = fatura.count === 1 ? 'compra' : 'compras';
+
+  return `
+    <details class="fatura-item__detalhes">
+      <summary>${fatura.count} ${plural} nesta fatura</summary>
+      <ul class="fatura-item__compras">${compras}</ul>
+    </details>
+  `;
+}
+
+/**
+ * Renderiza uma fatura (com botão de pagar quando ainda falta).
+ */
+function renderFaturaItem(conta: string, fatura: Fatura): string {
+  const status = STATUS_FATURA[fatura.status] || STATUS_FATURA.aberta;
+  const emAberto = fatura.restante > 0.009;
+
+  const valores: string[] = [`Total ${formatarMoeda(fatura.total)}`];
+  if (fatura.pago > 0.009) {
+    valores.push(`pago ${formatarMoeda(fatura.pago)}`);
+    valores.push(`falta ${formatarMoeda(fatura.restante)}`);
+  }
+
+  const vencimento = fatura.vencimentoLabel
+    ? `<div class="fatura-item__vencimento">Vence ${escapeHtml(fatura.vencimentoLabel)}</div>`
+    : '';
+
+  const credito =
+    fatura.credito && fatura.credito > 0
+      ? `<div class="fatura-item__credito">Crédito de ${formatarMoeda(fatura.credito)}</div>`
+      : '';
+
+  const acao = emAberto
+    ? `<button class="fatura-item__pagar"
+             data-action="pay"
+             data-conta="${escapeAttr(conta)}"
+             data-fechamento="${escapeAttr(fatura.fechamento)}"
+             data-valor="${fatura.restante}">
+         💳 Pagar fatura
+       </button>`
+    : '';
+
+  return `
+    <div class="fatura-item fatura-item--${escapeHtml(fatura.status)}">
+      <div class="fatura-item__info">
+        <div class="fatura-item__titulo">
+          Fatura ${escapeHtml(fatura.fechamentoLabel)}
+          <span class="fatura-item__badge ${status.classe}">${status.rotulo}</span>
+        </div>
+        <div class="fatura-item__valores">${escapeHtml(valores.join(' • '))}</div>
+        ${vencimento}
+        ${credito}
+        ${renderFaturaCompras(fatura)}
+      </div>
+      <div class="fatura-item__acoes">${acao}</div>
+    </div>
+  `;
+}
+
+/**
+ * Renderiza a seção inteira de faturas.
+ */
+function renderFaturas(): void {
+  const section = document.getElementById('faturasSection');
+  const container = document.getElementById('faturasContainer');
+  const aviso = document.getElementById('contasSemRegistro');
+
+  if (!section || !container) return;
+
+  const cartoes = state.faturas;
+
+  // Sem cartão no registro = a seção não existe
+  if (cartoes.length === 0) {
+    section.style.display = 'none';
+    if (aviso) aviso.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+
+  const cardsHTML = cartoes
+    .map((cartao) => {
+      const meta: string[] = [];
+      if (cartao.diaFechamento) meta.push(`fecha dia ${cartao.diaFechamento}`);
+      if (cartao.diaVencimento) meta.push(`vence dia ${cartao.diaVencimento}`);
+      if (cartao.limite > 0) meta.push(`limite ${formatarMoeda(cartao.limite)}`);
+
+      // Cartão sem dia de fechamento: não dá pra fechar fatura
+      if (cartao.semFechamento) {
+        return `
+          <div class="fatura-cartao">
+            <div class="fatura-cartao__topo">
+              <div class="fatura-cartao__nome">💳 ${escapeHtml(cartao.conta)}</div>
+              <div class="fatura-cartao__meta">${escapeHtml(meta.join(' • '))}</div>
+            </div>
+            <div class="fatura-cartao__sem-fechamento">
+              <span>⚠️ Falta o <strong>dia de fechamento</strong> — sem ele o app não sabe
+              em qual fatura cada compra cai.</span>
+              <button class="fatura-cartao__editar"
+                      data-action="edit-cartao"
+                      data-conta="${escapeAttr(cartao.conta)}">
+                Editar cartão
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      const resumo: string[] = [];
+      resumo.push(`${cartao.qtdEmAberto} ${cartao.qtdEmAberto === 1 ? 'fatura em aberto' : 'faturas em aberto'}`);
+      if (cartao.limiteDisponivel !== null) {
+        resumo.push(`limite disponível ${formatarMoeda(cartao.limiteDisponivel)}`);
+      }
+      if (cartao.pagamentoExtra > 0) {
+        resumo.push(`crédito de ${formatarMoeda(cartao.pagamentoExtra)}`);
+      }
+
+      const faturasHTML = cartao.faturas.length
+        ? cartao.faturas.map((f) => renderFaturaItem(cartao.conta, f)).join('')
+        : '<div class="fatura-cartao__vazio">Nenhuma compra neste cartão ainda.</div>';
+
+      return `
+        <div class="fatura-cartao">
+          <div class="fatura-cartao__topo">
+            <div class="fatura-cartao__nome">💳 ${escapeHtml(cartao.conta)}</div>
+            <div class="fatura-cartao__meta">${escapeHtml(meta.join(' • '))}</div>
+          </div>
+          <div class="fatura-cartao__resumo">
+            <div class="fatura-cartao__em-aberto">
+              <span class="fatura-cartao__em-aberto-label">Em aberto</span>
+              <span class="fatura-cartao__em-aberto-valor">${formatarMoeda(cartao.totalEmAberto)}</span>
+            </div>
+            <div class="fatura-cartao__resumo-meta">${escapeHtml(resumo.join(' • '))}</div>
+          </div>
+          <div class="fatura-cartao__faturas">${faturasHTML}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  container.innerHTML = cardsHTML;
+
+  // Aviso: contas que existem nos lançamentos mas não estão no registro.
+  // É a explicação mais comum de "minha fatura está vazia".
+  if (aviso) {
+    if (state.contasSemRegistro.length > 0) {
+      const lista = state.contasSemRegistro.slice(0, 10).map((c) => escapeHtml(c)).join(', ');
+      const extra = state.contasSemRegistro.length > 10 ? ` e mais ${state.contasSemRegistro.length - 10}` : '';
+      aviso.innerHTML = `
+        <strong>⚠️ Contas fora do registro:</strong> ${lista}${extra}.
+        Se alguma delas for um cartão de crédito, cadastre com o <strong>mesmo nome</strong>
+        usado nos lançamentos — senão as compras não entram em nenhuma fatura.
+      `;
+      aviso.style.display = 'block';
+    } else {
+      aviso.style.display = 'none';
+    }
+  }
+
+  setupFaturaHandlers();
+}
+
+// ============================================================================
 // API
 // ============================================================================
 
@@ -266,10 +487,37 @@ async function loadContas(forceRefresh = false): Promise<void> {
 }
 
 /**
+ * Carrega as faturas dos cartões de crédito.
+ *
+ * A fatura é DERIVADA no backend (nada é lido da planilha além dos
+ * lançamentos e do registro de contas).
+ */
+async function loadFaturas(forceRefresh = false): Promise<void> {
+  if (state.isLoadingFaturas) return;
+
+  state.isLoadingFaturas = true;
+
+  try {
+    const data = await ContasService.getCardInvoices(forceRefresh);
+
+    state.faturas = data.faturas || [];
+    state.contasSemRegistro = data.contasSemRegistro || [];
+
+    renderFaturas();
+  } catch (error: unknown) {
+    console.error('Erro ao carregar faturas:', error);
+    state.faturas = [];
+    state.contasSemRegistro = [];
+    renderFaturas();
+  } finally {
+    state.isLoadingFaturas = false;
+  }
+}
+
+/**
  * Salva o registro de contas no backend
  */
-async function saveContas(): Promise<boolean> {
-  if (state.isSaving) return false;
+async function saveContas(): Promise<boolean> {  if (state.isSaving) return false;
 
   state.isSaving = true;
   updateSaveStatus('saving');
@@ -502,6 +750,8 @@ async function saveContaFromModal(): Promise<void> {
   const success = await saveContas();
   if (success) {
     showSuccessToast(index === -1 ? 'Conta adicionada com sucesso' : 'Conta atualizada com sucesso');
+    // O registro mudou (tipo/dia de fechamento) → as faturas mudam junto
+    loadFaturas(true);
   }
 }
 
@@ -542,6 +792,7 @@ async function confirmDelete(): Promise<void> {
   const success = await saveContas();
   if (success) {
     showSuccessToast('Conta excluída com sucesso');
+    loadFaturas(true);
   }
 }
 
@@ -580,6 +831,66 @@ function handleActionClick(e: Event): void {
 }
 
 // ============================================================================
+// Ações das faturas
+// ============================================================================
+
+/**
+ * Índice da conta no registro (comparação case-insensitive, sem acentos).
+ */
+function findContaIndex(nome: string): number {
+  const chave = normalizeContaKey(nome);
+  return state.contas.findIndex((c) => normalizeContaKey(c.conta) === chave);
+}
+
+function setupFaturaHandlers(): void {
+  const container = document.getElementById('faturasContainer');
+  if (!container) return;
+
+  container.removeEventListener('click', handleFaturaClick);
+  container.addEventListener('click', handleFaturaClick);
+}
+
+/**
+ * "Pagar fatura" abre a Transferência já preenchida: valor, cartão de
+ * destino e a nota que amarra o pagamento àquela fatura (é ela que faz o
+ * backend alocar o pagamento na fatura certa, e não na mais antiga).
+ *
+ * O que falta pro usuário é só a conta de ORIGEM do dinheiro.
+ */
+function handleFaturaClick(e: Event): void {
+  const target = e.target as HTMLElement;
+  const button = target.closest('[data-action]') as HTMLElement;
+
+  if (!button) return;
+
+  const action = button.dataset.action;
+
+  if (action === 'edit-cartao') {
+    const nome = button.dataset.conta || '';
+    const index = findContaIndex(nome);
+    if (index !== -1) openEditModal(index);
+    return;
+  }
+
+  if (action !== 'pay') return;
+
+  const nome = button.dataset.conta || '';
+  const fechamento = button.dataset.fechamento || '';
+
+  const cartao = state.faturas.find((c) => normalizeContaKey(c.conta) === normalizeContaKey(nome));
+  if (!cartao) return;
+
+  const fatura = cartao.faturas.find((f) => f.fechamento === fechamento);
+  if (!fatura) return;
+
+  openTransferEntryModal({
+    valor: fatura.restante,
+    contaEntrada: cartao.conta,
+    nota: `fatura ${fatura.fechamentoLabel}`
+  });
+}
+
+// ============================================================================
 // Inicialização
 // ============================================================================
 
@@ -603,6 +914,7 @@ async function init(): Promise<void> {
 
       try {
         await loadContas(true);
+        await loadFaturas(true);
       } finally {
         refreshBtn.disabled = false;
         refreshBtn.innerHTML = originalText;
@@ -672,7 +984,14 @@ async function init(): Promise<void> {
     });
   }
 
+  // Modal de transferência — é ele que faz o "pagar fatura"
+  await initTransferEntryModal(() => {
+    showSuccessToast('Pagamento registrado');
+    loadFaturas(true);
+  });
+
   await loadContas();
+  await loadFaturas();
 
   console.log('✅ Página de contas inicializada');
 }

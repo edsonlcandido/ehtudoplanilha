@@ -496,6 +496,328 @@
 }
 
 /* ===================================
+   FATURAS DOS CARTÕES (PRD-014, Fase 2)
+   Nomenclatura BEM: faturas__* / fatura-cartao__* / fatura-item__*
+   =================================== */
+.faturas {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--border-light, #e6e6e6);
+  max-width: 800px;
+}
+
+.faturas__header {
+  margin-bottom: 1.25rem;
+}
+
+.faturas__title {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--secondary-color, #2c3e50);
+  margin-bottom: 0.5rem;
+}
+
+.faturas__description {
+  color: var(--text-light, #666);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  max-width: 640px;
+}
+
+.faturas__list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Cartão de fatura (um por cartão de crédito) */
+.fatura-cartao {
+  background: white;
+  border: 2px solid var(--border-light, #e6e6e6);
+  border-radius: 8px;
+  padding: 1.25rem;
+  box-sizing: border-box;
+}
+
+.fatura-cartao__topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.fatura-cartao__nome {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-color, #333);
+}
+
+.fatura-cartao__meta {
+  font-size: 0.8rem;
+  color: var(--text-muted, #7f8c8d);
+}
+
+/* Resumo: total em aberto + limite disponível */
+.fatura-cartao__resumo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--light-gray, #f5f5f5);
+  border-radius: 6px;
+  margin-bottom: 1rem;
+}
+
+.fatura-cartao__em-aberto {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.fatura-cartao__em-aberto-label {
+  font-size: 0.8rem;
+  color: var(--text-muted, #7f8c8d);
+}
+
+.fatura-cartao__em-aberto-valor {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-color, #333);
+}
+
+.fatura-cartao__resumo-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted, #7f8c8d);
+}
+
+.fatura-cartao__faturas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fatura-cartao__vazio {
+  font-size: 0.85rem;
+  color: var(--text-muted, #7f8c8d);
+  font-style: italic;
+}
+
+/* Cartão sem dia de fechamento */
+.fatura-cartao__sem-fechamento {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #fff3cd;
+  border-left: 3px solid #ffc107;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: #856404;
+  line-height: 1.5;
+}
+
+.fatura-cartao__editar {
+  background: transparent;
+  border: 1px solid #ffc107;
+  color: #856404;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fatura-cartao__editar:hover {
+  background: rgba(255, 193, 7, 0.15);
+}
+
+/* Cada fatura */
+.fatura-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-light, #e6e6e6);
+  border-left: 4px solid var(--border-light, #e6e6e6);
+  border-radius: 6px;
+  background: white;
+}
+
+.fatura-item--aberta {
+  border-left-color: var(--primary-color, #0074d9);
+}
+
+.fatura-item--aguardando {
+  border-left-color: #f39c12;
+}
+
+.fatura-item--vencida {
+  border-left-color: var(--expense-color, #e74c3c);
+}
+
+.fatura-item--paga {
+  border-left-color: var(--income-color, #27ae60);
+  background: var(--light-gray, #f5f5f5);
+}
+
+.fatura-item__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.fatura-item__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-color, #333);
+}
+
+.fatura-item__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.fatura-item__badge--aberta {
+  background: rgba(0, 116, 217, 0.12);
+  color: var(--primary-color, #0074d9);
+}
+
+.fatura-item__badge--aguardando {
+  background: rgba(243, 156, 18, 0.14);
+  color: #b9770e;
+}
+
+.fatura-item__badge--vencida {
+  background: rgba(231, 76, 60, 0.12);
+  color: var(--expense-color, #e74c3c);
+}
+
+.fatura-item__badge--paga {
+  background: rgba(39, 174, 96, 0.12);
+  color: var(--income-color, #27ae60);
+}
+
+.fatura-item__valores {
+  font-size: 0.85rem;
+  color: var(--text-color, #333);
+}
+
+.fatura-item__vencimento {
+  font-size: 0.8rem;
+  color: var(--text-muted, #7f8c8d);
+}
+
+.fatura-item__credito {
+  font-size: 0.8rem;
+  color: var(--income-color, #27ae60);
+}
+
+.fatura-item__acoes {
+  flex-shrink: 0;
+}
+
+.fatura-item__pagar {
+  background: var(--primary-color, #0074d9);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fatura-item__pagar:hover {
+  filter: brightness(0.92);
+}
+
+/* Compras da fatura (recolhível) */
+.fatura-item__detalhes {
+  margin-top: 0.35rem;
+}
+
+.fatura-item__detalhes summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--text-muted, #7f8c8d);
+  list-style: revert;
+}
+
+.fatura-item__detalhes summary:hover {
+  color: var(--primary-color, #0074d9);
+}
+
+.fatura-item__compras {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.fatura-item__compra {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-light, #666);
+}
+
+.fatura-item__compra-data {
+  flex-shrink: 0;
+  width: 5.5rem;
+}
+
+.fatura-item__compra-desc {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fatura-item__compra-valor {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Aviso: contas fora do registro */
+.faturas__aviso {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  background: rgba(243, 156, 18, 0.1);
+  border-left: 3px solid #f39c12;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: var(--text-light, #666);
+  line-height: 1.6;
+}
+
+.faturas__aviso strong {
+  color: var(--text-color, #333);
+}
+
+/* ===================================
    RESPONSIVIDADE
    =================================== */
 @media (max-width: 768px) {
@@ -513,6 +835,24 @@
 
   .conta-card {
     padding: 0.875rem;
+  }
+
+  .faturas {
+    margin-top: 1.75rem;
+  }
+
+  .fatura-item {
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .fatura-item__acoes,
+  .fatura-item__pagar {
+    width: 100%;
+  }
+
+  .fatura-cartao {
+    padding: 1rem;
   }
 
   .conta-modal {

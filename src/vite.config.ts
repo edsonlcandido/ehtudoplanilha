@@ -37,6 +37,7 @@ const POCKETBASE_CUSTOM_ENDPOINTS = [
   '/get-contas',
   '/post-contas',
   '/ensure-contas-tab',
+  '/get-card-invoices',
   // Análise via n8n (chamada feita pelo backend)
   '/analyze-upload',
   '/analyze-chat',

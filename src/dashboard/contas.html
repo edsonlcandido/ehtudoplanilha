@@ -59,7 +59,6 @@
                             O saldo de um cartão é uma <strong>dívida</strong> (fatura em aberto),
                             então ele fica fora da soma do saldo total.
                         </p>
-
                         <div class="contas__actions">
                             <button id="refreshContasBtn" class="button">
                                 🔄 Atualizar
@@ -96,6 +95,25 @@
                     <div id="contasContainer" class="contas__list">
                         <!-- Conteúdo será carregado via JavaScript -->
                     </div>
+
+                    <!-- Faturas dos cartões de crédito (PRD-014, Fase 2) -->
+                    <div id="faturasSection" class="faturas" style="display: none;">
+                        <div class="faturas__header">
+                            <h3 class="faturas__title">Faturas dos cartões</h3>
+                            <p class="faturas__description">
+                                A fatura não é guardada na planilha: ela é <strong>derivada</strong>
+                                das compras. Cada compra cai na fatura que fecha depois dela
+                                (fecha dia 25 → compras até dia 25 vão pra fatura que fecha
+                                no dia 25). O pagamento é a transferência que o app já faz.
+                            </p>
+                        </div>
+
+                        <div id="faturasContainer" class="faturas__list">
+                            <!-- Conteúdo será carregado via JavaScript -->
+                        </div>
+
+                        <div id="contasSemRegistro" class="faturas__aviso" style="display: none;"></div>
+                    </div>
                 </div>
             </section>
         </main>
@@ -128,7 +146,7 @@
                     </small>
                 </div>
 
-                <!-- Campos de fatura: gravados agora, usados na Fase 2 -->
+                <!-- Campos de fatura (usados pelas faturas — PRD-014 Fase 2) -->
                 <div id="cartaoFields" class="conta-modal__cartao-fields" style="display: none;">
                     <div class="conta-modal__grid">
                         <div class="conta-modal__field">
@@ -150,8 +168,10 @@
                     </div>
 
                     <p class="conta-modal__note">
-                        ℹ️ Fechamento, vencimento e limite serão usados nas faturas
-                        (próxima fase). Por enquanto são só guardados.
+                        ℹ️ O <strong>dia de fechamento</strong> define onde cada compra cai
+                        (a fatura). O <strong>dia de vencimento</strong> é quando ela vence.
+                        O <strong>limite</strong> é o total do cartão — o app mostra quanto
+                        ainda está disponível.
                     </p>
                 </div>
 

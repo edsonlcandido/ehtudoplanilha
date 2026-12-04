@@ -8,6 +8,9 @@
  *   - POST /post-contas       → sobrescreve a aba Contas inteira
  *   - POST /ensure-contas-tab → cria a aba Contas (idempotente), populada com
  *                               as contas já detectadas nos lançamentos
+ *   - GET  /get-card-invoices → FATURAS dos cartões de crédito (Fase 2 do
+ *                               PRD-014): deriva as faturas dos lançamentos
+ *                               + do registro de contas
  *
  * ⚠️ REGRA DO JSVM (AGENTS.md §6): cada handler roda em contexto isolado.
  * Por isso NADA é declarado no top-level deste arquivo — tudo vive dentro
@@ -54,6 +57,87 @@ routerAdd("GET", "/get-contas", (c) => {
         });
     } catch (e) {
         console.log('[get-contas] EXCEÇÃO não tratada:', e && e.message, e && e.stack);
+        return c.json(500, { "error": "Erro interno do servidor", "detail": e && e.message });
+    }
+}, $apis.requireAuth());
+
+routerAdd("GET", "/get-card-invoices", (c) => {
+    try {
+        const gsheets = require(`${__hooks}/_google-sheets-helper.js`);
+        const lancamentosDomain = require(`${__hooks}/_lancamentos-domain.js`);
+        const contasDomain = require(`${__hooks}/_contas-domain.js`);
+
+        const auth = c.auth;
+        if (!auth || !auth.id) {
+            return c.json(401, { "error": "Usuário não autenticado" });
+        }
+
+        const query = c.requestInfo().query || {};
+        const fresh = query.fresh === '1' || query.fresh === 'true';
+
+        // Quantas faturas por cartão (as em aberto sempre entram; o resto é
+        // histórico limitado).
+        let maxFaturas = 24;
+        if (query.max !== undefined) {
+            const parsed = parseInt(query.max, 10);
+            if (!Number.isNaN(parsed) && parsed > 0) {
+                maxFaturas = Math.min(parsed, 100);
+            }
+        }
+
+        const googleInfo = gsheets.getGoogleInfo(auth.id);
+        if (!googleInfo) {
+            return c.json(404, { "error": "Informações do Google não encontradas. Execute a autorização OAuth." });
+        }
+
+        // 1) registro de contas (cartões + dias de fechamento/vencimento)
+        const contasSheet = gsheets.getContasRows(googleInfo, {});
+        if (!contasSheet.ok) {
+            const status = contasSheet.status >= 400 && contasSheet.status < 600 ? contasSheet.status : 500;
+            return c.json(status, { "error": "Erro ao buscar as contas da planilha" });
+        }
+        const contas = contasDomain.normalizeContasRows(contasSheet.rows);
+
+        // 2) lançamentos (a fatura é DERIVADA deles — nada é armazenado)
+        const sheet = gsheets.getLancamentosRows(googleInfo, { fresh: fresh });
+        if (!sheet.ok) {
+            console.log('[get-card-invoices] Falha ao buscar lançamentos:', sheet.status, sheet.error);
+            const status = sheet.status >= 400 && sheet.status < 600 ? sheet.status : 500;
+            return c.json(status, { "error": "Erro ao buscar dados da planilha" });
+        }
+        const entries = lancamentosDomain.normalizeRows(sheet.rows);
+
+        // 3) "hoje" do CLIENTE (o fuso do servidor não pode decidir o status
+        //    da fatura). Sem o param, usa o dia do servidor.
+        const hoje = query.hoje
+            ? String(query.hoje)
+            : lancamentosDomain.formatDateInput(lancamentosDomain.civilToday());
+        const hojeCivil = lancamentosDomain.parseDateValue(hoje) || lancamentosDomain.civilToday();
+
+        const faturas = contasDomain.buildFaturas(entries, contas, hojeCivil, { maxFaturas: maxFaturas });
+
+        let totalEmAberto = 0;
+        let qtdFaturasAbertas = 0;
+        faturas.forEach(function (cartao) {
+            totalEmAberto += cartao.totalEmAberto || 0;
+            qtdFaturasAbertas += cartao.qtdEmAberto || 0;
+        });
+
+        return c.json(200, {
+            "success": true,
+            "hoje": hoje,
+            "faturas": faturas,
+            "resumo": {
+                "totalEmAberto": Math.round(totalEmAberto * 100) / 100,
+                "qtdCartoes": faturas.length,
+                "qtdFaturasAbertas": qtdFaturasAbertas
+            },
+            // Contas que aparecem nos lançamentos mas NÃO estão no registro:
+            // é a explicação de "por que minha fatura está vazia?".
+            "contasSemRegistro": contasDomain.findContasSemRegistro(entries, contas)
+        });
+    } catch (e) {
+        console.log('[get-card-invoices] EXCEÇÃO não tratada:', e && e.message, e && e.stack);
         return c.json(500, { "error": "Erro interno do servidor", "detail": e && e.message });
     }
 }, $apis.requireAuth());

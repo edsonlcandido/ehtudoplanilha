@@ -119,6 +119,104 @@ export interface PostContasResponse {
   count: number;
 }
 
+// ============================================================================
+// Faturas de cartão de crédito (PRD-014, Fase 2)
+// ============================================================================
+
+/**
+ * Estado da fatura:
+ *
+ * - `aberta`     — ainda está acumulando compras (fecha depois de hoje)
+ * - `aguardando` — já fechou, mas ainda não venceu
+ * - `vencida`    — venceu e não foi quitada
+ * - `paga`       — quitada
+ */
+export type FaturaStatus = 'aberta' | 'aguardando' | 'vencida' | 'paga';
+
+/**
+ * Compra que compõe uma fatura.
+ */
+export interface FaturaItem {
+  rowIndex: number;
+  data: string | null;
+  descricao: string;
+  categoria: string;
+  valor: number;
+}
+
+/**
+ * Fatura (DERIVADA — não existe na planilha).
+ *
+ * A identidade da fatura é a **data de fechamento**: ela agrupa as compras
+ * cujo `data ≤ fechamento(M)` (e > fechamento do mês anterior).
+ */
+export interface Fatura {
+  /** data de fechamento (identidade da fatura) — "YYYY-MM-DD" */
+  fechamento: string;
+  fechamentoLabel: string;
+  /** data de vencimento — "YYYY-MM-DD" (null se o cartão não tem dia de vencimento) */
+  vencimento: string | null;
+  vencimentoLabel: string | null;
+  /** total da fatura (o que foi comprado) */
+  total: number;
+  /** quanto já foi pago */
+  pago: number;
+  /** quanto falta pagar */
+  restante: number;
+  status: FaturaStatus;
+  /** true = pagamento parcial (já pagou algo, mas ainda falta) */
+  parcial: boolean;
+  /** quantidade de compras na fatura */
+  count: number;
+  /** crédito em favor (estorno maior que as compras) */
+  credito?: number;
+  /** compras da fatura (só nas faturas em aberto) */
+  itens?: FaturaItem[];
+}
+
+/**
+ * Faturas de UM cartão de crédito.
+ */
+export interface CardInvoice {
+  conta: string;
+  tipo: TipoConta;
+  isCartao: boolean;
+  limite: number;
+  /**
+   * Limite disponível: `limite − faturas em aberto + pagamento em excesso +
+   * crédito em favor`. `null` se o cartão não tem limite cadastrado.
+   */
+  limiteDisponivel: number | null;
+  diaFechamento: number | null;
+  diaVencimento: number | null;
+  /** true = cartão sem dia de fechamento (não dá pra fechar fatura) */
+  semFechamento: boolean;
+  /** soma do que está em aberto */
+  totalEmAberto: number;
+  /** quantidade de faturas em aberto */
+  qtdEmAberto: number;
+  /** pagamento que não quitou nenhuma fatura (rotativo/crédito) */
+  pagamentoExtra: number;
+  faturas: Fatura[];
+}
+
+/**
+ * Resposta do endpoint /get-card-invoices
+ */
+export interface CardInvoicesResponse {
+  success?: boolean;
+  /** dia de referência (YYYY-MM-DD) */
+  hoje: string;
+  faturas: CardInvoice[];
+  resumo: {
+    totalEmAberto: number;
+    qtdCartoes: number;
+    qtdFaturasAbertas: number;
+  };
+  /** contas que existem nos lançamentos mas NÃO estão no registro de contas */
+  contasSemRegistro: string[];
+}
+
 /**
  * Totais calculados no backend
  */

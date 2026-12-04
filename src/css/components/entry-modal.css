@@ -176,6 +176,15 @@
     border-color: var(--border-color);
 }
 
+/* Dica auxiliar abaixo de um campo (ex.: a nota da transferência) */
+.entry-modal__form .form-hint {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-muted, #7f8c8d);
+    margin-top: 0.25rem;
+    line-height: 1.4;
+}
+
 #expenseForm .form-control:focus,
 .entry-modal__form .form-control:focus {
     outline: none;

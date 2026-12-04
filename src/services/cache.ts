@@ -17,6 +17,7 @@ export const CACHE_KEYS = {
   SHEET_CATEGORIES: 'ehtudoplanilha:sheet-categories',
   SHEET_CATEGORIES_COMPLETE: 'ehtudoplanilha:sheet-categories-complete',
   SHEET_CONTAS: 'ehtudoplanilha:sheet-contas',
+  SHEET_CARD_INVOICES: 'ehtudoplanilha:sheet-card-invoices',
   DASHBOARD_DATA: 'ehtudoplanilha:dashboard-data',
   DASHBOARD_DETAILS: 'ehtudoplanilha:dashboard-details',
 } as const;

@@ -1,10 +1,10 @@
-# PRD-014 — Contas e Cartão de Crédito (Fase 1: registro de contas)
+# PRD-014 — Contas e Cartão de Crédito (Fases 1 e 2: registro de contas + faturas)
 
 > ⚠️ **PRD PROSPECTIVO** — diferente dos PRDs 001–013 (que são retroativos e
 > descrevem código já existente), este documenta uma feature **em construção**.
-> A Fase 1 (aba `Contas`, seção de contas, cartão fora do saldo total) é o
-> escopo desta branch (`feat/cartao-credito`); a Fase 2 (faturas) está
-> especificada aqui mas **não implementada**.
+> A Fase 1 (aba `Contas`, seção de contas, cartão fora do saldo total) e a
+> Fase 2 (faturas dos cartões + ação "pagar fatura") estão implementadas na
+> branch `feat/cartao-credito`.
 
 ## Contexto
 
@@ -82,18 +82,26 @@ coluna `orçamento` nem no schema de `Lançamentos`.
 - Não quebrar nada para quem já usa o app hoje (inclusive quem nunca ouviu
   falar de cartão de crédito)
 
+**Fase 2 (faturas):**
+
+- Mostrar as faturas de cada cartão, com total em aberto, status e vencimento
+- Fazer o pagamento da fatura ser a **Transferência** que o app já faz
+- Quitar a fatura certa quando o usuário paga (alocação determinística)
+- Mostrar o limite disponível do cartão
+- Explicar (com aviso na tela) por que uma fatura pode estar vazia
+
 ## Não-objetivos
 
 - **Faturas** (visualizar, agrupar por fechamento, status aberta/fechada/paga,
-  vencimento, limite disponível) — **Fase 2**
+  vencimento, limite disponível) — ✅ **entregue na Fase 2** (ver US-14.8+)
 - **Parcelamento** de compra em N parcelas e **estorno** — fora de escopo
 - **Importação de fatura** do emissor do cartão
 - Usar `dia_fechamento` / `dia_vencimento` / `limite` para **qualquer**
   cálculo — na Fase 1 eles são só dados guardados
 - Alterar a coluna `conta` da planilha (continua texto livre)
 - Trocar o `conta` do formulário de lançamento por `<select>` do registro
-  (planejado pra Fase 2, junto com o aviso de "fatura")
-- **PWA** — a Fase 1 é só no dashboard web
+  (backlog — na Fase 2 o app avisa com a lista de "contas fora do registro")
+- **PWA** — as Fases 1 e 2 são só no dashboard web
 - Fazer o cartão ser uma "conta" de verdade no cálculo de saldo por conta
   (o saldo do cartão continua sendo a soma dos lançamentos dele)
 
@@ -216,6 +224,126 @@ cartão,
 - [ ] `dia_fechamento`/`dia_vencimento` aceitam 1–31; valor inválido é
       rejeitado na validação do form
 
+### US-14.8 — Ver as faturas do cartão (Fase 2)
+
+**Como** usuário com cartão de crédito,
+**quero** ver as faturas do meu cartão,
+**para** saber quanto está aberto e quando vence.
+
+**Critérios de aceite:**
+- [ ] Lista carrega de `GET /get-card-invoices`
+- [ ] A fatura é **derivada** — não existe na planilha e nada é gravado
+- [ ] Cada compra cai na fatura que fecha depois dela:
+      `data ≤ fechamento(M)` → fatura `fechamento(M)`; senão → `fechamento(M+1)`
+- [ ] Status calculado pelo backend: `aberta` (ainda fechando),
+      `aguardando` (fechou, não venceu), `vencida` (venceu sem ser paga),
+      `paga` (quitada)
+- [ ] Vencimento: dia `dia_vencimento` na janela (fechamento, próximo
+      fechamento] — se `dia_vencimento >= dia_fechamento`, vence no **mesmo**
+      mês do fechamento; senão, no **mês seguinte**
+- [ ] O card do cartão mostra o **total em aberto**, a **quantidade** de
+      faturas em aberto e o **limite disponível** (limite − faturas em aberto
+      + pagamento em excesso + crédito em favor)
+- [ ] As compras de cada fatura em aberto são expansíveis (`<details>`)
+- [ ] `Transferência` e `Saldo` **não** compõem a fatura
+
+### US-14.9 — Pagar fatura (Fase 2)
+
+**Como** usuário,
+**quero** pagar uma fatura com um clique,
+**para** quitar a dívida sem sair do app.
+
+**Critérios de aceite:**
+- [ ] Botão "Pagar fatura" abre o modal de **Transferência** já preenchido:
+      valor = restante da fatura, conta de entrada = o cartão, nota =
+      `fatura DD/MM/AAAA`
+- [ ] O que falta pro usuário é só a **conta de origem** do dinheiro (o foco
+      vai nesse campo)
+- [ ] O pagamento é a Transferência que o app já faz (2 pernas, categoria
+      `Transferência`) — **nenhum conceito novo**, e não duplica despesa
+- [ ] A nota entra na descrição das duas pernas; é ela que amarra o
+      pagamento àquela fatura
+- [ ] Depois de pagar, a fatura aparece como `paga` e o total em aberto cai
+
+### US-14.10 — Alocação do pagamento (Fase 2)
+
+**Como** usuário,
+**quero** que o pagamento caia na fatura que eu estou pagando,
+**para** a fatura certaina ficar quitada e as outras intactas.
+
+**Critérios de aceite:**
+- [ ] Ordem das regras (todas no backend):
+      1. a nota do pagamento marca a fatura → é essa;
+      2. o valor bate exatamente com o restante de uma fatura → é essa;
+      3. FIFO: a fatura em aberto mais **antiga** (por fechamento) que já
+         fechou até a data do pagamento;
+      4. FIFO: a mais antiga que já fechou até hoje;
+      5. o que sobrar vira `pagamentoExtra` (rotativo/crédito)
+- [ ] A ordem é sempre por **fechamento**, nunca por vencimento (o cartão
+      pode não ter dia de vencimento)
+- [ ] A **perna negativa** da transferência nunca quita fatura (só a positiva,
+      que é a entrada no cartão)
+
+### US-14.11 — Avisos que explicam a fatura vazia (Fase 2)
+
+**Como** usuário,
+**quero** entender por que a fatura do meu cartão está vazia,
+**para** corrigir o cadastro em vez de achar que o app está quebrado.
+
+**Critérios de aceite:**
+- [ ] Cartão **sem dia de fechamento** aparece com o aviso "falta o dia de
+      fechamento" e um botão que abre a edição do cartão — ele **não some**
+      silenciosamente da lista
+- [ ] Contas que existem nos lançamentos mas **não estão no registro** são
+      listadas num aviso ("contas fora do registro") com a dica de cadastrar
+      com o mesmo nome
+- [ ] Estorno maior que as compras vira **crédito** (a fatura não fica com
+      valor negativo)
+
+## Fase 2 — Faturas (modelo)
+
+> A fatura **não é armazenada**: ela é *derivada* de
+> `(data da compra, dia_fechamento)`. A identidade da fatura é a **data de
+> fechamento** — duas compras em dias diferentes caem na mesma fatura se
+> fecham no mesmo dia.
+
+### Composição
+
+| Entrada | Entra na fatura? |
+|---|---|
+| Compra (data ≤ fechamento do ciclo) | ✅ sim (valor negativo no cartão) |
+| `Transferência` (perna **positiva** no cartão) | ❌ não — é o **pagamento** |
+| `Transferência` (perna negativa) | ❌ não |
+| `Saldo` (ajuste de saldo) | ❌ não |
+| Lançamento **sem data** | ❌ não — não está em ciclo nenhum |
+
+### Ciclo do cartão
+
+```
+fechamento(M-1) < compra ≤ fechamento(M)   →  fatura que fecha em fechamento(M)
+fechamento(M)   < compra ≤ fechamento(M+1) →  fatura que fecha em fechamento(M+1)
+```
+
+**Vencimento**: sempre na janela `(fechamento, próximo fechamento]`:
+
+| fecha dia | vence dia | vence em |
+|---|---|---|
+| 25 | 5 | mês **seguinte** (05/12 para a fatura que fecha 25/11) |
+| 1 | 10 | **mesmo** mês (10/11 para a fatura que fecha 01/11) |
+| 25 | 28 | **mesmo** mês (28/11) |
+
+### Status
+
+| Status | Quando |
+|---|---|
+| `aberta` | ainda está acumulando compras (fecha depois de hoje) |
+| `aguardando` | já fechou, mas ainda não venceu |
+| `vencida` | venceu e não foi quitada |
+| `paga` | quitada (restante ≤ R$ 0,01) |
+
+> O "hoje" é o **dia local do cliente** — o fuso do servidor não decide o
+> status da fatura.
+
 ## Fluxo de uso
 
 ### Primeiro acesso (usuário com planilha antiga)
@@ -258,6 +386,20 @@ User clica no ✏️ de uma conta
   → dashboard (GET /get-dashboard-data) passa a devolver
      isCartao: true, excluidoDoTotal: true pra essa conta
   → saldo total do dashboard não inclui mais o cartão
+```
+
+### Pagar fatura (Fase 2)
+
+```
+User na página de contas, seção "Faturas dos cartões"
+  → clica "Pagar fatura" na fatura vencida de 25/11
+  → modal de Transferência abre preenchido:
+     valor = 800 (restante), conta entrada = "Nubank",
+     nota = "fatura 25/11/2026", foco no campo "Conta Saída"
+  → user escolhe "Carteira" e confirma
+  → POST /append-entry (2 pernas, categoria "Transferência", mesma data)
+  → cache das faturas invalidado → GET /get-card-invoices de novo
+  → fatura 25/11 aparece como "paga"; total em aberto cai
 ```
 
 ## Diagrama de sequência
@@ -368,6 +510,34 @@ sequenceDiagram
 - **`Lançamentos` continua intacta**: a Fase 1 não adiciona coluna, não muda
   `append-entry`/`edit`/`delete` e não muda o cálculo de orçamento.
 
+**Edge cases da Fase 2 (faturas):**
+
+- **Cartão sem dia de fechamento**: não dá pra fechar fatura. O cartão
+  **aparece** com o aviso "falta o dia de fechamento" (e um botão pra
+  editar) — ele não some da lista.
+- **Cartão sem dia de vencimento**: a fatura não tem data de vencimento (fica
+  "aguardando" depois de fechar) e a alocação do pagamento segue pelo
+  **fechamento**, que nunca falta.
+- **Conta do lançamento com nome diferente do registro**: a compra não entra
+  em fatura nenhuma. A resposta da API traz `contasSemRegistro` e a UI avisa
+  ("cadastre com o mesmo nome").
+- **Compra sem data**: não pertence a ciclo nenhum → fica fora das faturas.
+- **Estorno maior que as compras**: a fatura vira **crédito** (total 0,
+  `credito` > 0) — nunca um valor negativo. O crédito também **libera
+  limite** (o cartão usou menos do que o total em aberto sugere).
+- **Pagamento menor que a tolerância (R$ 0,01)**: não quita fatura, mas
+  **não some** — vira `pagamentoExtra`.
+- **Pagamento maior que a fatura**: o excedente vira `pagamentoExtra`
+  (crédito/rotativo) e **libera limite**.
+- **Pagamento sem nota**: cai por valor exato ou FIFO (a mais antiga em
+  aberto) — a alocação é sempre determinística, nunca aleatória.
+- **Fatura vencida sem pagamento**: status `vencida`; a `paga` só aparece
+  depois de um pagamento real.
+- **Duas faturas com o mesmo restante**: só a nota (`fatura DD/MM/AAAA`)
+  desambigua — por isso a ação "Pagar fatura" sempre preenche a nota.
+- **`hoje` do cliente**: o status da fatura usa o dia local do cliente; o
+  fuso do servidor não decide se a fatura está vencida.
+
 ## Métricas de sucesso
 
 - **% de usuários com ao menos 1 cartão cadastrado** — quantos chegam na
@@ -388,6 +558,7 @@ sequenceDiagram
 | `GET /get-contas` | `contas.pb.js` | Lê a aba `Contas` (A:E) com cache 5min. Devolve `{contas[], tabExists}` |
 | `POST /post-contas` | `contas.pb.js` | Sobrescreve a aba `Contas` (cria a aba antes, se faltar) |
 | `POST /ensure-contas-tab` | `contas.pb.js` | Cria a aba `Contas` (idempotente) pré-populada com as contas detectadas |
+| `GET /get-card-invoices` | `contas.pb.js` | **Fase 2** — deriva as faturas dos cartões (lançamentos + registro). Devolve `{faturas[], resumo, contasSemRegistro}` |
 
 ### Domínio (puro, testável)
 
@@ -395,6 +566,13 @@ sequenceDiagram
   normalização das linhas da aba, parsing de `tipo`/dias/limite, comparação de
   nomes de conta (case/acento-insensitive) e a função que **anota** as contas
   do dashboard com `tipo` / `isCartao` / `excluidoDoTotal`.
+  **Fase 2** — o mesmo módulo ganhou as regras de fatura (funções puras):
+  `resolveFatura`, `resolveVencimento`, `statusFatura`,
+  `extrairFaturaDaDescricao`, `alocarPagamentos`, `buildFaturas`,
+  `resumoFaturasAbertas`, `findContasSemRegistro`.
+  ⚠️ A fatura usa **data civil (ISO)**, não o serial do Excel: ela é um eixo
+  novo, sem correspondência com a data-chave do orçamento — assim o módulo
+  continua independente do `_lancamentos-domain.js` e testável em node.
 - `tests/contas-domain.test.mjs` — `node tests/contas-domain.test.mjs`
 
 ### Helper de Sheets
@@ -440,39 +618,45 @@ Nenhum campo existente muda de formato → **compatível**.
 
 - `src/dashboard/contas.html` + `src/dashboard/contas.ts` — página de contas
   (sidebar: Dashboard | Lançamentos | Categorias | **Contas** | Celular)
-- `src/css/pages/contas.css` — estilos da página
-- `src/services/contas.ts` — serviço (listar/salvar/criar aba) com cache
-  local (`CACHE_KEYS.SHEET_CONTAS`)
+  + seção de **faturas** (Fase 2)
+- `src/css/pages/contas.css` — estilos da página (e das faturas)
+- `src/services/contas.ts` — serviço (listar/salvar/criar aba/**faturas**) com
+  cache local (`CACHE_KEYS.SHEET_CONTAS`, `CACHE_KEYS.SHEET_CARD_INVOICES`)
 - `src/config/env.ts` — `API_ENDPOINTS.getContas` / `postContas` /
-  `ensureContasTab`
-- `src/vite.config.ts` — entrada do build da página + proxy dos 3 endpoints
+  `ensureContasTab` / `getCardInvoices`
+- `src/vite.config.ts` — entrada do build da página + proxy dos 4 endpoints
 - `src/components/details.ts` — soma do saldo total passa a ignorar
   `excluidoDoTotal`
+- `src/components/transfer-entry-modal.ts` — campo **Nota** + `open(prefill)`:
+  é o que a ação "pagar fatura" usa (Fase 2)
 
 ### Cache
 
 - **Servidor**: `$app.store()`, TTL 5min pra aba `Contas` (mesmo TTL das
   categorias — muda raramente)
 - **Cliente**: `localStorage`, TTL 5min, chave `ehtudoplanilha:sheet-contas`,
-  invalidado a cada escrita
+  invalidado a cada escrita; faturas em `ehtudoplanilha:sheet-card-invoices`,
+  invalidado a cada lançamento (o pagamento da fatura é um lançamento)
 
 ## Notas / Pendências
 
-- **Fase 2 (faturas) — escopo já desenhado**, a implementar depois:
+- ✅ **Fase 2 (faturas) — implementada** nesta branch:
   - a fatura é **derivada** de `(data da compra, dia_fechamento)`; a
     identidade da fatura é a **data de fechamento**
-  - `resolveFatura(civil, cartao)` em `_contas-domain.js` (função pura)
+  - `resolveFatura(civil, diaFechamento)` em `_contas-domain.js` (função pura)
   - ⚠️ **NÃO existe "data de corte"** — ver a decisão abaixo
   - o **pagamento da fatura é a Transferência que o app já faz** (2 pernas,
     categoria `Transferência`) — não precisa de conceito novo, e não
     duplica despesa
-  - fatura em aberto / fechada / paga: `paga` por alocação FIFO dos pagamentos
-    (pernas positivas de `Transferência`) às faturas por ordem de fechamento
+  - fatura em aberto / aguardando / vencida / paga: `paga` pela alocação dos
+    pagamentos (pernas positivas de `Transferência`) às faturas **por ordem de
+    fechamento** (FIFO), com 3 desvios: marca na descrição → valor exato →
+    FIFO; o excedente vira `pagamentoExtra`
   - `Transferência` e `Saldo` ficam **fora** da composição da fatura (como já
     são ignoradas no gráfico por tipo)
   - total da fatura **≠** total do orçamento: são eixos paralelos (uma fatura
     cobre um período "meio a meio", que não mapeia numa gaveta de orçamento)
-  - endpoint previsto: `GET /get-card-invoices`
+  - endpoint: `GET /get-card-invoices`
 - **Parcelamento** fica fora: exigiria coluna nova ou convenção de escrita.
 - ⚠️ **Decisão: NÃO modelar "data de corte" do cartão.**
   - A regra do app é sempre `data da compra ≤ fechamento(M)` → fatura
@@ -491,14 +675,23 @@ Nenhum campo existente muda de formato → **compatível**.
   - **Limitação conhecida:** compra que o emissor contou numa fatura que já
     tinha fechado aparece na fatura vizinha. Não há como o app saber — o
     usuário ajusta a data.
-- **`limite` no Fase 1 não é subtraído** de nada — a "limite disponível"
-  (limite − faturas em aberto) depende da Fase 2.
+- **`limite`**: na Fase 1 era só guardado; na Fase 2 vira o **limite
+  disponível** (limite − faturas em aberto + pagamento em excesso + crédito
+  em favor).
 - O `excludedAccounts` do `localStorage` foi **removido**. Antes, clicar no
   card de uma conta a tirava do saldo total e a lista ficava salva por
   navegador. Agora a **única** conta fora do total é o cartão de crédito, e
   a marca vem do servidor (vale em todos os dispositivos). A chave legada é
   apagada do `localStorage` na carga.
-- **PWA**: a Fase 1 é só no dashboard web. O PWA não lê a aba `Contas`.
-- O **agente de IA (n8n)** não muda na Fase 1. Na Fase 2 pode receber as
-  regras dos cartões no contexto (`cartoes[]`) pra classificar lançamento em
-  cartão.
+- **PWA**: a Fase 1 é só no dashboard web. O PWA não lê a aba `Contas` nem as
+  faturas (Fase 2 também só no dashboard web).
+- O **agente de IA (n8n)** não muda nas Fases 1 e 2.
+- **Backlog (não implementado)**:
+  - trocar o campo `conta` do formulário de lançamento por `<select>` do
+    registro — reduziria a chance de o nome não casar e a compra não cair em
+    nenhuma fatura (hoje o app avisa com a lista de "contas fora do
+    registro");
+  - resumo de fatura em aberto no **card do dashboard** (o dado já existe no
+    backend: `resumoFaturasAbertas`);
+  - **parcelamento** e **estorno** de compra;
+  - PWA com faturas.
