@@ -300,6 +300,10 @@ function renderFaturaCompras(fatura: Fatura): string {
 
 /**
  * Renderiza uma fatura (com botão de pagar quando ainda falta).
+ *
+ * ⚠️ O TÍTULO usa o VENCIMENTO (é como o usuário pensa: "a fatura de
+ * dezembro"), e a linha de baixo mostra o FECHAMENTO (que é a identidade
+ * real da fatura no app).
  */
 function renderFaturaItem(conta: string, fatura: Fatura): string {
   const status = STATUS_FATURA[fatura.status] || STATUS_FATURA.aberta;
@@ -308,16 +312,29 @@ function renderFaturaItem(conta: string, fatura: Fatura): string {
   const valores: string[] = [`Total ${formatarMoeda(fatura.total)}`];
   if (fatura.pago > 0.009) {
     valores.push(`pago ${formatarMoeda(fatura.pago)}`);
+  }
+  if (fatura.pago > 0.009 || (fatura.adiantamento && fatura.adiantamento > 0.009)) {
     valores.push(`falta ${formatarMoeda(fatura.restante)}`);
   }
 
-  const vencimento = fatura.vencimentoLabel
-    ? `<div class="fatura-item__vencimento">Vence ${escapeHtml(fatura.vencimentoLabel)}</div>`
+  // Com vencimento: título = vencimento, linha de baixo = fechamento.
+  // Sem vencimento: título = fechamento (e a linha de baixo some, seria repetição).
+  const titulo = fatura.vencimentoLabel || fatura.fechamentoLabel;
+  const linhaFechamento = fatura.vencimentoLabel
+    ? `<div class="fatura-item__fechamento">Fechamento ${escapeHtml(fatura.fechamentoLabel)}</div>`
     : '';
 
   const credito =
     fatura.credito && fatura.credito > 0
       ? `<div class="fatura-item__credito">Crédito de ${formatarMoeda(fatura.credito)}</div>`
+      : '';
+
+  // Adiantamento: o usuário pagou essa fatura ANTES do fechamento (o
+  // dinheiro já está no cartão). Não é "pagamento" da fatura — é o que
+  // explica por que ela não aparece totalmente em aberto.
+  const adiantamento =
+    fatura.adiantamento && fatura.adiantamento > 0.009
+      ? `<div class="fatura-item__adiantamento">Adiantamento de ${formatarMoeda(fatura.adiantamento)} (pago antes do fechamento)</div>`
       : '';
 
   const acao = emAberto
@@ -334,11 +351,12 @@ function renderFaturaItem(conta: string, fatura: Fatura): string {
     <div class="fatura-item fatura-item--${escapeHtml(fatura.status)}">
       <div class="fatura-item__info">
         <div class="fatura-item__titulo">
-          Fatura ${escapeHtml(fatura.fechamentoLabel)}
+          Fatura ${escapeHtml(titulo)}
           <span class="fatura-item__badge ${status.classe}">${status.rotulo}</span>
         </div>
         <div class="fatura-item__valores">${escapeHtml(valores.join(' • '))}</div>
-        ${vencimento}
+        ${linhaFechamento}
+        ${adiantamento}
         ${credito}
         ${renderFaturaCompras(fatura)}
       </div>
@@ -902,7 +920,9 @@ function handleFaturaClick(e: Event): void {
   openTransferEntryModal({
     valor: fatura.restante,
     contaEntrada: cartao.conta,
-    nota: `fatura ${fatura.fechamentoLabel}`
+    // A nota usa o VENCIMENTO (é o que aparece no título da fatura). O
+    // backend aceita o vencimento OU o fechamento.
+    nota: `fatura ${fatura.vencimentoLabel || fatura.fechamentoLabel}`
   });
 }
 

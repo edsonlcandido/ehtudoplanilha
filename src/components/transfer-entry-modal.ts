@@ -1,4 +1,25 @@
 /**
+ * Chave de comparação de nomes de conta (case-insensitive, sem acento).
+ * Mesma regra do backend (`_contas-domain.js` → `normalizeContaKey`).
+ */
+function normalizeContaKey(conta: string): string {
+  const mapa: Record<string, string> = {
+    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+    'ç': 'c', 'ñ': 'n'
+  };
+
+  return String(conta || '')
+    .toLowerCase()
+    .replace(/[áàâãäéèêëíìîïóòôõöúùûüçñ]/g, (c) => mapa[c] || c)
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
  * Componente de Modal para Transferência
  * Form com: data, valor, conta saída, conta entrada, orçamento
  * Categoria sempre "Transferência"
@@ -334,6 +355,20 @@ class TransferEntryModal {
       orcamento: orcamentoStr,
       nota: notaStr.trim(),
     };
+
+    // ⚠️ Transferência da conta PARA ELA MESMA não faz sentido: o dinheiro
+    // nem sai da conta, e (no caso do cartão) ela NÃO quita a fatura — as
+    // duas pernas se anulam no saldo e a fatura continuaria "em aberto".
+    // É quase sempre engano na escolha da conta.
+    const origem = normalizeContaKey((data.contaSaida || '').trim());
+    const destino = normalizeContaKey((data.contaEntrada || '').trim());
+    if (origem && destino && origem === destino) {
+      this.showFeedback(
+        '❌ A conta de origem e a de destino não podem ser a mesma — isso não move dinheiro.',
+        'error'
+      );
+      return;
+    }
 
     await this.submitTransfer(data);
   }

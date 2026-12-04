@@ -78,6 +78,11 @@ E as **faturas dos cartões** — PRD-014, Fase 2:
 > a data do lançamento à mão (decisão do usuário, PRD-014).
 > O pagamento é a **Transferência** que o app já faz (2 pernas): a perna
 > positiva no cartão quita a fatura. Ver AGENTS.md §6.3.
+>
+> ⚠️ Duas regras que evitam a tela mostrar um pagamento que não existe:
+>  - **pagamento só quita fatura que já FECHOU** (a sobra é *adiantamento*);
+>  - **transferência da conta pra ela mesma não quita fatura** (e o `Saldo` do
+>    cartão compõe a fatura do ciclo, senão as faturas não batem com o saldo).
 
 > A coluna `conta` da aba `Lançamentos` continua **texto livre** — o registro
 > é vinculado por NOME (case-insensitive, sem acentos). Não é foreign key.

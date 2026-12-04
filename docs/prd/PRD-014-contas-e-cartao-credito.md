@@ -247,7 +247,10 @@ cartão,
 - [ ] As compras de cada fatura em aberto são expansíveis (`<details>`)
       e vêm ordenadas pela **data da compra** (da mais antiga pra mais nova),
       **não** pela linha da planilha
-- [ ] `Transferência` e `Saldo` **não** compõem a fatura
+- [ ] `Transferência` **não** compõe a fatura (a perna positiva é o pagamento)
+- [ ] `Saldo` **compõe** a fatura do ciclo (é a correção que o emissor
+      informou) — sem isso as faturas em aberto não fecham com o saldo do
+      cartão
 
 ### US-14.9 — Pagar fatura (Fase 2)
 
@@ -275,16 +278,27 @@ cartão,
 
 **Critérios de aceite:**
 - [ ] Ordem das regras (todas no backend):
-      1. a nota do pagamento marca a fatura → é essa;
-      2. o valor bate exatamente com o restante de uma fatura → é essa;
+      1. a nota do pagamento marca a fatura → é essa (a nota resolve pelo
+         fechamento **ou** pelo vencimento);
+      2. o valor bate exatamente com o restante de uma fatura **já fechada** →
+         é essa;
       3. FIFO: a fatura em aberto mais **antiga** (por fechamento) que já
          fechou até a data do pagamento;
-      4. FIFO: a mais antiga que já fechou até hoje;
-      5. o que sobrar vira `pagamentoExtra` (rotativo/crédito)
+      4. a **sobra** é **adiantamento**: entrou na fatura que ainda vai fechar
+         (a mais antiga em aberto) e é mostrada como `adiantamento`, **não**
+         como `pago`;
+      5. o que sobrar sem fatura que receba vira `pagamentoExtra`
+         (rotativo/crédito)
 - [ ] A ordem é sempre por **fechamento**, nunca por vencimento (o cartão
       pode não ter dia de vencimento)
+- [ ] **Pagamento não quita fatura que fecha depois dele** — em 09/10/2026 só
+      faturas que fecharam até 09/10 podem ser quitadas
 - [ ] A **perna negativa** da transferência nunca quita fatura (só a positiva,
       que é a entrada no cartão)
+- [ ] Transferência da conta **para ela mesma** não quita fatura (as pernas se
+      anulam no saldo); o modal de transferência bloqueia o caso
+- [ ] **As faturas em aberto e o saldo do cartão dão o mesmo número** (é a
+      conferência que o usuário faz)
 
 ### US-14.11 — Avisos que explicam a fatura vazia (Fase 2)
 
@@ -316,8 +330,28 @@ cartão,
 | Compra (data ≤ fechamento do ciclo) | ✅ sim (valor negativo no cartão) |
 | `Transferência` (perna **positiva** no cartão) | ❌ não — é o **pagamento** |
 | `Transferência` (perna negativa) | ❌ não |
-| `Saldo` (ajuste de saldo) | ❌ não |
+| `Saldo` (correção da fatura informada pelo emissor) | ✅ sim — é do ciclo em que foi datado |
 | Lançamento **sem data** | ❌ não — não está em ciclo nenhum |
+
+> ⚠️ **Por que o `Saldo` compõe a fatura** (dados reais de 03/12/2026, NUBANK):
+>
+> ```
+> saldo do cartão ................. -9.003,35
+> compras nas faturas ............. -25.043,03
+> pagamentos (transferências) ..... +19.883,68
+> "Saldo" (Fatura agosto -3.117,00 + Atualização fatura -727,00) = -3.844,00
+> ```
+>
+> ```
+> faturas em aberto COM "Saldo"  =  9.003,35  = saldo do cartão ✓
+> faturas em aberto SEM "Saldo"  =  5.159,35  → sobra 3.844,00 sem
+>                                                 explicação na tela ✗
+> ```
+>
+> No cartão, o lançamento de categoria `Saldo` é a **correção da fatura que o
+> emissor informou** ("Fatura agosto", "Atualização fatura") — é o único jeito
+> de o app conhecer o valor que o emissor realmente cobrou. Regra no backend:
+> `SALDO_COMPOE_FATURA` (`pb_hooks/_contas-domain.js`).
 
 ### Ciclo do cartão
 
@@ -529,10 +563,23 @@ sequenceDiagram
   limite** (o cartão usou menos do que o total em aberto sugere).
 - **Pagamento menor que a tolerância (R$ 0,01)**: não quita fatura, mas
   **não some** — vira `pagamentoExtra`.
-- **Pagamento maior que a fatura**: o excedente vira `pagamentoExtra`
-  (crédito/rotativo) e **libera limite**.
+- **Pagamento maior que a fatura**: a sobra é **adiantamento** (entra na
+  fatura que ainda vai fechar, marcada como `adiantamento`); se não houver
+  fatura que receba, vira `pagamentoExtra` (crédito/rotativo) e **libera
+  limite**.
+- **Pagamento que sobra não pode cair em fatura que fecha depois dele**: em
+  09/10/2026 só faturas que fecharam até 09/10 podem ser quitadas. Sem essa
+  regra a sobra cascateia e o app mostra um pagamento em fatura que o
+  usuário nunca quitou (bug da fatura de 28/11/2026).
+- **Transferência da conta para ela mesma**: as duas pernas se anulam no
+  saldo e o dinheiro nem entra no cartão — **não quita fatura**. O backend
+  só trata a perna positiva como pagamento quando a outra perna está em
+  **outra conta**; o modal de transferência bloqueia o caso.
+- **`Saldo` no cartão**: compõe a fatura do ciclo (é a correção que o
+  emissor informou). É o que faz as faturas em aberto baterem com o saldo do
+  cartão.
 - **Pagamento sem nota**: cai por valor exato ou FIFO (a mais antiga em
-  aberto) — a alocação é sempre determinística, nunca aleatória.
+  aberto que já fechou) — a alocação é sempre determinística, nunca aleatória.
 - **Fatura vencida sem pagamento**: status `vencida`; a `paga` só aparece
   depois de um pagamento real.
 - **Duas faturas com o mesmo restante**: só a nota (`fatura DD/MM/AAAA`)
@@ -570,8 +617,9 @@ sequenceDiagram
   do dashboard com `tipo` / `isCartao` / `excluidoDoTotal`.
   **Fase 2** — o mesmo módulo ganhou as regras de fatura (funções puras):
   `resolveFatura`, `resolveVencimento`, `statusFatura`,
-  `extrairFaturaDaDescricao`, `alocarPagamentos`, `buildFaturas`,
-  `resumoFaturasAbertas`, `findContasSemRegistro`.
+  `extrairFaturaDaDescricao`, `mesmaDataCivil`, `ehPagamentoDoCartao`,
+  `alocarPagamentos`, `buildFaturas`, `resumoFaturasAbertas`,
+  `findContasSemRegistro`.
   ⚠️ A fatura usa **data civil (ISO)**, não o serial do Excel: ela é um eixo
   novo, sem correspondência com a data-chave do orçamento — assim o módulo
   continua independente do `_lancamentos-domain.js` e testável em node.

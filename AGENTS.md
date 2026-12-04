@@ -360,7 +360,7 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. Também lê/cria a aba `Contas` (cache 5min) e cria abas via `batchUpdate addSheet`. |
 | `pb_hooks/_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha: `csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`, `orcamentosUnicos`. É `.js` puro, carregado via `require()` DENTRO do handler (top-level de `.pb.js` não é visível no handler — §6 regra 1). |
 | `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (51 verificações) |
-| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento). `node tests/contas-domain.test.mjs` (48 verificações) |
+| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento, adiantamento). `node tests/contas-domain.test.mjs` (57 verificações) |
 | `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (12 verificações) |
 | `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (28 verificações) |
 
@@ -619,8 +619,32 @@ decide o status da fatura.
 
 ### O que NÃO compõe a fatura
 
-`Transferência` e `Saldo` ficam fora. A **perna positiva** da `Transferência`
-no cartão é o **pagamento** (quita a fatura); a perna negativa nunca quita.
+Só a `Transferência` fica fora. A **perna positiva** da `Transferência` no
+cartão é o **pagamento** (quita a fatura); a perna negativa nunca quita.
+
+⚠️ **A categoria `Saldo` COMPÕE a fatura do cartão** (constante
+`SALDO_COMPOE_FATURA` em `_contas-domain.js`). No cartão, o lançamento de
+categoria `Saldo` é a **correção da fatura que o emissor informou** ("Fatura
+agosto", "Atualização fatura") — é o único jeito de o app conhecer o valor
+que o emissor realmente cobrou.
+
+> **Por que isso é obrigatório** (dados reais de 03/12/2026, NUBANK):
+>
+> ```
+> saldo do cartão ................. -9.003,35
+> compras nas faturas ............. -25.043,03
+> pagamentos (transferências) ..... +19.883,68
+> "Saldo" (Fatura agosto -3.117,00 + Atualização fatura -727,00) = -3.844,00
+> ```
+>
+> ```
+> faturas em aberto COM "Saldo"  =  9.003,35  = saldo do cartão ✓
+> faturas em aberto SEM "Saldo"  =  5.159,35  → sobra 3.844,00 sem
+>                                                 explicação na tela ✗
+> ```
+>
+> Ou seja: **as faturas em aberto e o saldo do cartão têm que dar o mesmo
+> número** — é isso que o usuário confere.
 
 ### Ordem das compras dentro da fatura
 
@@ -631,13 +655,28 @@ desempata quando a data é igual.
 ### Alocação do pagamento (ordem)
 
 1. **Nota na descrição** — a ação "pagar fatura" escreve `fatura DD/MM/AAAA`
-   na descrição → é essa fatura (torna o pagamento determinístico);
-2. **Valor exato** — bate com o restante de uma fatura em aberto → é essa;
+   na descrição → é essa fatura (torna o pagamento determinístico). A nota
+   resolve pelo **fechamento OU pelo vencimento** (o vencimento é o que
+   aparece no título da tela);
+2. **Valor exato** — bate com o restante de uma fatura **já fechada** → é essa;
 3. **FIFO** — a fatura em aberto mais **antiga** (por **fechamento**, nunca por
    vencimento — o cartão pode não ter dia de vencimento) que já fechou até a
    data do pagamento;
-4. **FIFO até hoje** — a mais antiga que já fechou até hoje;
-5. **Excedente** → `pagamentoExtra` (rotativo/crédito, libera limite).
+4. **Sobra = ADIANTAMENTO** — o que passou da fatura mais antiga em aberto foi
+   pago **antes** do fechamento: entra na fatura que ainda vai fechar (a mais
+   antiga em aberto) e é marcado como `adiantamento` (não como `pago`);
+5. **Excedente sem fatura** → `pagamentoExtra` (rotativo/crédito, libera limite).
+
+> ⚠️ **Pagamento NÃO quita fatura que fecha depois dele.** Em 09/10/2026 só
+> podem ser quitadas faturas que fecharam até 09/10. Sem essa regra a sobra
+> "cascateia" e o app mostra um pagamento em fatura que o usuário nunca quitou
+> (foi o bug da fatura de 28/11/2026: "pago R$ 3.843,80" que não existia).
+>
+> ⚠️ **Transferência da conta PARA ELA MESMA não paga fatura** — as duas
+> pernas se anulam no saldo e o dinheiro nem entra no cartão. O backend
+> (`ehPagamentoDoCartao`) só trata a perna positiva como pagamento quando a
+> outra perna da mesma transferência está em **outra conta**; o frontend
+> bloqueia o caso no modal (`transfer-entry-modal.ts`).
 
 > **Limite disponível** = `limite − faturas em aberto + pagamento em excesso +
 > crédito em favor`. O crédito em favor (estorno maior que as compras) também
@@ -664,7 +703,7 @@ desempata quando a data é igual.
     "faturas": [{
       "fechamento": "2026-11-25", "fechamentoLabel": "25/11/2026",
       "vencimento": "2026-12-05", "vencimentoLabel": "05/12/2026",
-      "total": 1200, "pago": 400, "restante": 800,
+      "total": 1200, "pago": 400, "adiantamento": 0, "restante": 800,
       "status": "vencida", "parcial": true, "count": 3,
       "itens": [{ "rowIndex": 12, "data": "10/11/2026 14:28",
                   "descricao": "Mercado", "categoria": "Alimentação",
@@ -687,7 +726,9 @@ desempata quando a data é igual.
   backend devolveu) + botão **Pagar fatura**
 - `src/components/transfer-entry-modal.ts` — `openTransferEntryModal(prefill?)`
   + campo **Nota**: o prefill da fatura (valor, cartão de destino, nota) faz o
-  modal abrir pronto, com o foco no campo que falta (a conta de origem)
+  modal abrir pronto, com o foco no campo que falta (a conta de origem).
+  ⚠️ Bloqueia **origem = destino** (transferência da conta pra ela mesma não
+  move dinheiro e não quita fatura)
 - `src/services/contas.ts` → `getCardInvoices()` (cache
   `CACHE_KEYS.SHEET_CARD_INVOICES`, invalidado a cada lançamento — o
   pagamento da fatura É um lançamento)

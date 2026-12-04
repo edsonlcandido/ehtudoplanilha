@@ -720,7 +720,7 @@
   color: var(--text-color, #333);
 }
 
-.fatura-item__vencimento {
+.fatura-item__fechamento {
   font-size: 0.8rem;
   color: var(--text-muted, #7f8c8d);
 }
@@ -728,6 +728,11 @@
 .fatura-item__credito {
   font-size: 0.8rem;
   color: var(--income-color, #27ae60);
+}
+
+.fatura-item__adiantamento {
+  font-size: 0.8rem;
+  color: var(--text-muted, #7f8c8d);
 }
 
 .fatura-item__acoes {

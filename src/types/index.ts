@@ -161,6 +161,11 @@ export interface Fatura {
   total: number;
   /** quanto já foi pago */
   pago: number;
+  /**
+   * Quanto foi pago ANTES do fechamento desta fatura (adiantamento).
+   * Reduz o `restante`, mas não é pagamento da fatura em si.
+   */
+  adiantamento?: number;
   /** quanto falta pagar */
   restante: number;
   status: FaturaStatus;

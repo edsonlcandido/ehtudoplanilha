@@ -320,6 +320,7 @@ function faturaCrua(fechamento, vencimento, total) {
     vencimento: vencimento,
     total: total,
     pago: 0,
+    adiantamento: 0,
     restante: total,
     status: 'aberta',
     parcial: false,
@@ -531,7 +532,10 @@ check('pagamento abaixo da tolerância não some (vira pagamentoExtra)', () => {
   assert.equal(extra, 0.01);
 });
 
-check('pagamento que não bate não entra em fatura que ainda não fechou', () => {
+check('pagamento que não bate vira ADIANTAMENTO da fatura que ainda vai fechar', () => {
+  // A fatura fecha dia 25/12; o pagamento é de 01/12 (antes do fechamento).
+  // Ele NÃO pode virar "pagamento" da fatura — é adiantamento (o dinheiro já
+  // está no cartão, mas a fatura ainda nem fechou).
   const faturas = [faturaCrua('2026-12-25', '2027-01-05', 100)];
 
   const extra = contas.alocarPagamentos(
@@ -541,13 +545,15 @@ check('pagamento que não bate não entra em fatura que ainda não fechou', () =
   );
 
   assert.equal(faturas[0].pago, 0);
-  assert.equal(faturas[0].restante, 100);
-  assert.equal(extra, 60);
+  assert.equal(faturas[0].adiantamento, 60);
+  assert.equal(faturas[0].restante, 40);
+  assert.equal(extra, 0);
 });
 
-check('pagamento com o valor exato quita a fatura que ainda está fechando', () => {
+check('pagamento com o valor exato de fatura que ainda não fechou vira adiantamento', () => {
   // Pagamento antecipado: o usuário paga exatamente o total da fatura em
-  // curso. O valor bate -> a fatura é quitada (é o que ele quis dizer).
+  // curso. Como a fatura AINDA NÃO FECHOU, não é "pagamento" dela — é
+  // adiantamento (a fatura fica cobrada, sem sobra).
   const faturas = [faturaCrua('2026-12-25', '2027-01-05', 100)];
 
   const extra = contas.alocarPagamentos(
@@ -556,7 +562,8 @@ check('pagamento com o valor exato quita a fatura que ainda está fechando', () 
     HOJE
   );
 
-  assert.equal(faturas[0].pago, 100);
+  assert.equal(faturas[0].pago, 0);
+  assert.equal(faturas[0].adiantamento, 100);
   assert.equal(faturas[0].restante, 0);
   assert.equal(extra, 0);
 });
@@ -614,17 +621,32 @@ check('buildFaturas agrupa as compras pela data de fechamento', () => {
   assert.equal(antiga.count, 2);
 });
 
-check('buildFaturas ignora Transferência e Saldo na composição da fatura', () => {
+check('buildFaturas: Transferência não compõe a fatura (é pagamento)', () => {
   const entries = [
     lancamento('2026-11-10', -100, 'Mercado', 'Alimentação', 'Nubank'),
-    lancamento('2026-11-15', -50, 'Transferência de Carteira', 'Transferência', 'Nubank'),
-    lancamento('2026-11-15', -80, 'Ajuste', 'Saldo', 'Nubank')
+    lancamento('2026-11-15', -50, 'Transferência de Carteira', 'Transferência', 'Nubank')
   ];
 
   const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
 
   assert.equal(cartao.faturas[0].total, 100);
   assert.equal(cartao.faturas[0].count, 1);
+});
+
+check('buildFaturas: "Saldo" compõe a fatura do ciclo (correção do emissor)', () => {
+  // O "Saldo" do cartão é a correção da fatura que o emissor informou
+  // ("Fatura agosto", "Atualização fatura"). Sem isso as faturas em aberto
+  // não fecham com o saldo do cartão.
+  const entries = [
+    lancamento('2026-11-10', -100, 'Mercado', 'Alimentação', 'Nubank'),
+    lancamento('2026-11-15', -80, 'Atualização fatura', 'Saldo', 'Nubank')
+  ];
+
+  const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
+
+  assert.equal(cartao.faturas[0].total, 180);
+  assert.equal(cartao.faturas[0].count, 2);
+  assert.equal(cartao.totalEmAberto, 180);
 });
 
 check('buildFaturas quita a fatura com o pagamento (Transferência positiva)', () => {
@@ -781,6 +803,164 @@ check('findContasSemRegistro aponta as contas dos lançamentos fora do registro'
   const semRegistro = contas.findContasSemRegistro(entries, REGISTRO_CARTAO);
 
   assert.deepEqual(semRegistro, ['Poupança']);
+});
+
+check('REGRESSÃO: pagamento NÃO quita fatura que fecha depois dele', () => {
+  // Este é o bug que fazia a app mostrar "pago R$ 3.843,80" na fatura de
+  // 28/11/2026: a sobra do pagamento cascateava até uma fatura que só
+  // fecharia depois. Pagamento só quita o que já FECHOU.
+  const faturas = [
+    faturaCrua('2026-09-28', '2026-10-05', 100), // já fechada antes do pagamento
+    faturaCrua('2026-11-28', '2026-12-05', 500)  // fecha DEPOIS do pagamento
+  ];
+
+  const extra = contas.alocarPagamentos(
+    faturas,
+    [{ dataCivil: civil('2026-10-10'), valor: 150, descricao: 'Transferência' }],
+    HOJE
+  );
+
+  // a fatura que já fechou levou o pagamento
+  assert.equal(faturas[0].pago, 100);
+  assert.equal(faturas[0].restante, 0);
+
+  // a que fecha depois NÃO aparece como "paga" — é adiantamento
+  assert.equal(faturas[1].pago, 0);
+  assert.equal(faturas[1].adiantamento, 50);
+  assert.equal(faturas[1].restante, 450);
+  assert.equal(extra, 0);
+});
+
+check('a sobra do pagamento vira ADIANTAMENTO da próxima fatura que fecha', () => {
+  const faturas = [
+    faturaCrua('2026-09-28', '2026-10-05', 100),
+    faturaCrua('2026-10-28', '2026-11-05', 400),
+    faturaCrua('2026-11-28', '2026-12-05', 500)
+  ];
+
+  contas.alocarPagamentos(
+    faturas,
+    [{ dataCivil: civil('2026-10-10'), valor: 150, descricao: 'Transferência' }],
+    HOJE
+  );
+
+  // a sobra (50) cobre a fatura que fecha em 28/10 — a mais antiga em aberto
+  assert.equal(faturas[1].adiantamento, 50);
+  assert.equal(faturas[1].restante, 350);
+  // e NÃO pula para a seguinte
+  assert.equal(faturas[2].adiantamento, 0);
+  assert.equal(faturas[2].restante, 500);
+});
+
+check('buildFaturas: transferência do cartão PARA ELE MESMO não quita fatura', () => {
+  // NUBANK → NUBANK: as duas pernas se anulam no saldo e o dinheiro nem
+  // entra no cartão — não pode virar "pagamento de fatura".
+  const entries = [
+    lancamento('2026-11-10', -100, 'Mercado', 'Alimentação', 'Nubank'),
+    lancamento('2026-11-15', 100, 'Transferência Nubank → Nubank', 'Transferência', 'Nubank'),
+    lancamento('2026-11-15', -100, 'Transferência Nubank → Nubank', 'Transferência', 'Nubank')
+  ];
+
+  const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
+
+  assert.equal(cartao.faturas[0].total, 100);
+  assert.equal(cartao.faturas[0].pago, 0);
+  assert.equal(cartao.faturas[0].restante, 100);
+});
+
+check('buildFaturas: pagamento com a outra perna em OUTRA conta quita a fatura', () => {
+  const entries = [
+    lancamento('2026-11-10', -100, 'Mercado', 'Alimentação', 'Nubank'),
+    lancamento('2026-12-06', 100, 'Transferência de Carteira', 'Transferência', 'Nubank'),
+    lancamento('2026-12-06', -100, 'Transferência para Nubank', 'Transferência', 'Carteira')
+  ];
+
+  const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
+
+  assert.equal(cartao.faturas[0].pago, 100);
+  assert.equal(cartao.faturas[0].restante, 0);
+  assert.equal(cartao.faturas[0].status, 'paga');
+});
+
+check('buildFaturas: a nota com o VENCIMENTO também marca a fatura', () => {
+  // Sem a nota, o FIFO pagaria a fatura mais antiga (25/10). A nota
+  // "fatura 05/12/2026" aponta o VENCIMENTO da fatura que fecha em 25/11.
+  const entries = [
+    lancamento('2026-10-10', -100, 'Mercado', 'Alimentação', 'Nubank'),
+    lancamento('2026-11-10', -50, 'Café', 'Alimentação', 'Nubank'),
+    lancamento('2026-12-01', 40, 'Transferência de Carteira — fatura 05/12/2026', 'Transferência', 'Nubank'),
+    lancamento('2026-12-01', -40, 'Transferência para Nubank', 'Transferência', 'Carteira')
+  ];
+
+  const cartao = contas.buildFaturas(entries, REGISTRO_CARTAO, HOJE, {})[0];
+
+  const alvo = cartao.faturas.filter((f) => f.fechamento === '2026-11-25')[0];
+  const antiga = cartao.faturas.filter((f) => f.fechamento === '2026-10-25')[0];
+
+  assert.equal(alvo.pago, 40);
+  assert.equal(alvo.restante, 10);
+  assert.equal(antiga.pago, 0);
+  assert.equal(antiga.restante, 100);
+});
+
+check('CENÁRIO REAL (escala 1:10): as faturas em aberto fecham com o saldo do cartão', () => {
+  // Réplica da planilha real (NUBANK, fecha 28 / vence 5):
+  //   - o "Saldo" do cartão é a correção da fatura que o emissor informou;
+  //   - os pagamentos são transferências de outra conta;
+  //   - o saldo do cartão e as faturas em aberto têm que dar o MESMO número.
+  const registro = [
+    { conta: 'Nubank', tipo: 'CARTAO', isCartao: true, diaFechamento: 28, diaVencimento: 5, limite: 0 },
+    { conta: 'Nuconta', tipo: 'CONTA', isCartao: false, diaFechamento: null, diaVencimento: null, limite: 0 }
+  ];
+
+  const entries = [
+    // ciclo que fecha em 28/08
+    lancamento('2026-08-08', -50, 'Fatura agosto', 'Saldo', 'Nubank', 1),
+    lancamento('2026-08-20', -100, 'Mercado', 'Alimentação', 'Nubank', 2),
+    // ciclo que fecha em 28/09
+    lancamento('2026-08-31', -30, 'Atualização fatura', 'Saldo', 'Nubank', 3),
+    lancamento('2026-09-15', -200, 'Restaurante', 'Alimentação', 'Nubank', 4),
+    // ciclo que fecha em 28/10
+    lancamento('2026-10-10', -300, 'Farmácia', 'Saúde', 'Nubank', 5),
+    // pagamentos (perna positiva no cartão + perna negativa na origem)
+    lancamento('2026-09-07', 200, 'Transferência de Nuconta', 'Transferência', 'Nubank', 6),
+    lancamento('2026-09-07', -200, 'Transferência para Nubank', 'Transferência', 'Nuconta', 7),
+    lancamento('2026-10-09', 180, 'Transferência de Nuconta', 'Transferência', 'Nubank', 8),
+    lancamento('2026-10-09', -180, 'Transferência para Nubank', 'Transferência', 'Nuconta', 9),
+    lancamento('2026-11-05', 300, 'Transferência de Nuconta', 'Transferência', 'Nubank', 10),
+    lancamento('2026-11-05', -300, 'Transferência para Nubank', 'Transferência', 'Nuconta', 11)
+  ];
+
+  const cartao = contas.buildFaturas(entries, registro, HOJE, {})[0];
+
+  // ciclo 28/08: 50 + 100 = 150 → pago pelo pagamento de 07/09
+  const c1 = cartao.faturas.filter((f) => f.fechamento === '2026-08-28')[0];
+  assert.equal(c1.total, 150);
+  assert.equal(c1.pago, 150);
+  assert.equal(c1.restante, 0);
+
+  // ciclo 28/09: 30 + 200 = 230, menos o adiantamento de 50 (pago em 07/09)
+  const c2 = cartao.faturas.filter((f) => f.fechamento === '2026-09-28')[0];
+  assert.equal(c2.total, 230);
+  assert.equal(c2.adiantamento, 50);
+  assert.equal(c2.pago, 180);
+  assert.equal(c2.restante, 0);
+
+  // ciclo 28/10: 300 → pago pelo pagamento de 05/11
+  const c3 = cartao.faturas.filter((f) => f.fechamento === '2026-10-28')[0];
+  assert.equal(c3.total, 300);
+  assert.equal(c3.pago, 300);
+  assert.equal(c3.restante, 0);
+
+  assert.equal(cartao.totalEmAberto, 0);
+  assert.equal(cartao.pagamentoExtra, 0);
+
+  // e o saldo do cartão bate com as faturas em aberto
+  const saldoCartao = entries
+    .filter((e) => e.conta === 'Nubank')
+    .reduce((acc, e) => acc + e.valor, 0);
+  assert.equal(saldoCartao, 0);
+  assert.equal(cartao.totalEmAberto + saldoCartao, 0);
 });
 
 console.log(`\n${passed} verificações passaram.\n`);

@@ -30,8 +30,39 @@ const TIPO_CARTAO = 'CARTAO';
 
 const TIPOS_VALIDOS = [TIPO_CONTA, TIPO_CARTAO];
 
-/** Categorias que NÃO compõem uma fatura (movimentação interna / ajuste). */
-const CATEGORIAS_FORA_DA_FATURA = ['transferência', 'transferencia', 'saldo'];
+/**
+ * Categorias que NÃO compõem uma fatura.
+ *
+ * Só a Transferência fica de fora: a perna que ENTRA no cartão é o PAGAMENTO
+ * da fatura (não uma compra). A categoria "Saldo" COMPÕE a fatura — ver
+ * `SALDO_COMPOE_FATURA`.
+ */
+const CATEGORIAS_FORA_DA_FATURA = ['transferência', 'transferencia'];
+
+/**
+ * Lançamento de categoria "Saldo" no CARTÃO compõe a fatura do ciclo em que
+ * foi datado.
+ *
+ * ⚠️ POR QUE ISSO IMPORTA (dados reais de 03/12/2026, cartão NUBANK):
+ *
+ *   saldo do cartão ................. -9.003,35
+ *   compras nas faturas ............. -25.043,03
+ *   pagamentos (transferências) ..... +19.883,68
+ *   "Saldo" (Fatura agosto  -3.117,00 + Atualização fatura  -727,00)
+ *                                  =  -3.844,00
+ *
+ * As faturas em aberto SÓ fecham com o saldo do cartão se essas duas entradas
+ * "Saldo" entrarem na fatura do ciclo delas:
+ *
+ *   faturas em aberto (com "Saldo")  =  9.003,35  = saldo do cartão ✓
+ *   faturas em aberto (sem "Saldo")  =  5.159,35  → sobra 3.844,00 sem
+ *                                                      explicação na tela
+ *
+ * Na prática o "Saldo" do cartão é a CORREÇÃO DA FATURA que o emissor
+ * informou ("Fatura agosto", "Atualização fatura") — é o único jeito de o
+ * app conhecer o valor que o emissor realmente cobrou.
+ */
+const SALDO_COMPOE_FATURA = true;
 
 /** Tolerância (em R$) para considerar uma fatura quitada. */
 const TOLERANCIA_FATURA = 0.01;
@@ -552,95 +583,192 @@ function ordenarPorFechamento(faturas) {
 }
 
 /**
+ * Verdadeiro quando as duas datas civis são o mesmo instante.
+ *
+ * As duas pernas de uma Transferência são gravadas com a MESMA data — é isso
+ * que permite parear a perna que entra no cartão com a perna que sai da
+ * conta de origem.
+ *
+ * @param {{y,m,d,hh?,mi?,ss?}} a
+ * @param {{y,m,d,hh?,mi?,ss?}} b
+ * @returns {boolean}
+ */
+function mesmaDataCivil(a, b) {
+    if (!a || !b) return false;
+    if (compareCivil(a, b) !== 0) return false;
+
+    // sem hora em um dos lados: compara só o dia
+    if (a.hh === undefined || b.hh === undefined) return true;
+    if (a.hh !== b.hh) return false;
+
+    const ma = a.mi === undefined ? 0 : a.mi;
+    const mb = b.mi === undefined ? 0 : b.mi;
+    if (ma !== mb) return false;
+
+    const sa = a.ss === undefined ? 0 : a.ss;
+    const sb = b.ss === undefined ? 0 : b.ss;
+    return sa === sb;
+}
+
+/**
+ * Uma perna positiva de `Transferência` no cartão só é PAGAMENTO se a outra
+ * perna da mesma transferência estiver em **outra conta**.
+ *
+ * ⚠️ Transferência da conta PARA ELA MESMA (NUBANK → NUBANK) não paga
+ * fatura nenhuma: o dinheiro não entrou no cartão. Sem essa checagem o app
+ * "quita" uma fatura que o usuário nunca pagou — e, como as duas pernas se
+ * anulam no saldo da conta, a tela de faturas e a tela de saldos ficam se
+ * contradizendo (a fatura aparece paga e o saldo continua mostrando a
+ * dívida inteira).
+ *
+ * Quando não existe a outra perna (transferência lançada só pela metade),
+ * mantemos o comportamento antigo: trata como pagamento.
+ *
+ * @param {Array<object>} entries todos os lançamentos
+ * @param {{dataCivil:object, valor:number}} pagamento perna positiva no cartão
+ * @param {string} contaChave chave normalizada da conta do cartão
+ * @returns {boolean} true = é pagamento de verdade
+ */
+function ehPagamentoDoCartao(entries, pagamento, contaChave) {
+    const valor = Math.abs(Number(pagamento.valor) || 0);
+
+    let pernaNaMesmaConta = 0;
+    let pernaEmOutraConta = 0;
+
+    (entries || []).forEach(function (e) {
+        if (!e) return;
+
+        const valorLanc = Number(e.valor) || 0;
+        if (valorLanc >= 0) return; // só interessa a perna negativa
+
+        const categoria = String(e.categoria || '').trim().toLowerCase();
+        if (categoria !== 'transferência' && categoria !== 'transferencia') return;
+
+        if (Math.abs(Math.abs(valorLanc) - valor) > 0.009) return;
+        if (!mesmaDataCivil(e.dataCivil, pagamento.dataCivil)) return;
+
+        if (normalizeContaKey(e.conta) === contaChave) {
+            pernaNaMesmaConta++;
+        } else {
+            pernaEmOutraConta++;
+        }
+    });
+
+    // tem a outra perna em outra conta → pagamento de verdade
+    if (pernaEmOutraConta > 0) return true;
+    // só tem perna na MESMA conta → auto-transferência: não paga fatura
+    if (pernaNaMesmaConta > 0) return false;
+
+    // perna órfã (transferência pela metade): mantém o comportamento antigo
+    return true;
+}
+
+/**
  * Aloca os pagamentos (pernas positivas de Transferência no cartão) nas
  * faturas em aberto.
  *
  * REGRAS (em ordem):
  *  0. a descrição do pagamento marca uma fatura ("fatura 25/11/2026") →
  *     o pagamento é dessa fatura (é o que a ação "Pagar fatura" faz);
- *  1. o valor do pagamento bate EXATAMENTE com o restante de uma fatura em
- *     aberto → é essa (pagamento manual de fatura específica);
- *  2. FIFO: a fatura em aberto mais ANTIGA (por fechamento) que já fechou até
- *     a data do pagamento — é o comportamento dos emissores (o pagamento vai
- *     pra fatura mais antiga em aberto);
- *  3. FIFO: a fatura em aberto mais antiga que já fechou até hoje;
- *  4. o que sobrar (pagamento em excesso, tipo rotativo) vira
- *     `pagamentoExtra`.
+ *  1. o valor do pagamento bate EXATAMENTE com o restante de uma fatura que
+ *     já fechou → é essa (pagamento manual de fatura específica);
+ *  2. FIFO: a fatura já fechada mais ANTIGA (por fechamento) que ainda está
+ *     em aberto — é o comportamento dos emissores (o pagamento vai pra
+ *     fatura mais antiga em aberto);
+ *  3. o que sobrar é PAGAMENTO ADIANTADO: o usuário pagou uma fatura que
+ *     ainda nem fechou. O valor entra na fatura que ainda vai fechar (a mais
+ *     antiga) e é marcado como `adiantamento` — NUNCA como "pago" numa fatura
+ *     que o usuário não pagou;
+ *  4. se não houver fatura nenhuma pra receber, vira `pagamentoExtra`
+ *     (rotativo/crédito, libera limite).
  *
  * ⚠️ A ORDEM É POR FECHAMENTO, nunca por vencimento: o vencimento pode não
  * existir (cartão sem `dia_vencimento`) e, quando existe, não define a
  * ordem FIFO — o que define é o ciclo do cartão.
  *
+ * ⚠️ PAGAMENTO NÃO PAGA FATURA QUE FECHA DEPOIS DELE: em 09/10/2026 o
+ * pagamento só pode quitar faturas que fecharam até 09/10. A sobra é
+ * ADIANTAMENTO (vai pra próxima que fechar). Sem essa regra a sobra
+ * "cascateia" e o app mostra um pagamento em fatura que o usuário nunca
+ * quitou (foi exatamente o que aconteceu na fatura de 28/11/2026).
+ *
  * @param {Array<object>} faturas faturas com `restante` já inicializado
  * @param {Array<{dataCivil:object, valor:number, descricao?:string}>} pagamentos
- * @param {{y,m,d}} [hojeCivil] dia de referência (fallback: dia do servidor)
+ * @param {{y,m,d}} [hojeCivil] dia de referência (mantido na assinatura por
+ *        compatibilidade; a alocação é feita pelo CICLO do cartão, então o
+ *        "hoje" não decide o destino do pagamento)
  * @returns {number} valor que não coube em nenhuma fatura
  */
 function alocarPagamentos(faturas, pagamentos, hojeCivil) {
-    const hoje = hojeCivil || civilToday();
     let extra = 0;
 
     const ordenados = (pagamentos || []).slice().sort(function (a, b) {
         return compareCivil(a.dataCivil, b.dataCivil);
     });
 
+    // Faturas ainda em aberto, da mais antiga (fechamento) pra mais nova.
+    function emAbertoOrdenadas() {
+        return ordenarPorFechamento(faturas.filter(function (f) {
+            return f.restante > TOLERANCIA_FATURA;
+        }));
+    }
+
+    // A fatura JÁ FECHADA (fechou até a data do pagamento) mais antiga em
+    // aberto — é onde o pagamento cai.
+    function alvoFechada(dataPagamento) {
+        const abertas = emAbertoOrdenadas();
+        for (let i = 0; i < abertas.length; i++) {
+            const fechamento = isoToCivil(abertas[i].fechamento);
+            if (!fechamento) continue;
+            if (dataPagamento && compareCivil(fechamento, dataPagamento) > 0) continue;
+            return abertas[i];
+        }
+        return null;
+    }
+
+    // A fatura que ainda vai fechar (a mais antiga em aberto) — destino do
+    // pagamento ADIANTADO.
+    function alvoAdiantamento() {
+        const abertas = emAbertoOrdenadas();
+        return abertas.length ? abertas[0] : null;
+    }
+
     ordenados.forEach(function (pagamento) {
         let restante = Math.abs(Number(pagamento.valor) || 0);
         const faturaMarcada = extrairFaturaDaDescricao(pagamento.descricao);
+        const dataPagamento = pagamento.dataCivil;
 
         // o pagamento pode quitar mais de uma fatura
         while (restante > TOLERANCIA_FATURA) {
-            const emAberto = ordenarPorFechamento(faturas.filter(function (f) {
-                return f.restante > TOLERANCIA_FATURA;
-            }));
-
-            if (emAberto.length === 0) break; // não há fatura que receba
+            let alvo = null;
 
             // 0) fatura marcada na descrição do pagamento
-            let alvo = null;
+            // A marca pode ser o FECHAMENTO (identidade da fatura) ou o
+            // VENCIMENTO (é o que a tela mostra no título) — os dois
+            // resolvem para a mesma fatura.
             if (faturaMarcada) {
-                for (let i = 0; i < emAberto.length; i++) {
-                    if (emAberto[i].fechamento === faturaMarcada) {
-                        alvo = emAberto[i];
-                        break;
-                    }
-                }
+                const marcadas = ordenarPorFechamento(faturas.filter(function (f) {
+                    if (f.restante <= TOLERANCIA_FATURA) return false;
+                    return f.fechamento === faturaMarcada || f.vencimento === faturaMarcada;
+                }));
+                if (marcadas.length) alvo = marcadas[0];
             }
 
-            // 1) correspondência exata de valor
+            // 1) correspondência exata de valor (só entre faturas já fechadas)
             if (!alvo) {
-                for (let i = 0; i < emAberto.length; i++) {
-                    if (Math.abs(emAberto[i].restante - restante) <= TOLERANCIA_FATURA) {
-                        alvo = emAberto[i];
-                        break;
-                    }
-                }
+                const exatas = emAbertoOrdenadas().filter(function (f) {
+                    const fechamento = isoToCivil(f.fechamento);
+                    if (!fechamento) return false;
+                    if (dataPagamento && compareCivil(fechamento, dataPagamento) > 0) return false;
+                    return Math.abs(f.restante - restante) <= TOLERANCIA_FATURA;
+                });
+                if (exatas.length) alvo = exatas[0];
             }
 
             // 2) FIFO: a mais antiga que já fechou até a data do pagamento
-            if (!alvo) {
-                for (let i = 0; i < emAberto.length; i++) {
-                    const fechamento = isoToCivil(emAberto[i].fechamento);
-                    if (fechamento && compareCivil(fechamento, pagamento.dataCivil) <= 0) {
-                        alvo = emAberto[i];
-                        break;
-                    }
-                }
-            }
+            if (!alvo) alvo = alvoFechada(dataPagamento);
 
-            // 3) FIFO: a mais antiga que já fechou até hoje
-            if (!alvo) {
-                for (let i = 0; i < emAberto.length; i++) {
-                    const fechamento = isoToCivil(emAberto[i].fechamento);
-                    if (fechamento && compareCivil(fechamento, hoje) <= 0) {
-                        alvo = emAberto[i];
-                        break;
-                    }
-                }
-            }
-
-            // 4) não cabe em fatura nenhuma (pagamento adiantado/rotativo)
-            if (!alvo) break;
+            if (!alvo) break; // nenhuma fatura fechada em aberto
 
             const alocado = Math.min(restante, alvo.restante);
             alvo.pago = round2(alvo.pago + alocado);
@@ -648,10 +776,22 @@ function alocarPagamentos(faturas, pagamentos, hojeCivil) {
             restante = round2(restante - alocado);
         }
 
-        // Tudo que sobrou (inclusive o resto ABAIXO da tolerância — o centavo
-        // não pode sumir) vira pagamento extra (crédito/rotativo).
+        // 3) SOBRA = PAGAMENTO ADIANTADO (pagou antes do fechamento da fatura
+        // que vai quitar). O valor entra na fatura que ainda vai fechar — a
+        // mais antiga em aberto — e fica marcado como adiantamento.
         if (restante > 0) {
-            extra += restante;
+            if (restante <= TOLERANCIA_FATURA) {
+                // abaixo da tolerância: o centavo não some (vira crédito)
+                extra += restante;
+            } else {
+                const proxima = alvoAdiantamento();
+                if (proxima) {
+                    proxima.adiantamento = round2((proxima.adiantamento || 0) + restante);
+                    proxima.restante = round2(proxima.restante - restante);
+                } else {
+                    extra += restante;
+                }
+            }
         }
     });
 
@@ -725,18 +865,28 @@ function buildFaturas(entries, contas, hojeCivil, opts) {
 
             const categoria = String(e.categoria || '').trim().toLowerCase();
 
-            if (CATEGORIAS_FORA_DA_FATURA.indexOf(categoria) !== -1) {
+            if (categoria === 'transferência' || categoria === 'transferencia') {
                 // Transferência = pagamento da fatura (perna positiva no cartão)
-                if (categoria !== 'saldo' && Number(e.valor) > 0) {
-                    pagamentos.push({
-                        dataCivil: e.dataCivil,
-                        valor: Number(e.valor),
-                        // a descrição pode marcar a fatura ("fatura 25/11/2026")
-                        descricao: e.descricao
-                    });
+                if (Number(e.valor) > 0) {
+                    // ⚠️ só é pagamento se a OUTRA perna da transferência estiver
+                    // em outra conta (NUBANK → NUBANK não paga fatura)
+                    if (ehPagamentoDoCartao(entries, e, chave)) {
+                        pagamentos.push({
+                            dataCivil: e.dataCivil,
+                            valor: Number(e.valor),
+                            // a descrição pode marcar a fatura ("fatura 25/11/2026")
+                            descricao: e.descricao
+                        });
+                    }
                 }
                 return;
             }
+
+            // Categoria "Saldo": é a CORREÇÃO da fatura que o emissor informou
+            // ("Fatura agosto", "Atualização fatura"). Compõe a fatura do
+            // ciclo em que foi datada — sem isso as faturas em aberto não
+            // fecham com o saldo do cartão.
+            if (categoria === 'saldo' && !SALDO_COMPOE_FATURA) return;
 
             const fatura = resolveFatura(e.dataCivil, cartao.diaFechamento);
             if (!fatura) return;
@@ -779,6 +929,9 @@ function buildFaturas(entries, contas, hojeCivil, opts) {
                 vencimentoLabel: vencimento ? labelFromISO(vencimento) : null,
                 total: total,
                 pago: 0,
+                // valor pago ANTES do fechamento desta fatura (adiantamento):
+                // reduz o quanto falta, mas não é "pagamento" da fatura.
+                adiantamento: 0,
                 restante: total,
                 status: 'aberta',
                 parcial: false,
@@ -951,6 +1104,8 @@ module.exports = {
     civilToISO: civilToISO,
     labelFromISO: labelFromISO,
     compareCivil: compareCivil,
+    mesmaDataCivil: mesmaDataCivil,
+    ehPagamentoDoCartao: ehPagamentoDoCartao,
     resolveFatura: resolveFatura,
     resolveVencimento: resolveVencimento,
     statusFatura: statusFatura,
