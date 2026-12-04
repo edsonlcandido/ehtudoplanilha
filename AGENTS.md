@@ -306,7 +306,7 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | GET | `/auth-check` | `auth-check.pb.js` | **Valida a sessão no servidor** (fonte da verdade). 200 = `{success, authenticated, user}`; 401 = token inválido/expirado. Usado pra limpar o `pocketbase_auth` lixo do localStorage. |
 | GET | `/google-oauth-callback` | `google-oauth-callback.pb.js` | Callback OAuth Google |
 | POST | `/google-refresh-token` | `google-refresh-token.pb.js` | Renova access_token |
-| POST | `/provision-sheet` | `provision-sheet.pb.js` | **Cria planilha do zero** no Drive do user (com abas `Lançamentos` + `Categorias` hardcoded, header de Lançamentos e categorias padrão). Idempotente — se já tem `sheet_id`, retorna existing. Nome do endpoint é legado. |
+| POST | `/provision-sheet` | `provision-sheet.pb.js` | **Cria planilha do zero** no Drive do user (abas `Lançamentos` + `Categorias` + `Contas` hardcoded, header de Lançamentos e categorias padrão). Idempotente — se já tem `sheet_id`, retorna existing. Nome do endpoint é legado. Lógica toda em `pb_hooks/_provision-helper.js`: tenta a **Sheets API** e, se o Google recusar (403), cai no **fallback da Drive API** (mesmo escopo `drive.file`) — vide §7.4. |
 | GET | `/list-google-sheets` | `google-endpoints.pb.js` | Lista planilhas do user no Drive |
 | GET | `/get-current-sheet` | `google-endpoints.pb.js` | sheet_id atual do user |
 | POST | `/save-sheet-id` | `google-endpoints.pb.js` | Salva planilha selecionada |
@@ -823,6 +823,48 @@ fatura 05-01-2027      R$ 2.009,15
   (nomes **hardcoded** — vide §8). Depois popula header de `Lançamentos!A1:G1` e
   a lista padrão de categorias em `Categorias!A1:B<n>`. **Não usa template nem copia nada do nosso Drive**.
 
+### 7.4 Criar a planilha (`/provision-sheet`) — Sheets API com fallback na Drive API
+
+> **Por que isso existe**: em 2026-12-04 um usuário novo autorizou o Google e
+> o `POST /provision-sheet` respondeu **403**. O hook antigo logava
+> `Resposta completa: [object Object]` — a mensagem real do Google era
+> **descartada** — e só sabia reagir a 401 (token expirado). Resultado: nem
+> o dev nem o usuário sabiam por que o Google recusou.
+
+Ordem de tentativa (tudo em `pb_hooks/_provision-helper.js`):
+
+1. **Sheets API** — `POST https://sheets.googleapis.com/v4/spreadsheets`
+   (cria o arquivo E as 3 abas de uma vez).
+2. Se o Google responder **401 ou 403** → **renova o token**
+   (`refreshAccessToken`) e tenta **uma** vez. O Google não é consistente em
+   responder 401 vs 403 pra token inválido/revogado.
+3. Se ainda falhar → **fallback da Drive API** — `POST https://www.googleapis.com/drive/v3/files`
+   com `mimeType=application/vnd.google-apps.spreadsheet` (o escopo `drive.file`
+   permite criar arquivo), e as abas são montadas com `spreadsheets.batchUpdate`
+   (`renameSheet` da aba padrão + `addSheet` das outras — o nome da aba padrão
+   varia com o idioma da conta: `Sheet1`/`Planilha1`).
+4. Se falhar nos **dois** caminhos → responde com a mensagem **real** do Google
+   no corpo (`error` + `message` + `hint` + `googleError`) e loga o escopo real
+   do token (`tokeninfo`). O `hint` traduz o erro do Google: escopo insuficiente,
+   API desabilitada no projeto, sem espaço no Drive, app bloqueado ou cota.
+
+> ⚠️ **O front precisa ler `error.response.message`/`error.response.error`** —
+> o SDK do PocketBase só preenche `error.message` com o campo `message` do
+> corpo. Sem isso o usuário vê um toast genérico e o motivo se perde.
+
+**Escopo OAuth: `drive.file` (não sensível).** É o que o app pede em
+`src/config/env.ts` e o que o Google concede. **NÃO trocar por
+`https://www.googleapis.com/auth/spreadsheets`** sem decisão do dono: esse
+escopo é **sensível** e obriga a **verificação do app no Google Cloud**
+(o `drive.file` dispensa). Na prática `drive.file` serve tanto pro
+`spreadsheets.create` quanto pro `files.create` do Drive — e é o que permite
+o fallback acima.
+
+**Diagnóstico rápido de um 403 na criação**: `tokenInfo()` (via
+`https://oauth2.googleapis.com/tokeninfo`) mostra o escopo realmente concedido
+ao token — é a forma de confirmar se o Google recusou por falta de permissão
+(`ACCESS_TOKEN_SCOPE_INSUFFICIENT`) ou por política/cota da conta.
+
 ### Excel Serial (datas)
 
 Datas no Sheets são armazenadas como **Excel Epoch Serial** (dias desde 30/12/1899).
@@ -1231,9 +1273,12 @@ O único var de Vite injetado é `APP_VERSION` (via `define` no
 6. Hook `google-oauth-callback.pb.js` troca code por tokens, salva em `google_infos`
 7. **Frontend** chama `POST /provision-sheet` (vide §6/§7). O hook:
    - Se já tem `sheet_id` salvo → retorna `action: existing` (idempotente)
-   - Senão → cria planilha do zero via Sheets API com as abas `Lançamentos`
-     e `Categorias` hardcoded, popula o header de Lançamentos e a lista
-     padrão de categorias, salva `sheet_id` + `sheet_name` em `google_infos`
+   - Senão → cria planilha do zero via Sheets API com as abas `Lançamentos`,
+     `Categorias` e `Contas` hardcoded, popula o header de Lançamentos e a
+     lista padrão de categorias, salva `sheet_id` + `sheet_name` em `google_infos`
+   - Se o Google recusar (401/403): renova o token e tenta 1x; se ainda assim
+     falhar, cai no fallback da Drive API (mesmo escopo `drive.file`) e só
+     então devolve a mensagem real do Google no corpo (vide §7.4)
 8. Planilha do user pronta pra receber lançamentos
 
 ### 11.2 Adicionar lançamento (fluxo normal)
@@ -1371,6 +1416,7 @@ Frontend faz **DOIS POSTs** sequenciais em `/append-entry`:
 | **`hoje` do cliente** | Toda chamada que dependa de "hoje" manda `hoje=YYYY-MM-DD` (dia local). O fuso do servidor não pode decidir data-chave nem intervalo. |
 | **`USER_ENTERED` no Sheets** | Permite enviar string `"31/10/2025 14:41"` e Sheets converte automaticamente pra serial. |
 | **OAuth login vs OAuth Sheets** | Dois fluxos distintos. Login usa PB nativo + redirect custom. Sheets/Drive usa hook custom `/google-oauth-callback`. |
+| **403 do Google no `/provision-sheet`** | A mensagem real do Google vem no corpo da resposta (`error`/`message`/`hint`) — o SDK do PB só preenche `error.message` com o campo `message`. **NÃO logar `console.log(resposta.json)`**: o PB imprime `[object Object]` e o motivo se perde (foi assim que um 403 ficou sem diagnóstico em 2026-12-04). Use `JSON.stringify`. |
 | **CLIENT_SECRET** | Só no PB (env var ou Admin UI). Nunca no frontend. |
 | **Token no localStorage** | Chave `pocketbase_auth` (gerenciado pelo SDK). NÃO cookie. Token lixo/expirado trava o app — a limpeza mora em `clearSession()` (`src/services/auth.ts`) e no interceptor de 401. |
 | **`afterSend` precisa devolver `data`** | O SDK faz `data = await pb.afterSend(res, data, opts)` — o corpo da resposta é **SUBSTITUÍDO** pelo retorno. Devolver `undefined` faz TODAS as chamadas do SDK devolverem `undefined` (quebra o app inteiro, silenciosamente). |
