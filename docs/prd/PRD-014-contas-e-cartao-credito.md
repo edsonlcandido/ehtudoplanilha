@@ -64,6 +64,10 @@ coluna `orçamento` nem no schema de `Lançamentos`.
   além do saldo. Criar a aba agora com 2 colunas e acrescentar 3 depois
   exigiria migração das planilhas de quem já criou a aba — custo alto,
   benefício zero.
+- **São 5 colunas e não 6.** Não existe "data de corte" do cartão: a regra
+  de fatura é `data ≤ fechamento(M)` → fatura `fechamento(M)`, e quem
+  precisar compensar o comportamento do emissor ajusta a data do
+  lançamento à mão. Ver a decisão completa em "Notas / Pendências".
 - **O efeito do cartão na Fase 1 é um só:** não entrar na soma do saldo total.
   O restante (fatura, vencimento, limite disponível) é Fase 2.
 
@@ -458,6 +462,7 @@ Nenhum campo existente muda de formato → **compatível**.
   - a fatura é **derivada** de `(data da compra, dia_fechamento)`; a
     identidade da fatura é a **data de fechamento**
   - `resolveFatura(civil, cartao)` em `_contas-domain.js` (função pura)
+  - ⚠️ **NÃO existe "data de corte"** — ver a decisão abaixo
   - o **pagamento da fatura é a Transferência que o app já faz** (2 pernas,
     categoria `Transferência`) — não precisa de conceito novo, e não
     duplica despesa
@@ -469,6 +474,23 @@ Nenhum campo existente muda de formato → **compatível**.
     cobre um período "meio a meio", que não mapeia numa gaveta de orçamento)
   - endpoint previsto: `GET /get-card-invoices`
 - **Parcelamento** fica fora: exigiria coluna nova ou convenção de escrita.
+- ⚠️ **Decisão: NÃO modelar "data de corte" do cartão.**
+  - A regra do app é sempre `data da compra ≤ fechamento(M)` → fatura
+    `fechamento(M)`; senão → `fechamento(M+1)`.
+  - Na prática o emissor conta a compra pela data de **postagem**, que
+    costuma ser 1–3 dias depois da compra. Então a fronteira real do ciclo
+    (o "corte") quase nunca coincide com o dia de fechamento.
+  - **Não vamos adicionar coluna nem parâmetro pra isso.** O usuário
+    compensa manualmente: quando o emissor empurra a compra pra fatura
+    anterior, ele edita a data do lançamento (ex.: coloca dia 29 em vez de
+    28) e o app segue a data.
+  - O custo disso é a data exibida do lançamento ficar 1 dia deslocada da
+    data real da compra — trade-off aceito. O benefício: schema enxuto
+    (5 colunas), sem migração de planilha, sem regra extra.
+  - **Não reintroduzir** essa coluna na Fase 2 sem rever esta decisão.
+  - **Limitação conhecida:** compra que o emissor contou numa fatura que já
+    tinha fechado aparece na fatura vizinha. Não há como o app saber — o
+    usuário ajusta a data.
 - **`limite` no Fase 1 não é subtraído** de nada — a "limite disponível"
   (limite − faturas em aberto) depende da Fase 2.
 - O `excludedAccounts` do `localStorage` foi **removido**. Antes, clicar no
