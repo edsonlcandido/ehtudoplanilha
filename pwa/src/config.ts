@@ -82,6 +82,14 @@ export const DASHBOARD_CATEGORIAS_URL: string = isDev
   : '/dashboard/categorias.html'
 
 /**
+ * URL da página de Contas do dashboard (registro de contas + faturas do
+ * cartão de crédito — PRD-014).
+ */
+export const DASHBOARD_CONTAS_URL: string = isDev
+  ? 'http://localhost:5173/dashboard/contas.html'
+  : '/dashboard/contas.html'
+
+/**
  * URL do PWA (compartilhar entre apps: "abrir no celular").
  * - Dev: `http://localhost:5174/pwa/`
  * - Prod: relativo (`/pwa/`)

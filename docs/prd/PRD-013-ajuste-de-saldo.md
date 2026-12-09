@@ -72,6 +72,11 @@ lançamento na mão.
 - [ ] A opção aparece **acima** de "Transferência" no menu
 - [ ] Clicar no card de uma conta na seção "Saldo e contas" (dashboard)
       abre o **mesmo form** já com a conta preenchida
+- [ ] **O foco vai para o campo "Novo saldo"** quando a conta já vem
+      preenchida (ícone ⚖️ do card) — focar o campo de conta abriria o
+      autocomplete de contas em cima do campo que o usuário precisa usar
+- [ ] Aberto pelo menu do FAB (sem conta), o foco vai para o campo **Conta**
+      e o autocomplete lista as contas
 - [ ] O form tem 3 campos: **Conta** (input com autocomplete de contas já
       usadas), **Saldo atual** (somente leitura) e **Novo saldo** (número,
       aceita negativo)

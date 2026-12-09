@@ -306,7 +306,7 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | GET | `/auth-check` | `auth-check.pb.js` | **Valida a sessão no servidor** (fonte da verdade). 200 = `{success, authenticated, user}`; 401 = token inválido/expirado. Usado pra limpar o `pocketbase_auth` lixo do localStorage. |
 | GET | `/google-oauth-callback` | `google-oauth-callback.pb.js` | Callback OAuth Google |
 | POST | `/google-refresh-token` | `google-refresh-token.pb.js` | Renova access_token |
-| POST | `/provision-sheet` | `provision-sheet.pb.js` | **Cria planilha do zero** no Drive do user (com abas `Lançamentos` + `Categorias` hardcoded, header de Lançamentos e categorias padrão). Idempotente — se já tem `sheet_id`, retorna existing. Nome do endpoint é legado. |
+| POST | `/provision-sheet` | `provision-sheet.pb.js` | **Cria planilha do zero** no Drive do user (abas `Lançamentos` + `Categorias` + `Contas` hardcoded, header de Lançamentos e categorias padrão). Idempotente — se já tem `sheet_id`, retorna existing. Nome do endpoint é legado. Lógica toda em `pb_hooks/_provision-helper.js`: tenta a **Sheets API** e, se o Google recusar (403), cai no **fallback da Drive API** (mesmo escopo `drive.file`) — vide §7.4. |
 | GET | `/list-google-sheets` | `google-endpoints.pb.js` | Lista planilhas do user no Drive |
 | GET | `/get-current-sheet` | `google-endpoints.pb.js` | sheet_id atual do user |
 | POST | `/save-sheet-id` | `google-endpoints.pb.js` | Salva planilha selecionada |
@@ -325,6 +325,10 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | GET | `/get-sheet-categories` | `get-sheet-categories.pb.js` | Lista categorias (legado — **só o PWA** consome) |
 | GET | `/get-sheet-categories-complete` | `get-sheet-categories-complete.pb.js` | Categorias com tipo + orcamento |
 | POST | `/post-categories` | `post-categories.pb.js` | Sobrescreve aba Categorias |
+| GET | `/get-contas` | `contas.pb.js` | Registro de contas da aba `Contas` (+ `tabExists`: a aba existe?) |
+| POST | `/post-contas` | `contas.pb.js` | Sobrescreve a aba `Contas` (cria a aba se faltar) |
+| POST | `/ensure-contas-tab` | `contas.pb.js` | Cria a aba `Contas` (idempotente) pra planilha antiga, populada com as contas detectadas |
+| GET | `/get-card-invoices` | `contas.pb.js` | **Faturas dos cartões de crédito** (PRD-014 Fase 2) — deriva das lançamentos + do registro (ver §6.3) |
 | POST | `/analyze-upload` | `analyze.pb.js` | **Análise via n8n (OCR de comprovante)** — monta o contexto e chama o webhook (ver §6.2) |
 | POST | `/analyze-chat` | `analyze.pb.js` | **Análise via n8n (texto natural)** — monta o contexto e chama o webhook (ver §6.2) |
 | GET | `/pwa/{path...}` | `pwa-spa-fallback.pb.js` | SPA fallback pro PWA |
@@ -352,11 +356,13 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | Arquivo | Papel |
 |---|---|
 | `pb_hooks/_lancamentos-domain.js` | **FONTE ÚNICA** das regras: conversão de data, normalização, classificação, filtros, ordenação, agregações, rótulos de tela (`buildActiveFilters`) e datas-chave sugeridas (`resolveProximoOrcamento` / `resolveOrcamentoMesAtual`). É JS puro (CommonJS) — sem `$app`/`$http` — então roda/testa fora do PB. |
-| `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. |
+| `pb_hooks/_contas-domain.js` | Regras do **registro de contas** (aba `Contas`, PRD-014): normalização das linhas, parsing de `tipo`/`dia_fechamento`/`dia_vencimento`/`limite`, comparação de nomes de conta (case-insensitive, **sem acento** — `String.prototype.normalize` NÃO existe no goja, então a dobra é por tabela) e `annotateAccounts` (a regra: **cartão de crédito fica fora do saldo total**). **Fase 2**: as regras de **fatura** (`resolveFatura`, `resolveVencimento`, `statusFatura`, `alocarPagamentos`, `buildFaturas`) — ver §6.3. JS puro, testa fora do PB. |
+| `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. Também lê/cria a aba `Contas` (cache 5min) e cria abas via `batchUpdate addSheet`. |
 | `pb_hooks/_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha: `csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`, `orcamentosUnicos`. É `.js` puro, carregado via `require()` DENTRO do handler (top-level de `.pb.js` não é visível no handler — §6 regra 1). |
-| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (49 verificações) |
+| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (51 verificações) |
+| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento, adiantamento). `node tests/contas-domain.test.mjs` (57 verificações) |
 | `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (12 verificações) |
-| `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (27 verificações) |
+| `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (28 verificações) |
 
 ### DTO do lançamento (o que o backend devolve)
 
@@ -568,6 +574,212 @@ e normalizam no backend com `normalizeWriteDate()`.
 
 ---
 
+## 6.3. Faturas de cartão de crédito (PRD-014, Fase 2)
+
+> **A fatura NÃO é armazenada.** Ela é DERIVADA de
+> `(data da compra, dia_fechamento)`. A identidade da fatura é a **data de
+> fechamento**. `Lançamentos` continua **A:G intocada**.
+
+### Regra de composição
+
+```
+data da compra ≤ fechamento(M)  →  fatura fechamento(M)
+data da compra > fechamento(M)  →  fatura fechamento(M+1)
+```
+
+⚠️ **NÃO existe "data de corte"** — decisão do usuário (PRD-014): quem precisa
+compensar o comportamento do emissor (a compra é contada pela data de
+postagem) **edita a data do lançamento à mão**. Não reintroduzir coluna nem
+parâmetro pra isso.
+
+### Vencimento
+
+O vencimento cai sempre na janela `(fechamento, próximo fechamento]`:
+
+| `dia_fechamento` | `dia_vencimento` | vence |
+|---|---|---|
+| 25 | 5 | **mês seguinte** (fatura que fecha 25/11 → vence 05/12) |
+| 1 | 10 | **mesmo mês** (fatura que fecha 01/11 → vence 10/11) |
+| 25 | 28 | **mesmo mês** (28/11) |
+
+Regra: `diaVencimento >= diaFechamento` → mesmo mês; senão → mês seguinte.
+O dia é clampado no último dia do mês.
+
+### Status
+
+| Status | Quando |
+|---|---|
+| `aberta` | ainda acumulando compras (fecha depois de hoje) |
+| `aguardando` | já fechou, não venceu |
+| `vencida` | venceu sem ser quitada |
+| `paga` | quitada (restante ≤ R$ 0,01) |
+
+O `hoje` é o **dia local do cliente** (query `hoje`); o fuso do servidor não
+decide o status da fatura.
+
+### O que NÃO compõe a fatura
+
+Só a `Transferência` fica fora. A **perna positiva** da `Transferência` no
+cartão é o **pagamento** (quita a fatura); a perna negativa nunca quita.
+
+⚠️ **A categoria `Saldo` COMPÕE a fatura do cartão** (constante
+`SALDO_COMPOE_FATURA` em `_contas-domain.js`). No cartão, o lançamento de
+categoria `Saldo` é o **saldo** da conta — o **valor inicial** dela (a dívida
+que o emissor já tinha cobrado quando o app começou a acompanhar o cartão) ou
+a correção que o emissor informou depois ("Fatura agosto", "Atualização
+fatura"). É o único jeito de o app conhecer o valor que o emissor realmente
+cobrou.
+
+> **O que é a categoria `Saldo`**: é uma categoria/tipo ESPECIAL (tipo `SALDO`
+> na aba `Categorias`, criada pelo `provision-sheet`).
+>
+> - **não é compra nem despesa** — é o **saldo** da conta: o **valor inicial**
+>   de uma conta nova (ou a correção do emissor registrada pelo usuário);
+> - **no cartão** ela compõe a fatura do ciclo em que foi datada;
+> - **no dashboard** o tipo `SALDO` é ignorado no gráfico por categoria (não
+>   aparece como "gasto") — ver `TIPOS_IGNORADOS_NO_GRAFICO`;
+> - ⚠️ **NÃO confundir com o "Ajuste de Saldo" do app**
+>   (`src/components/balance-adjust-modal.ts`): ele ajusta uma conta que **já
+>   existe** e grava a categoria **"Outras"** (comportamento antigo, mantido).
+>   O "Saldo" é só para o **valor inicial**.
+
+> **Por que isso é obrigatório** (dados reais de 03/12/2026, NUBANK):
+>
+> ```
+> saldo do cartão ................. -9.003,35
+> compras nas faturas ............. -25.043,03
+> pagamentos (transferências) ..... +19.883,68
+> "Saldo" (Fatura agosto -3.117,00 + Atualização fatura -727,00) = -3.844,00
+> ```
+>
+> ```
+> faturas em aberto COM "Saldo"  =  9.003,35  = saldo do cartão ✓
+> faturas em aberto SEM "Saldo"  =  5.159,35  → sobra 3.844,00 sem
+>                                                 explicação na tela ✗
+> ```
+>
+> Ou seja: **as faturas em aberto e o saldo do cartão têm que dar o mesmo
+> número** — é isso que o usuário confere.
+
+### Ordem das compras dentro da fatura
+
+As compras de uma fatura saem ordenadas pela **data da compra** (da mais
+antiga pra mais nova), **não** pela linha da planilha — o `rowIndex` só
+desempata quando a data é igual.
+
+### Alocação do pagamento (ordem)
+
+1. **Nota na descrição** — a ação "pagar fatura" escreve `fatura DD/MM/AAAA`
+   na descrição → é essa fatura (torna o pagamento determinístico). A nota
+   resolve pelo **fechamento OU pelo vencimento** (o vencimento é o que
+   aparece no título da tela);
+2. **Valor exato** — bate com o restante de uma fatura **já fechada** → é essa;
+3. **FIFO** — a fatura em aberto mais **antiga** (por **fechamento**, nunca por
+   vencimento — o cartão pode não ter dia de vencimento) que já fechou até a
+   data do pagamento;
+4. **Sobra = ADIANTAMENTO** — o que passou da fatura mais antiga em aberto foi
+   pago **antes** do fechamento: entra na fatura que ainda vai fechar (a mais
+   antiga em aberto) e é marcado como `adiantamento` (não como `pago`);
+5. **Excedente sem fatura** → `pagamentoExtra` (rotativo/crédito, libera limite).
+
+> ⚠️ **Pagamento NÃO quita fatura que fecha depois dele.** Em 09/10/2026 só
+> podem ser quitadas faturas que fecharam até 09/10. Sem essa regra a sobra
+> "cascateia" e o app mostra um pagamento em fatura que o usuário nunca quitou
+> (foi o bug da fatura de 28/11/2026: "pago R$ 3.843,80" que não existia).
+>
+> ⚠️ **Transferência da conta PARA ELA MESMA não paga fatura** — as duas
+> pernas se anulam no saldo e o dinheiro nem entra no cartão. O backend
+> (`ehPagamentoDoCartao`) só trata a perna positiva como pagamento quando a
+> outra perna da mesma transferência está em **outra conta**; o frontend
+> bloqueia o caso no modal (`transfer-entry-modal.ts`).
+
+> **Limite disponível** = `limite − faturas em aberto + pagamento em excesso +
+> crédito em favor`. O crédito em favor (estorno maior que as compras) também
+> libera limite — o cartão usou MENOS do que o total em aberto sugere.
+>
+> ⚠️ Um pagamento abaixo da tolerância (R$ 0,01) **não pode sumir**: ele não
+> quita fatura, mas entra no `pagamentoExtra`.
+
+### Endpoint
+
+**`GET /get-card-invoices`** — query: `hoje` (YYYY-MM-DD, do cliente),
+`fresh=1`, `max` (histórico por cartão, default 24).
+
+```jsonc
+{
+  "success": true,
+  "hoje": "2026-12-03",
+  "faturas": [{
+    "conta": "Nubank", "tipo": "CARTAO", "isCartao": true,
+    "limite": 5000, "limiteDisponivel": 3150,
+    "diaFechamento": 25, "diaVencimento": 5,
+    "semFechamento": false,          // true = falta o dia de fechamento
+    "totalEmAberto": 1850, "qtdEmAberto": 2, "pagamentoExtra": 0,
+    "faturas": [{
+      "fechamento": "2026-11-25", "fechamentoLabel": "25/11/2026",
+      "vencimento": "2026-12-05", "vencimentoLabel": "05/12/2026",
+      "total": 1200, "pago": 400, "adiantamento": 0, "restante": 800,
+      "status": "vencida", "parcial": true, "count": 3,
+      "itens": [{ "rowIndex": 12, "data": "10/11/2026 14:28",
+                  "descricao": "Mercado", "categoria": "Alimentação",
+                  "valor": -500 }]
+    }]
+  }],
+  "resumo": { "totalEmAberto": 1850, "qtdCartoes": 1, "qtdFaturasAbertas": 2 },
+  "contasSemRegistro": ["Poupança"]   // existem nos lançamentos, não no registro
+}
+```
+
+> ⚠️ A fatura usa **data civil (ISO)**, não o serial do Excel: ela é um eixo
+> NOVO, sem correspondência com a data-chave do orçamento. Por isso as regras
+> de fatura vivem em `_contas-domain.js` (independente do
+> `_lancamentos-domain.js`) e o módulo continua testável em node.
+
+### Frontend (Fase 2)
+
+- `src/dashboard/contas.ts` — seção "Faturas dos cartões" (renderiza o que o
+  backend devolveu) + botão **Pagar fatura**
+- `src/components/transfer-entry-modal.ts` — `openTransferEntryModal(prefill?)`
+  + campo **Nota**: o prefill da fatura (valor, cartão de destino, nota) faz o
+  modal abrir pronto, com o foco no campo que falta (a conta de origem).
+  ⚠️ Bloqueia **origem = destino** (transferência da conta pra ela mesma não
+  move dinheiro e não quita fatura)
+- `src/services/contas.ts` → `getCardInvoices()` (cache
+  `CACHE_KEYS.SHEET_CARD_INVOICES`, invalidado a cada lançamento — o
+  pagamento da fatura É um lançamento)
+
+### Card do CARTÃO no dashboard ("Saldo e contas")
+
+> O card de uma conta do tipo **CARTAO** **não mostra o saldo** (o saldo de
+> um cartão é DÍVIDA, não dinheiro na conta): ele mostra as **FATURAS do
+> período** — o mesmo intervalo dos orçamentos em destaque (`hoje-5 ..
+> hoje+35`), pela data de **VENCIMENTO**.
+
+```
+💳 NUBANK
+fatura 05-12-2026      R$ 6.994,00
+fatura 05-01-2027      R$ 2.009,15
+```
+
+- **Sem total e sem o botão ⚖️ (ajuste de saldo)** no card do cartão — o
+  ajuste é de conta (caixa), o cartão só tem fatura.
+- **Backend** (`pb_hooks/get-dashboard-data.pb.js`): cada conta `CARTAO` do
+  `accounts[]` ganha `faturas: [{ dataLabel, total, pago, restante, status,
+  vencimento, fechamento }]` e `semFechamento`.
+  - `dataLabel` = "DD-MM-YYYY" (vencimento; cartão sem dia de vencimento cai
+    no fechamento).
+  - Regra de seleção: `faturasNoIntervalo()` em `pb_hooks/_contas-domain.js`
+    (puro, testável) + `intervalCivil()` em `_lancamentos-domain.js` (mesmos
+    offsets do `intervalSerials`, mas em data civil — a fatura é data civil).
+    ⚠️ Os limites são **ESTRITOS** (`> hoje-5` e `< hoje+35`): a fatura que
+    vence exatamente no limite não entra.
+  - O "hoje" é o do **CLIENTE** (query `hoje`).
+- **Frontend** (`src/components/details.ts`): renderiza a lista de faturas;
+  o CSS é `src/css/components/details.css` (`.details__card--cartao`,
+  `.details__card-fatura`).
+
+---
+
 ## 7. Integração Google
 
 ### OAuth 2.0
@@ -610,6 +822,48 @@ e normalizam no backend com `normalizeWriteDate()`.
   `sheets: [{ properties: { title: "Lançamentos" } }, { properties: { title: "Categorias" } ]`
   (nomes **hardcoded** — vide §8). Depois popula header de `Lançamentos!A1:G1` e
   a lista padrão de categorias em `Categorias!A1:B<n>`. **Não usa template nem copia nada do nosso Drive**.
+
+### 7.4 Criar a planilha (`/provision-sheet`) — Sheets API com fallback na Drive API
+
+> **Por que isso existe**: em 2026-12-04 um usuário novo autorizou o Google e
+> o `POST /provision-sheet` respondeu **403**. O hook antigo logava
+> `Resposta completa: [object Object]` — a mensagem real do Google era
+> **descartada** — e só sabia reagir a 401 (token expirado). Resultado: nem
+> o dev nem o usuário sabiam por que o Google recusou.
+
+Ordem de tentativa (tudo em `pb_hooks/_provision-helper.js`):
+
+1. **Sheets API** — `POST https://sheets.googleapis.com/v4/spreadsheets`
+   (cria o arquivo E as 3 abas de uma vez).
+2. Se o Google responder **401 ou 403** → **renova o token**
+   (`refreshAccessToken`) e tenta **uma** vez. O Google não é consistente em
+   responder 401 vs 403 pra token inválido/revogado.
+3. Se ainda falhar → **fallback da Drive API** — `POST https://www.googleapis.com/drive/v3/files`
+   com `mimeType=application/vnd.google-apps.spreadsheet` (o escopo `drive.file`
+   permite criar arquivo), e as abas são montadas com `spreadsheets.batchUpdate`
+   (`renameSheet` da aba padrão + `addSheet` das outras — o nome da aba padrão
+   varia com o idioma da conta: `Sheet1`/`Planilha1`).
+4. Se falhar nos **dois** caminhos → responde com a mensagem **real** do Google
+   no corpo (`error` + `message` + `hint` + `googleError`) e loga o escopo real
+   do token (`tokeninfo`). O `hint` traduz o erro do Google: escopo insuficiente,
+   API desabilitada no projeto, sem espaço no Drive, app bloqueado ou cota.
+
+> ⚠️ **O front precisa ler `error.response.message`/`error.response.error`** —
+> o SDK do PocketBase só preenche `error.message` com o campo `message` do
+> corpo. Sem isso o usuário vê um toast genérico e o motivo se perde.
+
+**Escopo OAuth: `drive.file` (não sensível).** É o que o app pede em
+`src/config/env.ts` e o que o Google concede. **NÃO trocar por
+`https://www.googleapis.com/auth/spreadsheets`** sem decisão do dono: esse
+escopo é **sensível** e obriga a **verificação do app no Google Cloud**
+(o `drive.file` dispensa). Na prática `drive.file` serve tanto pro
+`spreadsheets.create` quanto pro `files.create` do Drive — e é o que permite
+o fallback acima.
+
+**Diagnóstico rápido de um 403 na criação**: `tokenInfo()` (via
+`https://oauth2.googleapis.com/tokeninfo`) mostra o escopo realmente concedido
+ao token — é a forma de confirmar se o Google recusou por falta de permissão
+(`ACCESS_TOKEN_SCOPE_INSUFFICIENT`) ou por política/cota da conta.
 
 ### Excel Serial (datas)
 
@@ -675,21 +929,54 @@ normalizeWriteDate(raw, comHora)    // payload do form → texto pro Sheets
 **Validação recomendada** (manual na planilha, vide `arquitetura.md` §3.2):
 - Coluna E de Lançamentos → data validation apontando pra `Categorias!A:A`
 
+**Aba `Contas` (A:E)** — registro de contas (PRD-014, Fase 1):
+
+| Col | Campo | Tipo | Notas |
+|---|---|---|---|
+| A | conta | Texto | Chave única (case-insensitive, sem acento). Casa com a coluna B de `Lançamentos` **por nome** |
+| B | tipo | Texto | `CONTA` (padrão) \| `CARTAO` (cartão de crédito) |
+| C | dia_fechamento | Número 1–31 | Define a fatura (Fase 2). Vazio = cartão sem fatura (a UI avisa) |
+| D | dia_vencimento | Número 1–31 | Define o vencimento (Fase 2). Vazio = fatura sem vencimento |
+| E | limite | Número | Limite do cartão (R$). Fase 2 mostra o limite disponível |
+
+> ⚠️ A coluna `conta` de `Lançamentos` **continua texto livre** — o registro
+> não é foreign key. Isso mantém a retrocompatibilidade com planilhas já
+> existentes e não bloqueia lançamento com conta fora do registro.
+> O vínculo é por NOME, comparado de forma tolerante
+> (`_contas-domain.js` → `normalizeContaKey`: lowercase + dobra de acento +
+> trim). Erro de digitação real ("Nubank Gold" vs "Nubank") **não** casa —
+> por isso a Fase 2 devolve `contasSemRegistro` e a UI avisa ("cadastre com o
+> mesmo nome"). Trocar o campo `conta` do formulário por `<select>` do registro
+> é **backlog**.
+
+**Regra da Fase 1:** conta marcada como `CARTAO` **não entra na soma do
+saldo total** — o saldo de um cartão é DÍVIDA (fatura em aberto), não dinheiro
+na conta. A marca é decidida no BACKEND (`annotateAccounts` em
+`_contas-domain.js`) e chega no DTO como `excluidoDoTotal: true`. O frontend
+só obedece a marca (`src/components/details.ts` → `somarSaldoTotal`).
+
+**Regra da Fase 2:** o mesmo registro vira a **fatura** — dia de fechamento
+define o ciclo, dia de vencimento define quando vence, limite define o total
+disponível. Ver §6.3.
+
 ---
 
 ## 8. ⚠️ Contrato de nomes: abas Sheets são hardcoded
 
-> **As abas `Lançamentos` e `Categorias` são parte do CONTRATO DO PRODUTO.**
+> **As abas `Lançamentos`, `Categorias` e `Contas` são parte do CONTRATO DO
+> PRODUTO.**
 > Não usar o `sheet_name` salvo em `google_infos` — é só informativo.
 
 **Aplicar em TODOS os hooks** que mexem com Sheets:
 - `append-entry`, `edit-sheet-entry`, `delete-sheet-entry`
 - `get-sheet-entries`, `get-sheet-categories-complete`
 - `clear-sheet-content` e qualquer outro que referencie aba
+- `contas` (aba `Contas` — `gsheets.CONTAS_SHEET_NAME`)
 
 Sempre usar a constante: `gsheets.SHEET_NAME_DEFAULT` (= `'Lançamentos'`).
 Para categorias, o helper provavelmente tem `CATEGORIES_SHEET_NAME`
 (= `'Categorias'`) — confirmar se existe no `_google-sheets-helper.js`.
+Para contas: `gsheets.CONTAS_SHEET_NAME` (= `'Contas'`).
 
 Se o user renomear a aba na planilha, **ele quebrou a integração** —
 não é config personalizável. Não tem como contornar sem mudar o código.
@@ -710,6 +997,8 @@ salvo, teríamos ambiguidade (duas planilhas com mesmo nome, etc).
 ### Estrutura de arquivos
 - Cada página HTML tem um `<script type="module" src="...">` apontando pro TS
   correspondente. Ex: `dashboard/lancamentos.html` → `dashboard/lancamentos.ts`
+- Páginas do dashboard: `index` (dashboard), `lancamentos`, `categorias`,
+  `contas` (registro de contas/cartões — PRD-014), `configuracao`
 - Componentes ficam em `src/components/*.ts` (são funções, não classes —
   vide `entry-modal.ts`, `lancamentos-list.ts`)
 - Lógica de página fica em `src/dashboard/*.ts` (controller)
@@ -770,6 +1059,31 @@ export class SheetsService {
 - ⚠️ `CacheService.clear(CACHE_KEYS.SHEET_ENTRIES)` **não invalida nada**: a
   chave real é `ehtudoplanilha:sheet-entries:<query>`. Usar sempre
   `clearPrefix` para `sheet-entries` (e para os caches do dashboard).
+
+### Cards personalizados do dashboard (`src/components/custom-cards.ts`)
+
+> Seção **"Meus cards"** — substitui a antiga seção fixa "Gastos por contas"
+> (que saiu em 2026-12-04). Spec: `docs/prd/PRD-015-cards-personalizados-dashboard.md`.
+
+- O botão **+** (`#addCustomCardBtn`) abre um modal com as **mesmas opções do
+  filtro da página de Lançamentos**: conta, categoria, orçamento, busca, data
+  início, data fim + a camada de tipo (consolidados/futuros).
+- O **título do card** é montado pelo BACKEND: `filtros.ativos` (que já vem com
+  o texto pronto — ex.: `NUBANK`, `30/10/2026`, `01/11/2026 — 30/11/2026`,
+  `"mercado"`) unido por `" - "`.
+- O **valor** também vem do backend: `GET /get-sheet-entries` com os filtros do
+  card e `limit=1` (o `resumo.saldo` é a soma do conjunto filtrado INTEIRO, não
+  da página). O frontend **não soma nada**.
+- ⚠️ A personalização é **DO DISPOSITIVO**: `localStorage` na chave
+  `dashboardCustomCards` (`{ id, filtros, nome? }[]`). Não vai pra planilha nem
+  pro servidor — cada navegador tem a sua lista (mesmo contrato do antigo
+  `excludedAccounts`).
+- ⚠️ Bug do framework (picnic.css): ele fixa `height` nos inputs (2.1em) e nos
+  selects (2.2em); com o `box-sizing: border-box` global + o padding do
+  `.form-control`, sobra ~7px de caixa de texto e o **texto do select aparece
+  cortado/esmagado**. A correção é a **altura explícita** no CSS do modal
+  (`#customCardModal .entry-modal__form .form-control { height: 2.75rem }`) —
+  mesma técnica do `.conta-modal__select`.
 
 ### Cache HTTP do site (`?v=` + `Cache-Control`)
 
@@ -959,9 +1273,12 @@ O único var de Vite injetado é `APP_VERSION` (via `define` no
 6. Hook `google-oauth-callback.pb.js` troca code por tokens, salva em `google_infos`
 7. **Frontend** chama `POST /provision-sheet` (vide §6/§7). O hook:
    - Se já tem `sheet_id` salvo → retorna `action: existing` (idempotente)
-   - Senão → cria planilha do zero via Sheets API com as abas `Lançamentos`
-     e `Categorias` hardcoded, popula o header de Lançamentos e a lista
-     padrão de categorias, salva `sheet_id` + `sheet_name` em `google_infos`
+   - Senão → cria planilha do zero via Sheets API com as abas `Lançamentos`,
+     `Categorias` e `Contas` hardcoded, popula o header de Lançamentos e a
+     lista padrão de categorias, salva `sheet_id` + `sheet_name` em `google_infos`
+   - Se o Google recusar (401/403): renova o token e tenta 1x; se ainda assim
+     falhar, cai no fallback da Drive API (mesmo escopo `drive.file`) e só
+     então devolve a mensagem real do Google no corpo (vide §7.4)
 8. Planilha do user pronta pra receber lançamentos
 
 ### 11.2 Adicionar lançamento (fluxo normal)
@@ -1099,6 +1416,7 @@ Frontend faz **DOIS POSTs** sequenciais em `/append-entry`:
 | **`hoje` do cliente** | Toda chamada que dependa de "hoje" manda `hoje=YYYY-MM-DD` (dia local). O fuso do servidor não pode decidir data-chave nem intervalo. |
 | **`USER_ENTERED` no Sheets** | Permite enviar string `"31/10/2025 14:41"` e Sheets converte automaticamente pra serial. |
 | **OAuth login vs OAuth Sheets** | Dois fluxos distintos. Login usa PB nativo + redirect custom. Sheets/Drive usa hook custom `/google-oauth-callback`. |
+| **403 do Google no `/provision-sheet`** | A mensagem real do Google vem no corpo da resposta (`error`/`message`/`hint`) — o SDK do PB só preenche `error.message` com o campo `message`. **NÃO logar `console.log(resposta.json)`**: o PB imprime `[object Object]` e o motivo se perde (foi assim que um 403 ficou sem diagnóstico em 2026-12-04). Use `JSON.stringify`. |
 | **CLIENT_SECRET** | Só no PB (env var ou Admin UI). Nunca no frontend. |
 | **Token no localStorage** | Chave `pocketbase_auth` (gerenciado pelo SDK). NÃO cookie. Token lixo/expirado trava o app — a limpeza mora em `clearSession()` (`src/services/auth.ts`) e no interceptor de 401. |
 | **`afterSend` precisa devolver `data`** | O SDK faz `data = await pb.afterSend(res, data, opts)` — o corpo da resposta é **SUBSTITUÍDO** pelo retorno. Devolver `undefined` faz TODAS as chamadas do SDK devolverem `undefined` (quebra o app inteiro, silenciosamente). |
@@ -1129,6 +1447,7 @@ aberto no staging (bug de 2026-12-01). |
 | `pb_hooks/README.md` | `pb_hooks/` | Documenta endpoints Google OAuth |
 | `tests/lancamentos-domain.test.mjs` | `tests/` | Teste diferencial das regras de lançamentos (backend vs frontend antigo). Rodar: `node tests/lancamentos-domain.test.mjs` |
 | `tests/n8n-helper.test.mjs` | `tests/` | Teste da resolução da URL do n8n (env var) + guarda contra URL hardcoded. Rodar: `node tests/n8n-helper.test.mjs` |
+| `docs/prd/PRD-015-cards-personalizados-dashboard.md` | `docs/prd/` | Spec dos "Meus cards" (cards personalizados do dashboard, personalização no dispositivo) |
 | `pwa/OAUTH_CONFIG.md` | `pwa/` | **Setup OAuth login** do PWA — bem completo |
 | `pwa/ref/20251122 OAUTH_SETUP.md` | `pwa/ref/` | Idem, mais antigo |
 | `pwa/ref/20251122 OAUTH_IMPLEMENTATION_SUMMARY.md` | `pwa/ref/` | Resumo da implementação |

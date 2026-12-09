@@ -70,6 +70,158 @@ export interface CategoryComplete {
   orcamento: number;
 }
 
+// ============================================================================
+// Registro de contas (aba "Contas") — PRD-014
+// ============================================================================
+
+/**
+ * Tipo da conta no registro.
+ *
+ * - `CONTA`  — conta normal (o saldo compõe o saldo total)
+ * - `CARTAO` — cartão de crédito (o saldo é DÍVIDA: não compõe o saldo total)
+ */
+export type TipoConta = 'CONTA' | 'CARTAO';
+
+/**
+ * Conta do registro de contas (aba "Contas" da planilha do usuário).
+ *
+ * A coluna `conta` da aba `Lançamentos` continua texto livre: o registro é
+ * vinculado por NOME (case-insensitive, sem acentos).
+ */
+export interface Conta {
+  conta: string;
+  tipo: TipoConta;
+  isCartao: boolean;
+  /** dia do mês em que a fatura fecha (1–31) — Fase 2 */
+  diaFechamento: number | null;
+  /** dia do mês em que a fatura vence (1–31) — Fase 2 */
+  diaVencimento: number | null;
+  /** limite do cartão (R$) — Fase 2 */
+  limite: number;
+}
+
+/**
+ * Resposta do endpoint /get-contas
+ */
+export interface ContasResponse {
+  success?: boolean;
+  contas: Conta[];
+  /** false = a planilha ainda não tem a aba "Contas" (não é erro) */
+  tabExists: boolean;
+}
+
+/**
+ * Resposta do endpoint /post-contas
+ */
+export interface PostContasResponse {
+  success: boolean;
+  message: string;
+  count: number;
+}
+
+// ============================================================================
+// Faturas de cartão de crédito (PRD-014, Fase 2)
+// ============================================================================
+
+/**
+ * Estado da fatura:
+ *
+ * - `aberta`     — ainda está acumulando compras (fecha depois de hoje)
+ * - `aguardando` — já fechou, mas ainda não venceu
+ * - `vencida`    — venceu e não foi quitada
+ * - `paga`       — quitada
+ */
+export type FaturaStatus = 'aberta' | 'aguardando' | 'vencida' | 'paga';
+
+/**
+ * Compra que compõe uma fatura.
+ */
+export interface FaturaItem {
+  rowIndex: number;
+  data: string | null;
+  descricao: string;
+  categoria: string;
+  valor: number;
+}
+
+/**
+ * Fatura (DERIVADA — não existe na planilha).
+ *
+ * A identidade da fatura é a **data de fechamento**: ela agrupa as compras
+ * cujo `data ≤ fechamento(M)` (e > fechamento do mês anterior).
+ */
+export interface Fatura {
+  /** data de fechamento (identidade da fatura) — "YYYY-MM-DD" */
+  fechamento: string;
+  fechamentoLabel: string;
+  /** data de vencimento — "YYYY-MM-DD" (null se o cartão não tem dia de vencimento) */
+  vencimento: string | null;
+  vencimentoLabel: string | null;
+  /** total da fatura (o que foi comprado) */
+  total: number;
+  /** quanto já foi pago */
+  pago: number;
+  /**
+   * Quanto foi pago ANTES do fechamento desta fatura (adiantamento).
+   * Reduz o `restante`, mas não é pagamento da fatura em si.
+   */
+  adiantamento?: number;
+  /** quanto falta pagar */
+  restante: number;
+  status: FaturaStatus;
+  /** true = pagamento parcial (já pagou algo, mas ainda falta) */
+  parcial: boolean;
+  /** quantidade de compras na fatura */
+  count: number;
+  /** crédito em favor (estorno maior que as compras) */
+  credito?: number;
+  /** compras da fatura (só nas faturas em aberto) */
+  itens?: FaturaItem[];
+}
+
+/**
+ * Faturas de UM cartão de crédito.
+ */
+export interface CardInvoice {
+  conta: string;
+  tipo: TipoConta;
+  isCartao: boolean;
+  limite: number;
+  /**
+   * Limite disponível: `limite − faturas em aberto + pagamento em excesso +
+   * crédito em favor`. `null` se o cartão não tem limite cadastrado.
+   */
+  limiteDisponivel: number | null;
+  diaFechamento: number | null;
+  diaVencimento: number | null;
+  /** true = cartão sem dia de fechamento (não dá pra fechar fatura) */
+  semFechamento: boolean;
+  /** soma do que está em aberto */
+  totalEmAberto: number;
+  /** quantidade de faturas em aberto */
+  qtdEmAberto: number;
+  /** pagamento que não quitou nenhuma fatura (rotativo/crédito) */
+  pagamentoExtra: number;
+  faturas: Fatura[];
+}
+
+/**
+ * Resposta do endpoint /get-card-invoices
+ */
+export interface CardInvoicesResponse {
+  success?: boolean;
+  /** dia de referência (YYYY-MM-DD) */
+  hoje: string;
+  faturas: CardInvoice[];
+  resumo: {
+    totalEmAberto: number;
+    qtdCartoes: number;
+    qtdFaturasAbertas: number;
+  };
+  /** contas que existem nos lançamentos mas NÃO estão no registro de contas */
+  contasSemRegistro: string[];
+}
+
 /**
  * Totais calculados no backend
  */
@@ -159,6 +311,41 @@ export interface SheetEntriesResponse {
 }
 
 // ============================================================================
+// Cards personalizados do dashboard (personalização do DISPOSITIVO)
+// ============================================================================
+
+/**
+ * Filtros de um card personalizado — as mesmas opções do filtro da página de
+ * Lançamentos (conta, categoria, orçamento, período, busca e a camada de tipo).
+ */
+export interface CustomCardFiltros {
+  conta: string;
+  categoria: string;
+  /** serial da data-chave (o value do <select> de orçamento) */
+  orcamento: string;
+  /** "YYYY-MM-DD" */
+  dataInicio: string;
+  /** "YYYY-MM-DD" */
+  dataFim: string;
+  /** busca textual (descrição, categoria, conta...) */
+  q: string;
+  tipo: 'todos' | 'consolidado' | 'futuro' | 'nenhum';
+}
+
+/**
+ * Card personalizado do dashboard.
+ *
+ * ⚠️ Vive no DISPOSITIVO (localStorage): não vai para a planilha nem para o
+ * servidor. Cada navegador tem a sua própria lista.
+ */
+export interface CustomCard {
+  id: string;
+  filtros: CustomCardFiltros;
+  /** rótulo que o usuário deu pro card (opcional) */
+  nome?: string;
+}
+
+// ============================================================================
 // Dashboard
 // ============================================================================
 
@@ -181,12 +368,57 @@ export interface BudgetSummary {
 }
 
 /**
+ * Fatura de cartão de crédito mostrada no card da conta (dashboard).
+ *
+ * Vem do backend (`/get-dashboard-data`): a fatura é DERIVADA dos
+ * lançamentos + do registro de contas, e só entra no card se cair no
+ * intervalo do dashboard (hoje-5 .. hoje+35).
+ */
+export interface AccountFaturaResumo {
+  /** "DD-MM-YYYY" — data que aparece no card (vencimento; fallback: fechamento) */
+  dataLabel: string;
+  /** valor total da fatura */
+  total: number;
+  /** quanto já foi pago */
+  pago: number;
+  /** quanto falta pagar */
+  restante: number;
+  /** 'aberta' | 'aguardando' | 'vencida' | 'paga' */
+  status?: string;
+  /** "YYYY-MM-DD" */
+  vencimento?: string | null;
+  /** "YYYY-MM-DD" */
+  fechamento?: string | null;
+}
+
+/**
  * Saldo agregado por conta
  */
 export interface AccountSummary {
   conta: string;
   total: number;
   count: number;
+  /**
+   * Tipo da conta no registro de contas (aba "Contas").
+   * Vem preenchido pelo backend; `undefined` = sem registro (conta normal).
+   */
+  tipo?: TipoConta;
+  /** conta marcada como cartão de crédito */
+  isCartao?: boolean;
+  /**
+   * true = a conta NÃO compõe o saldo total.
+   *
+   * Regra do backend (PRD-014): cartão de crédito tem saldo = DÍVIDA
+   * (fatura em aberto), não dinheiro na conta.
+   */
+  excluidoDoTotal?: boolean;
+  /**
+   * Faturas do intervalo do dashboard — só existe nas contas do tipo
+   * CARTÃO (é o que o card do cartão mostra no lugar do saldo).
+   */
+  faturas?: AccountFaturaResumo[];
+  /** cartão sem dia de fechamento configurado (não tem fatura) */
+  semFechamento?: boolean;
 }
 
 /**

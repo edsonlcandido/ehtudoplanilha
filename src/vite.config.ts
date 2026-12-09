@@ -33,6 +33,11 @@ const POCKETBASE_CUSTOM_ENDPOINTS = [
   // Categorias
   '/get-sheet-categories-complete',
   '/post-categories',
+  // Contas (registro de contas/cartões de crédito)
+  '/get-contas',
+  '/post-contas',
+  '/ensure-contas-tab',
+  '/get-card-invoices',
   // Análise via n8n (chamada feita pelo backend)
   '/analyze-upload',
   '/analyze-chat',
@@ -109,6 +114,7 @@ export default defineConfig({
         configuracao: resolve(__dirname, 'dashboard/configuracao.html'),
         lancamentos: resolve(__dirname, 'dashboard/lancamentos.html'),
         categorias: resolve(__dirname, 'dashboard/categorias.html'),
+        contas: resolve(__dirname, 'dashboard/contas.html'),
       },
       output: {
         // Remove hash dos nomes dos arquivos

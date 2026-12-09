@@ -475,6 +475,24 @@ function intervalSerials(hojeISO, offsetStart, offsetEnd) {
 }
 
 /**
+ * Intervalo padrão (hoje-5 .. hoje+35) em DATA CIVIL.
+ *
+ * Mesma semântica de `intervalSerials` (mesmos offsets), mas devolvendo
+ * {y,m,d} em vez de serial: é o formato que a FATURA usa (a fatura é data
+ * civil, não serial — ver `_contas-domain.js`).
+ *
+ * @param {string} hojeISO "YYYY-MM-DD" (dia local do cliente)
+ * @returns {{inicio:{y,m,d}, fim:{y,m,d}}}
+ */
+function intervalCivil(hojeISO, offsetStart, offsetEnd) {
+  const serials = intervalSerials(hojeISO, offsetStart, offsetEnd);
+  return {
+    inicio: excelSerialToCivil(serials.startSerial),
+    fim: excelSerialToCivil(serials.endSerial)
+  };
+}
+
+/**
  * "hoje" do servidor em horário local do servidor (fallback quando o
  * cliente não manda o parâmetro `hoje`).
  */
@@ -1134,6 +1152,7 @@ module.exports = {
   applyFilters: applyFilters,
   filterByInterval: filterByInterval,
   intervalSerials: intervalSerials,
+  intervalCivil: intervalCivil,
   parseOrcamentoFiltro: parseOrcamentoFiltro,
 
   // ordenação

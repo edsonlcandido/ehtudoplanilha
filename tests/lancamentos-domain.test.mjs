@@ -544,6 +544,32 @@ check('filtro por intervalo seleciona os mesmos lançamentos do legado', () => {
   );
 });
 
+check('intervalCivil devolve o intervalo padrão (hoje-5 .. hoje+35) em data civil', () => {
+  // O card do cartão no dashboard filtra as faturas por esse intervalo, e a
+  // fatura é data civil (não serial).
+  const iv = domain.intervalCivil('2026-12-04');
+  assert.equal(iv.inicio.y, 2026);
+  assert.equal(iv.inicio.m, 11);
+  assert.equal(iv.inicio.d, 29);
+  assert.equal(iv.fim.y, 2027);
+  assert.equal(iv.fim.m, 1);
+  assert.equal(iv.fim.d, 8);
+});
+
+check('intervalCivil e intervalSerials usam a mesma faixa', () => {
+  const hoje = '2026-03-15';
+  const serials = domain.intervalSerials(hoje);
+  const civil = domain.intervalCivil(hoje);
+  const inicio = domain.excelSerialToCivil(serials.startSerial);
+  const fim = domain.excelSerialToCivil(serials.endSerial);
+  assert.equal(civil.inicio.y, inicio.y);
+  assert.equal(civil.inicio.m, inicio.m);
+  assert.equal(civil.inicio.d, inicio.d);
+  assert.equal(civil.fim.y, fim.y);
+  assert.equal(civil.fim.m, fim.m);
+  assert.equal(civil.fim.d, fim.d);
+});
+
 check('filtro por conta/categoria/orçamento funciona', () => {
   // O backend legado devolvia as entradas em ordem decrescente de rowIndex;
   // o novo normaliza em ordem de planilha e ordena DEPOIS do filtro. Comparamos

@@ -13,6 +13,7 @@
  *
  * API exportada:
  *   - SHEET_NAME_DEFAULT:    nome padrão da aba de lançamentos
+ *   - CONTAS_SHEET_NAME:     nome da aba de contas (registro de contas/cartões)
  *   - getGoogleInfo(userId): retorna registro google_infos ou null
  *   - refreshAccessToken(googleInfo): renova access_token via refresh_token; persiste
  *   - callWithRefresh(googleInfo, { method, url, body }): chama Sheets API com auto-refresh
@@ -20,11 +21,15 @@
  *   - parseRowIndexFromRange(updatedRange): extrai número da linha
  *   - getLancamentosRows(googleInfo, {fresh}): linhas da aba Lançamentos (sem cabeçalho) com cache
  *   - getCategoriasCompletas(googleInfo, {fresh}): categorias com tipo+orçamento, com cache
+ *   - getContasRows(googleInfo, {fresh}): linhas da aba Contas (sem cabeçalho) com cache
+ *   - ensureContasSheet(googleInfo): cria a aba Contas (idempotente) + header
+ *   - listSheetTitles(googleInfo): títulos das abas da planilha
  */
 
 const SHEETS_API_BASE = 'https://sheets.googleapis.com/v4/spreadsheets';
 const OAUTH_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SHEET_NAME_DEFAULT = 'Lançamentos';
+const CONTAS_SHEET_NAME = 'Contas';
 
 function getGoogleInfo(userId) {
   try {
@@ -180,6 +185,7 @@ function parseRowIndexFromRange(updatedRange) {
  */
 const CACHE_TTL_ROWS = 30 * 1000;
 const CACHE_TTL_CATEGORIES = 5 * 60 * 1000;
+const CACHE_TTL_CONTAS = 5 * 60 * 1000;
 
 function storeGet(key) {
   try {
@@ -316,8 +322,256 @@ function getCategoriasCompletas(googleInfo, opts) {
   return { ok: true, status: 200, categorias: categorias, fromCache: false };
 }
 
+// ============================================================================
+// Aba "Contas" (registro de contas / cartões de crédito)
+// ============================================================================
+
+/**
+ * Invalida o cache da aba "Contas".
+ *
+ * Chamado depois de criar a aba ou de sobrescrevê-la — senão o app continuaria
+ * vendo "aba não existe" (ou os dados velhos) por até 5 minutos.
+ *
+ * @param {*} googleInfo registro google_infos
+ */
+function clearContasCache(googleInfo) {
+  const sheetId = googleInfo && googleInfo.get ? googleInfo.get('sheet_id') : null;
+  if (!sheetId) return;
+  storeSet('sheet:' + sheetId + ':contas', null);
+}
+
+/**
+ * Lista os títulos das abas da planilha.
+ *
+ * @param {*} googleInfo registro google_infos
+ * @returns {{ok:boolean, status:number, titles:Array<string>, error:?string}}
+ */
+function listSheetTitles(googleInfo) {
+  if (!googleInfo) {
+    return { ok: false, status: 404, titles: [], error: 'Registro do Google não encontrado' };
+  }
+
+  const sheetId = googleInfo.get('sheet_id');
+  if (!sheetId) {
+    return { ok: false, status: 400, titles: [], error: 'Nenhuma planilha configurada' };
+  }
+
+  const url = SHEETS_API_BASE + '/{SHEET_ID}?fields=sheets.properties.title';
+  const result = callWithRefresh(googleInfo, { method: 'GET', url: url });
+
+  if (!result.ok) {
+    return { ok: false, status: result.status, titles: [], error: result.error };
+  }
+
+  const sheets = (result.data && result.data.sheets) || [];
+  const titles = [];
+  sheets.forEach(function (s) {
+    if (s && s.properties && s.properties.title) {
+      titles.push(String(s.properties.title));
+    }
+  });
+
+  return { ok: true, status: 200, titles: titles, error: null };
+}
+
+/**
+ * Busca as linhas da aba "Contas" (A:E, sem cabeçalho), com cache longo.
+ *
+ * DIFERENÇA PRA `getLancamentosRows`: aqui a aba pode NÃO EXISTIR (planilha
+ * criada antes da feature de contas). Nesse caso o retorno é
+ * `{ ok: true, tabExists: false }` — não é erro, é só "o user ainda não
+ * criou a aba".
+ *
+ * @param {*} googleInfo registro google_infos
+ * @param {{fresh?:boolean}} opts
+ * @returns {{ok:boolean, status:number, rows:Array<Array<any>>,
+ *            tabExists:boolean, error:?string}}
+ */
+function getContasRows(googleInfo, opts) {
+  const options = opts || {};
+  const sheetId = googleInfo.get('sheet_id');
+  if (!sheetId) {
+    return { ok: false, status: 400, rows: [], tabExists: false, error: 'Nenhuma planilha configurada' };
+  }
+
+  const cacheKey = 'sheet:' + sheetId + ':contas';
+
+  if (!options.fresh) {
+    const cached = readCache(cacheKey, CACHE_TTL_CONTAS);
+    if (cached) {
+      return {
+        ok: true,
+        status: 200,
+        rows: cached.rows || [],
+        tabExists: cached.tabExists !== false,
+        fromCache: true,
+        error: null
+      };
+    }
+  }
+
+  const url = buildSheetUrl(
+    CONTAS_SHEET_NAME + '!A2:E',
+    'majorDimension=ROWS'
+  );
+
+  const result = callWithRefresh(googleInfo, { method: 'GET', url: url });
+
+  if (!result.ok) {
+    // A aba pode simplesmente não existir (planilha antiga). Só é erro de
+    // verdade se a aba ESTIVER lá e a leitura falhar por outro motivo.
+    const tabs = listSheetTitles(googleInfo);
+    if (tabs.ok) {
+      const existe = tabs.titles.some(function (t) {
+        return String(t).toLowerCase() === CONTAS_SHEET_NAME.toLowerCase();
+      });
+
+      if (!existe) {
+        const vazio = { rows: [], tabExists: false };
+        writeCache(cacheKey, vazio);
+        return {
+          ok: true,
+          status: 200,
+          rows: [],
+          tabExists: false,
+          fromCache: false,
+          error: null
+        };
+      }
+    }
+
+    return {
+      ok: false,
+      status: result.status,
+      rows: [],
+      tabExists: true,
+      fromCache: false,
+      error: result.error
+    };
+  }
+
+  const values = (result.data && result.data.values) || [];
+  // linha 1 é o cabeçalho (a range já começa em A2, então aqui é tudo dado)
+  const payload = { rows: values, tabExists: true };
+  writeCache(cacheKey, payload);
+
+  return {
+    ok: true,
+    status: 200,
+    rows: values,
+    tabExists: true,
+    fromCache: false,
+    error: null
+  };
+}
+
+/**
+ * Garante que a aba "Contas" exista na planilha (IDEMPOTENTE).
+ *
+ * - Se já existe: não faz nada (devolve `created: false`)
+ * - Se não existe: cria via `batchUpdate addSheet` e escreve o header
+ *
+ * Usado pelo `POST /post-contas` (antes de sobrescrever) e pelo
+ * `POST /ensure-contas-tab` (criação explícita, pré-populada).
+ *
+ * @param {*} googleInfo registro google_infos
+ * @returns {{ok:boolean, status:number, created:boolean, error:?string}}
+ */
+function ensureContasSheet(googleInfo) {
+  if (!googleInfo) {
+    return { ok: false, status: 404, created: false, error: 'Registro do Google não encontrado' };
+  }
+
+  const sheetId = googleInfo.get('sheet_id');
+  if (!sheetId) {
+    return { ok: false, status: 400, created: false, error: 'Nenhuma planilha configurada' };
+  }
+
+  // 1) A aba já existe?
+  const tabs = listSheetTitles(googleInfo);
+  if (tabs.ok) {
+    const existe = tabs.titles.some(function (t) {
+      return String(t).toLowerCase() === CONTAS_SHEET_NAME.toLowerCase();
+    });
+
+    if (existe) {
+      clearContasCache(googleInfo);
+      return { ok: true, status: 200, created: false, alreadyExists: true, error: null };
+    }
+  }
+
+  // 2) Criar a aba (batchUpdate addSheet)
+  const createUrl = SHEETS_API_BASE + '/{SHEET_ID}:batchUpdate';
+  const createResult = callWithRefresh(googleInfo, {
+    method: 'POST',
+    url: createUrl,
+    body: {
+      requests: [
+        {
+          addSheet: {
+            properties: {
+              title: CONTAS_SHEET_NAME
+            }
+          }
+        }
+      ]
+    }
+  });
+
+  if (!createResult.ok) {
+    // Pode ser que a aba JÁ existisse e só a listagem de abas tenha falhado
+    // (erro de rede). Confere de novo antes de devolver erro — senão o
+    // usuário veria "falha ao criar" numa aba que existe.
+    const retry = listSheetTitles(googleInfo);
+    if (retry.ok) {
+      const existe = retry.titles.some(function (t) {
+        return String(t).toLowerCase() === CONTAS_SHEET_NAME.toLowerCase();
+      });
+      if (existe) {
+        clearContasCache(googleInfo);
+        return { ok: true, status: 200, created: false, alreadyExists: true, error: null };
+      }
+    }
+
+    return {
+      ok: false,
+      status: createResult.status,
+      created: false,
+      error: createResult.error
+    };
+  }
+
+  // 3) Header da aba (A1:E1)
+  const contasDomain = require(`${__hooks}/_contas-domain.js`);
+  const header = contasDomain.buildContasHeader();
+
+  const headerUrl = buildSheetUrl(
+    CONTAS_SHEET_NAME + '!A1:E1',
+    'valueInputOption=RAW'
+  );
+  const headerResult = callWithRefresh(googleInfo, {
+    method: 'PUT',
+    url: headerUrl,
+    body: { values: header }
+  });
+
+  if (!headerResult.ok) {
+    return {
+      ok: false,
+      status: headerResult.status,
+      created: true,
+      error: headerResult.error
+    };
+  }
+
+  clearContasCache(googleInfo);
+
+  return { ok: true, status: 200, created: true, alreadyExists: false, error: null };
+}
+
 module.exports = {
   SHEET_NAME_DEFAULT: SHEET_NAME_DEFAULT,
+  CONTAS_SHEET_NAME: CONTAS_SHEET_NAME,
   getGoogleInfo: getGoogleInfo,
   refreshAccessToken: refreshAccessToken,
   callWithRefresh: callWithRefresh,
@@ -326,5 +580,9 @@ module.exports = {
   buildClearUrl: buildClearUrl,
   parseRowIndexFromRange: parseRowIndexFromRange,
   getLancamentosRows: getLancamentosRows,
-  getCategoriasCompletas: getCategoriasCompletas
+  getCategoriasCompletas: getCategoriasCompletas,
+  getContasRows: getContasRows,
+  ensureContasSheet: ensureContasSheet,
+  listSheetTitles: listSheetTitles,
+  clearContasCache: clearContasCache
 };

@@ -76,6 +76,12 @@ export const API_ENDPOINTS = {
   // Categorias (get-sheet-categories-complete.pb.js, post-categories.pb.js)
   getSheetCategoriesComplete: '/get-sheet-categories-complete', // GET - Categorias completas (categoria, tipo, orcamento)
   postCategories: '/post-categories',                 // POST - Atualiza categorias na planilha
+
+  // Contas (contas.pb.js) — registro de contas/cartões de crédito (aba "Contas")
+  getContas: '/get-contas',                          // GET  - Contas do registro + se a aba existe
+  postContas: '/post-contas',                        // POST - Sobrescreve a aba Contas
+  ensureContasTab: '/ensure-contas-tab',              // POST - Cria a aba Contas (planilha antiga)
+  getCardInvoices: '/get-card-invoices',              // GET  - Faturas dos cartões de crédito
 } as const;
 
 /**

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <title>Contas - Planilha Eh Tudo</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/pages/contas.css">
+</head>
+
+<body>
+    <!-- NAV: menu dinâmico -->
+    <nav>
+        <a href="/" class="brand">
+            <span>Planilha Eh Tudo</span>
+        </a>
+        <input id="bmenub" type="checkbox" class="show">
+        <label for="bmenub" class="burger pseudo button">menu</label>
+        <div class="menu user-menu" id="menu-user" role="menubar" aria-label="Menu do usuário"></div>
+    </nav>
+
+    <!-- Container principal com menu lateral -->
+    <div class="app-container">
+        <!-- Menu lateral fixo -->
+        <aside class="sidebar-menu">
+            <a href="index.html" title="Dashboard">
+                <span class="menu-icon">🏠</span>
+                <span class="menu-text">Dashboard</span>
+            </a>
+            <a href="lancamentos.html" title="Lançamentos">
+                <span class="menu-icon">📋</span>
+                <span class="menu-text">Lançamentos</span>
+            </a>
+            <a href="categorias.html" title="Categorias">
+                <span class="menu-icon">🏷️</span>
+                <span class="menu-text">Categorias</span>
+            </a>
+            <a href="contas.html" class="active" title="Contas">
+                <span class="menu-icon">🏦</span>
+                <span class="menu-text">Contas</span>
+            </a>
+            <a href="/pwa" title="Celular">
+                <span class="menu-icon">📱</span>
+                <span class="menu-text">Celular</span>
+            </a>
+        </aside>
+
+        <!-- Conteúdo principal rolável -->
+        <main class="main-content">
+            <section class="section section-light dashboard-main">
+                <div class="container">
+                    <div class="contas__header">
+                        <h2 class="contas__title">Contas</h2>
+                        <p class="contas__description">
+                            Cadastre suas contas e marque quais são cartões de crédito.
+                            O saldo de um cartão é uma <strong>dívida</strong> (fatura em aberto),
+                            então ele fica fora da soma do saldo total.
+                        </p>
+                        <div class="contas__actions">
+                            <button id="refreshContasBtn" class="button">
+                                🔄 Atualizar
+                            </button>
+                            <button id="addContaBtn" class="button primary">
+                                ➕ Nova Conta
+                            </button>
+                            <div id="saveStatus" class="contas__status" style="display: none;">
+                                <span id="saveStatusText">Salvando...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CTA: a planilha ainda não tem a aba "Contas" -->
+                    <div id="createTabPrompt" class="contas__prompt" style="display: none;">
+                        <div class="contas__prompt-icon">🏦</div>
+                        <h3 class="contas__prompt-title">Sua planilha ainda não tem a aba de contas</h3>
+                        <p class="contas__prompt-text">
+                            Podemos criar a aba <strong>Contas</strong> na sua planilha e cadastrar
+                            automaticamente as contas que você já usa nos lançamentos.
+                        </p>
+                        <button id="createTabBtn" class="button primary">
+                            🆕 Criar aba Contas na planilha
+                        </button>
+                    </div>
+
+                    <!-- Indicador de loading -->
+                    <div id="loadingIndicator" class="contas__loading" style="display: none;">
+                        <div class="contas__spinner"></div>
+                        <p>Carregando contas...</p>
+                    </div>
+
+                    <!-- Container principal das contas -->
+                    <div id="contasContainer" class="contas__list">
+                        <!-- Conteúdo será carregado via JavaScript -->
+                    </div>
+
+                    <!-- Faturas dos cartões de crédito (PRD-014, Fase 2) -->
+                    <div id="faturasSection" class="faturas" style="display: none;">
+                        <div class="faturas__header">
+                            <h3 class="faturas__title">Faturas dos cartões</h3>
+                            <p class="faturas__description">
+                                A fatura não é guardada na planilha: ela é <strong>derivada</strong>
+                                das compras. Cada compra cai na fatura que fecha depois dela
+                                (fecha dia 25 → compras até dia 25 vão pra fatura que fecha
+                                no dia 25). O pagamento é a transferência que o app já faz.
+                            </p>
+                        </div>
+
+                        <div id="faturasContainer" class="faturas__list">
+                            <!-- Conteúdo será carregado via JavaScript -->
+                        </div>
+
+                        <div id="contasSemRegistro" class="faturas__aviso" style="display: none;"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal de adicionar/editar conta -->
+    <div id="contaModal" class="conta-modal">
+        <div class="conta-modal__content">
+            <button class="conta-modal__close" id="closeContaModal">×</button>
+            <h3 class="conta-modal__title" id="contaModalTitle">Nova Conta</h3>
+
+            <form id="contaForm" class="conta-modal__form">
+                <div class="conta-modal__field">
+                    <label for="contaName" class="conta-modal__label">Nome da Conta *</label>
+                    <input type="text" id="contaName" class="conta-modal__input"
+                           placeholder="Ex: Carteira, Nubank, Conta Corrente..." required>
+                    <small class="conta-modal__hint">
+                        Use o mesmo nome que você usa no campo <em>conta</em> dos lançamentos.
+                    </small>
+                </div>
+
+                <div class="conta-modal__field">
+                    <label for="contaTipo" class="conta-modal__label">Tipo *</label>
+                    <select id="contaTipo" class="conta-modal__select">
+                        <option value="CONTA">Conta</option>
+                        <option value="CARTAO">Cartão de crédito</option>
+                    </select>
+                    <small class="conta-modal__hint">
+                        Cartões de crédito não entram na soma do saldo total.
+                    </small>
+                </div>
+
+                <!-- Campos de fatura (usados pelas faturas — PRD-014 Fase 2) -->
+                <div id="cartaoFields" class="conta-modal__cartao-fields" style="display: none;">
+                    <div class="conta-modal__grid">
+                        <div class="conta-modal__field">
+                            <label for="contaDiaFechamento" class="conta-modal__label">Dia de fechamento</label>
+                            <input type="number" id="contaDiaFechamento" class="conta-modal__input"
+                                   min="1" max="31" step="1" placeholder="25">
+                        </div>
+                        <div class="conta-modal__field">
+                            <label for="contaDiaVencimento" class="conta-modal__label">Dia de vencimento</label>
+                            <input type="number" id="contaDiaVencimento" class="conta-modal__input"
+                                   min="1" max="31" step="1" placeholder="5">
+                        </div>
+                    </div>
+
+                    <div class="conta-modal__field">
+                        <label for="contaLimite" class="conta-modal__label">Limite do cartão (R$)</label>
+                        <input type="number" id="contaLimite" class="conta-modal__input"
+                               min="0" step="0.01" placeholder="5000">
+                    </div>
+
+                    <p class="conta-modal__note">
+                        ℹ️ O <strong>dia de fechamento</strong> define onde cada compra cai
+                        (a fatura). O <strong>dia de vencimento</strong> é quando ela vence.
+                        O <strong>limite</strong> é o total do cartão — o app mostra quanto
+                        ainda está disponível.
+                    </p>
+                </div>
+
+                <input type="hidden" id="contaEditIndex" value="-1">
+
+                <div class="conta-modal__actions">
+                    <button type="button" class="button" id="cancelContaBtn">Cancelar</button>
+                    <button type="submit" class="button primary" id="saveContaBtn">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de confirmação de exclusão -->
+    <div id="deleteContaModal" class="conta-modal">
+        <div class="conta-modal__content">
+            <button class="conta-modal__close" id="closeDeleteContaModal">×</button>
+            <h3 class="conta-modal__title">Excluir Conta</h3>
+
+            <div class="conta-delete-modal__warning">
+                <span class="conta-delete-modal__warning-icon">⚠️</span>
+                <span class="conta-delete-modal__warning-text">
+                    Esta ação não pode ser desfeita. A conta sai do registro, mas
+                    os lançamentos dela continuam na planilha.
+                </span>
+            </div>
+
+            <div class="conta-delete-modal__name" id="deleteContaName">
+                <!-- Nome da conta será inserido aqui -->
+            </div>
+
+            <input type="hidden" id="deleteContaIndex" value="-1">
+
+            <div class="conta-modal__actions">
+                <button type="button" class="button" id="cancelDeleteContaBtn">Cancelar</button>
+                <button type="button" class="button danger" id="confirmDeleteContaBtn">🗑️ Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Planilha Eh Tudo. Simplificando suas finanças.</p>
+        </div>
+        <p>
+            <small>Produzido por
+                <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small>
+        </p>
+    </footer>
+
+    <script type="module" src="../main.ts"></script>
+    <script type="module" src="./contas.ts"></script>
+</body>
+
+</html>

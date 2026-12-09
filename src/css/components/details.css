@@ -52,22 +52,6 @@
     display: none !important;
 }
 
-/* Seção de gastos por contas (após título "Detalhes orçamentos" e antes dos cards) */
-.dashboard__budget-accounts-section {
-    width: 100%;
-    margin-bottom: 1.5rem;
-    box-sizing: border-box;
-}
-
-.dashboard__budget-accounts-section .details__aggregates {
-    padding: 1rem;
-    border-radius: 8px;
-    background: var(--card-background, #ffffff);
-    border: 1px solid rgba(0,0,0,0.04);
-    box-shadow: 0 1px 6px rgba(0,0,0,0.04);
-    box-sizing: border-box;
-}
-
 /* Título de seção (Detalhes orçamentos) */
 .dashboard__section-title {
     margin: 0 0 1rem 0;
@@ -142,25 +126,67 @@
     position: relative;
 }
 
-.details__card--clickable {
-    cursor: pointer;
-    border: 2px solid rgba(0,0,0,0.06);
-    transition: all 0.2s ease;
-}
-
-.details__card--clickable:hover {
-    border-color: var(--primary-color, #0074d9);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-
 .details__card--selected {
     border-color: var(--primary-color, #0074d9);
     background: rgba(0, 116, 217, 0.05);
 }
 
+/* Cartão de crédito: fora do saldo total por regra do backend (PRD-014).
+   O card não é clicável — a única conta fora do total é o cartão. */
+.details__card--cartao {
+    cursor: default;
+    border: 2px solid rgba(0, 116, 217, 0.35);
+    background: rgba(0, 116, 217, 0.04);
+    /* No lugar do saldo, o card lista as FATURAS do período: layout em coluna */
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+}
+
+.details__card--cartao .details__card-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+/* No cartão não tem valor no fim da linha (o valor é o de cada fatura):
+   o nome fica à esquerda, como no card de conta. */
+.details__card--cartao .details__card-info {
+    justify-content: flex-start;
+}
+
+/* Uma linha por fatura: "fatura 05-12-2026" + valor */
+.details__card-faturas {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.details__card-fatura {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.details__card-fatura__data {
+    color: var(--text-light);
+}
+
+.details__card-fatura__valor {
+    font-weight: 600;
+    color: var(--text-color);
+    white-space: nowrap;
+}
+
+.details__card-faturas__vazio {
+    font-size: 0.8rem;
+    color: var(--text-muted, #999);
+}
+
 .details__card-content {
     flex: 1;
-    cursor: pointer;
 }
 
 .details__card-info {

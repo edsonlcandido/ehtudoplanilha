@@ -215,8 +215,19 @@ async function handleCreateNewSheet(): Promise<void> {
     
   } catch (error: any) {
     console.error('❌ Erro ao criar nova planilha:', error);
+
+    // O backend devolve o motivo REAL do Google (campo `message`/`error` do
+    // corpo da resposta). O SDK do PocketBase só preenche `error.message`
+    // com o campo `message` — sem isso, o usuário só vê um toast genérico
+    // e ninguém descobre por que o Google recusou (ex.: 403).
+    const resposta = error?.response;
+    const motivo = resposta?.message || resposta?.error || error?.message;
+    const dica = resposta?.hint;
+
     showErrorToast(
-      error?.message || 'Erro ao criar planilha. Tente novamente.'
+      [motivo || 'Erro ao criar planilha. Tente novamente.', dica]
+        .filter(Boolean)
+        .join(' ')
     );
   }
 }

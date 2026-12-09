@@ -19,17 +19,23 @@
  *     intervalo: { inicioSerial, fimSerial },
  *     budgets: [{ serial, label, sum, incomes, expenses, count, inInterval }],
  *     budgetsInInterval: [serial...],
- *     accounts: [{ conta, total, count }],
+ *     accounts: [{ conta, total, count, isCartao, excluidoDoTotal,
+ *                  faturas: [{ dataLabel, total, pago, restante, status,
+ *                               vencimento, fechamento }] }],
  *     meta: { contas[], categorias[], descricoes[], orcamentos[] },
  *     resumo: { receitas, despesas, saldo, count },
  *     totalLancamentos
  *   }
+ *
+ * ⚠️ `faturas` só existe nas contas do tipo CARTAO: são as faturas do
+ * intervalo do dashboard (hoje-5 .. hoje+35), pela data de VENCIMENTO.
  */
 
 routerAdd('GET', '/get-dashboard-data', (c) => {
   try {
     const gsheets = require(`${__hooks}/_google-sheets-helper.js`);
     const domain = require(`${__hooks}/_lancamentos-domain.js`);
+    const contasDomain = require(`${__hooks}/_contas-domain.js`);
 
     const auth = c.auth;
     if (!auth || !auth.id) {
@@ -84,7 +90,49 @@ routerAdd('GET', '/get-dashboard-data', (c) => {
     });
 
     // Saldo por conta (todos os lançamentos, inclusive futuros)
-    const accounts = domain.aggregateByAccount(entries);
+    //
+    // Anotado com o REGISTRO DE CONTAS (aba "Contas"): uma conta marcada
+    // como CARTAO recebe `excluidoDoTotal: true` — o saldo de um cartão de
+    // crédito é DÍVIDA (fatura em aberto), não dinheiro na conta, então não
+    // compõe o saldo total. Quem soma é o frontend, obedecendo a marca.
+    //
+    // Se a aba "Contas" não existir (planilha antiga), a lista vem vazia e
+    // nenhuma conta é tratada como cartão — o comportamento é o de sempre.
+    const contasSheet = gsheets.getContasRows(googleInfo, {});
+    const contas = contasSheet.ok ? contasDomain.normalizeContasRows(contasSheet.rows) : [];
+    const accounts = contasDomain.annotateAccounts(
+        domain.aggregateByAccount(entries),
+        contas
+    );
+
+    // Faturas dos CARTÕES no intervalo do dashboard (hoje-5 .. hoje+35).
+    //
+    // O card do cartão no dashboard não mostra o saldo (o saldo de um cartão
+    // é DÍVIDA, não dinheiro na conta): ele mostra as FATURAS do período,
+    // uma linha por fatura ("fatura 05-12-2026 R$ 6.994,00").
+    //
+    // A fatura é DERIVADA (nada é armazenado) e o filtro de intervalo é a
+    // MESMA regra dos orçamentos em destaque — o "hoje" é o do CLIENTE.
+    const faturasPorCartao = contasDomain.buildFaturas(entries, contas, hojeCivil, { maxFaturas: 60 });
+    const cartoesPorChave = {};
+    faturasPorCartao.forEach(function (cartao) {
+        cartoesPorChave[contasDomain.normalizeContaKey(cartao.conta)] = cartao;
+    });
+
+    const intervaloCivil = domain.intervalCivil(hoje);
+    const accountsComFaturas = accounts.map(function (acc) {
+        if (!acc.isCartao) return acc;
+
+        const cartao = cartoesPorChave[contasDomain.normalizeContaKey(acc.conta)];
+        const faturas = contasDomain.faturasNoIntervalo(cartao, intervaloCivil.inicio, intervaloCivil.fim);
+
+        return Object.assign({}, acc, {
+            // Cartão SEM dia de fechamento não tem fatura (o app avisa na
+            // tela de Contas). Aqui a lista vem vazia.
+            semFechamento: !cartao || cartao.semFechamento === true,
+            faturas: faturas
+        });
+    });
 
     return c.json(200, {
       success: true,
@@ -95,7 +143,7 @@ routerAdd('GET', '/get-dashboard-data', (c) => {
       },
       budgets: budgets,
       budgetsInInterval: budgetsInInterval,
-      accounts: accounts,
+      accounts: accountsComFaturas,
       meta: meta,
       // O dashboard não tem filtro de tipo: o total soma tudo, inclusive os
       // lançamentos futuros — igual aos cards por orçamento e ao saldo por

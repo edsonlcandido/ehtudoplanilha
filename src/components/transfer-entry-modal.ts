@@ -1,4 +1,25 @@
 /**
+ * Chave de comparação de nomes de conta (case-insensitive, sem acento).
+ * Mesma regra do backend (`_contas-domain.js` → `normalizeContaKey`).
+ */
+function normalizeContaKey(conta: string): string {
+  const mapa: Record<string, string> = {
+    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+    'ç': 'c', 'ñ': 'n'
+  };
+
+  return String(conta || '')
+    .toLowerCase()
+    .replace(/[áàâãäéèêëíìîïóòôõöúùûüçñ]/g, (c) => mapa[c] || c)
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
  * Componente de Modal para Transferência
  * Form com: data, valor, conta saída, conta entrada, orçamento
  * Categoria sempre "Transferência"
@@ -17,6 +38,26 @@ interface TransferEntryFormData {
   contaSaida: string;
   contaEntrada: string;
   orcamento: string; // DD/MM/YYYY
+  nota: string;      // texto livre (ex.: "fatura 25/11/2026")
+}
+
+/**
+ * Dados pra abrir o modal já preenchido.
+ *
+ * Usado pela ação "Pagar fatura" (PRD-014, Fase 2): o valor, o cartão de
+ * destino e a nota que marca a fatura vêm prontos — o usuário só escolhe de
+ * qual conta sai o dinheiro.
+ */
+export interface TransferPrefill {
+  /** "YYYY-MM-DDTHH:mm" (input datetime-local) */
+  data?: string;
+  valor?: number;
+  contaSaida?: string;
+  contaEntrada?: string;
+  /** "YYYY-MM-DD" (input date) */
+  orcamento?: string;
+  /** nota exibida nas duas pernas da transferência */
+  nota?: string;
 }
 
 /**
@@ -65,7 +106,13 @@ class TransferEntryModal {
                 <label for="transferBudget">Orçamento (data-chave):</label>
                 <input type="date" id="transferBudget" name="orcamento" class="form-control" required>
               </div>
-              
+
+              <div class="form-group">
+                <label for="transferNote">Nota:</label>
+                <input type="text" id="transferNote" name="nota" class="form-control" placeholder="Ex: fatura 25/11/2026" autocomplete="off">
+                <small class="form-hint">A nota entra na descrição do lançamento.</small>
+              </div>
+
               <div id="transferModalFeedback" class="modal-feedback" style="display: none;"></div>
               
               <div class="form-actions">
@@ -296,7 +343,8 @@ class TransferEntryModal {
     const dataStr = formData.get('data') as string;
     const orcamentoStr = formData.get('orcamento') as string;
     const valorStr = formData.get('valor') as string;
-    
+    const notaStr = (formData.get('nota') as string) || '';
+
     // O payload vai no formato do formulário: a normalização pra "DD/MM/YYYY"
     // é feita no BACKEND.
     const data: TransferEntryFormData = {
@@ -305,7 +353,22 @@ class TransferEntryModal {
       contaSaida: formData.get('contaSaida') as string,
       contaEntrada: formData.get('contaEntrada') as string,
       orcamento: orcamentoStr,
+      nota: notaStr.trim(),
     };
+
+    // ⚠️ Transferência da conta PARA ELA MESMA não faz sentido: o dinheiro
+    // nem sai da conta, e (no caso do cartão) ela NÃO quita a fatura — as
+    // duas pernas se anulam no saldo e a fatura continuaria "em aberto".
+    // É quase sempre engano na escolha da conta.
+    const origem = normalizeContaKey((data.contaSaida || '').trim());
+    const destino = normalizeContaKey((data.contaEntrada || '').trim());
+    if (origem && destino && origem === destino) {
+      this.showFeedback(
+        '❌ A conta de origem e a de destino não podem ser a mesma — isso não move dinheiro.',
+        'error'
+      );
+      return;
+    }
 
     await this.submitTransfer(data);
   }
@@ -318,12 +381,17 @@ class TransferEntryModal {
     this.setFormDisabled(true);
 
     try {
+      // A nota (ex.: "fatura 25/11/2026") entra na descrição das DUAS
+      // pernas. É ela que amarra o pagamento à fatura certa (a perna positiva
+      // no cartão é a que quita a fatura).
+      const sufixo = data.nota ? ` — ${data.nota}` : '';
+
       // Primeiro lançamento: Saída (negativo)
       const payloadSaida = {
         data: data.data,
         conta: data.contaSaida,
         valor: -Math.abs(data.valor), // Garante que seja sempre negativo
-        descricao: `Transferência para ${data.contaEntrada}`,
+        descricao: `Transferência para ${data.contaEntrada}${sufixo}`,
         categoria: 'Transferência',
         orcamento: data.orcamento,
       };
@@ -338,7 +406,7 @@ class TransferEntryModal {
         data: data.data,
         conta: data.contaEntrada,
         valor: Math.abs(data.valor), // Garante que seja sempre positivo
-        descricao: `Transferência de ${data.contaSaida}`,
+        descricao: `Transferência de ${data.contaSaida}${sufixo}`,
         categoria: 'Transferência',
         orcamento: data.orcamento,
       };
@@ -406,30 +474,82 @@ class TransferEntryModal {
 
   /**
    * Abre o modal
+   *
+   * @param prefill dados prontos (usado pela ação "Pagar fatura")
    */
-  open(): void {
+  open(prefill?: TransferPrefill): void {
     if (!this.modal) return;
-    
-    console.log('[TransferEntryModal] Modal aberto');
+
+    console.log('[TransferEntryModal] Modal aberto', prefill ? '(com prefill)' : '');
     this.modal.style.display = 'flex';
     this.modal.setAttribute('aria-hidden', 'false');
-    
+
     // Adiciona classe ao botão FAB
     const fabBtn = document.getElementById('openEntryModal');
     if (fabBtn) {
       fabBtn.classList.add('modal-open');
       console.log('[TransferEntryModal] ✅ Classe modal-open adicionada ao botão FAB');
     }
-    
+
     // Preenche data atual
     this.fillCurrentDateTime();
-    
+
     // Preenche próximo orçamento
     this.fillNextBudget();
-    
+
+    if (prefill) {
+      this.applyPrefill(prefill);
+      // Com prefill, o que falta pro usuário é o que está vazio
+      // (normalmente a conta de origem do dinheiro).
+      this.focusFirstEmptyField();
+      return;
+    }
+
     // Foca no primeiro campo
     const firstInput = this.form?.querySelector('input') as HTMLInputElement;
     firstInput?.focus();
+  }
+
+  /**
+   * Aplica os dados prontos no formulário
+   */
+  private applyPrefill(prefill: TransferPrefill): void {
+    const dataInput = document.getElementById('transferDate') as HTMLInputElement;
+    const valorInput = document.getElementById('transferValue') as HTMLInputElement;
+    const contaSaidaInput = document.getElementById('transferAccountOut') as HTMLInputElement;
+    const contaEntradaInput = document.getElementById('transferAccountIn') as HTMLInputElement;
+    const orcamentoInput = document.getElementById('transferBudget') as HTMLInputElement;
+    const notaInput = document.getElementById('transferNote') as HTMLInputElement;
+
+    if (dataInput && prefill.data) dataInput.value = prefill.data;
+    if (valorInput && prefill.valor !== undefined) {
+      valorInput.value = String(prefill.valor);
+    }
+    if (contaSaidaInput && prefill.contaSaida) contaSaidaInput.value = prefill.contaSaida;
+    if (contaEntradaInput && prefill.contaEntrada) {
+      contaEntradaInput.value = prefill.contaEntrada;
+    }
+    if (orcamentoInput && prefill.orcamento) orcamentoInput.value = prefill.orcamento;
+    if (notaInput && prefill.nota) notaInput.value = prefill.nota;
+  }
+
+  /**
+   * Foca no primeiro campo vazio do formulário
+   */
+  private focusFirstEmptyField(): void {
+    const inputs = Array.from(
+      (this.form?.querySelectorAll('input') || [])
+    ) as HTMLInputElement[];
+
+    for (const input of inputs) {
+      if (input.type === 'hidden') continue;
+      if (!input.value) {
+        input.focus();
+        return;
+      }
+    }
+
+    inputs[0]?.focus();
   }
 
   /**
@@ -509,14 +629,16 @@ export async function initTransferEntryModal(callback?: OnEntryAddedCallback): P
 
 /**
  * Abre o modal
+ *
+ * @param prefill dados prontos (usado pela ação "Pagar fatura")
  */
-export function openTransferEntryModal(): void {
+export function openTransferEntryModal(prefill?: TransferPrefill): void {
   if (!modalInstance) {
     console.error('[TransferEntryModal] Modal não inicializado. Chame initTransferEntryModal() primeiro.');
     return;
   }
-  
-  modalInstance.open();
+
+  modalInstance.open(prefill);
 }
 
 /**

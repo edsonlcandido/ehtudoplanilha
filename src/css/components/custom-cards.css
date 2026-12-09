@@ -1,0 +1,117 @@
+/* Cards personalizados do dashboard (personalização do DISPOSITIVO)
+   Substituem a antiga seção fixa "Gastos por contas". */
+
+/* Seção dos cards personalizados */
+.dashboard__custom-cards-section {
+    width: 100%;
+    margin-bottom: 1.5rem;
+    box-sizing: border-box;
+}
+
+/* Cabeçalho: título + botão "+" */
+.dashboard__custom-cards-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+/* Os cards fluem em linhas (o card em si é o mesmo dos cards de conta) */
+.dashboard__custom-cards-section .details__cards {
+    grid-template-columns: repeat(auto-fill, minmax(298px, 1fr));
+}
+
+.dashboard__custom-cards-header .dashboard__section-title {
+    margin: 0;
+}
+
+/* Botão "+" de adicionar card */
+.dashboard__custom-cards-header .button {
+    min-width: 2.4rem;
+    padding: 0.35rem 0.75rem;
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+/* Estado vazio (nenhum card criado) */
+.custom-cards__empty {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border-radius: 8px;
+    background: var(--card-background, #ffffff);
+    border: 1px dashed rgba(0, 0, 0, 0.12);
+    color: var(--text-light, #7f8c8d);
+    font-size: 0.9rem;
+}
+
+/* Card: usa a aparência dos cards de conta (details__card) */
+.custom-card {
+    min-width: 298px;
+}
+
+/* O título do card pode ser longo (conta + orçamento + período): ele quebra,
+   mas o VALOR nunca quebra em duas linhas ("-R$" / "890,00"). */
+.custom-card .details__card-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.custom-card .details__card-value {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* While o valor carrega */
+.custom-card__value {
+    color: var(--text-light, #7f8c8d);
+}
+
+/* Botão de remover o card */
+.custom-card__remove {
+    color: var(--expense-color, #d9534f);
+}
+
+.custom-card__remove:hover {
+    background: var(--expense-color, #d9534f);
+    border-color: var(--expense-color, #d9534f);
+    color: #fff;
+}
+
+/* Controles do modal.
+   O framework (picnic.css) fixa `height` nos inputs (2.1em) e nos selects
+   (2.2em). Com o `box-sizing: border-box` global e o padding do
+   `.form-control` (0.75rem), sobra ~7px de caixa de texto e o RÓTULO DO
+   SELECT APARECE ESMAGADO (parece pontilhado). Aqui a altura é explícita e
+   igual para todos os controles do modal. */
+#customCardModal .entry-modal__form .form-control {
+    height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    line-height: 1.5;
+}
+
+/* Selects do modal: o framework deixa o <select> sem appearance e sem a
+   seta — aqui a seta volta. */
+#customCardModal .entry-modal__form select.form-control {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-color: var(--white-color, #fff);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 12px;
+    padding-right: 2.5rem;
+    cursor: pointer;
+}
+
+/* No mobile os cards ocupam a largura toda */
+@media (max-width: 768px) {
+    .dashboard__custom-cards-section .details__cards {
+        grid-template-columns: 1fr;
+    }
+
+    .custom-card {
+        min-width: 0;
+    }
+}

@@ -126,6 +126,9 @@ export class SheetsService {
       CacheService.clearPrefix(CACHE_KEYS.DASHBOARD_DETAILS);
       CacheService.clear(CACHE_KEYS.SHEET_CATEGORIES);
       CacheService.clear(CACHE_KEYS.SHEET_CATEGORIES_COMPLETE);
+      // As faturas do cartão são DERIVADAS dos lançamentos: pagar a fatura
+      // (que é uma Transferência) muda o status dela na hora.
+      CacheService.clear(CACHE_KEYS.SHEET_CARD_INVOICES);
     } catch (error) {
       console.error('[SheetsService] Erro ao adicionar lançamento:', error);
       throw error;

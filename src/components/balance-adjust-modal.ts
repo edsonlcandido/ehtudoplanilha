@@ -12,6 +12,11 @@
  *   - orçamento : data-chave do mês corrente
  *
  * Exemplo: saldo atual -3200, novo saldo -4000 -> lançamento de -800.
+ *
+ * ⚠️ A CATEGORIA É "Outras" — este é o AJUSTE de uma conta que já existe.
+ * Não confunda com a categoria especial "Saldo" (tipo SALDO), que é o
+ * **valor inicial** da conta e compõe a fatura do cartão (ver AGENTS.md
+ * §6.3). São coisas diferentes: o ajuste não muda esse comportamento.
  */
 
 import type { OnEntryAddedCallback, LancamentosMeta } from '../types';
@@ -23,7 +28,11 @@ import { formatarMoeda } from './financial-cards';
 let modalInstance: BalanceAdjustModal | null = null;
 
 /**
- * Categoria usada no lançamento de ajuste (categoria padrão da planilha)
+ * Categoria usada no lançamento de ajuste de uma conta que JÁ EXISTE.
+ *
+ * ⚠️ É "Outras" (categoria comum) — o comportamento antigo, que não muda.
+ * A categoria especial "Saldo" (SALDO) é o **valor inicial** da conta e não
+ * se mistura com o ajuste (ver AGENTS.md §6.3).
  */
 const CATEGORIA_AJUSTE = 'Outras';
 
@@ -622,10 +631,22 @@ class BalanceAdjustModal {
       this.updatePreview();
     });
 
-    // Foca no campo de conta
+    // Foca o campo certo para o contexto:
+    //
+    // - com a conta JÁ ESCOLHIDA (ícone ⚖️ do card do dashboard), o foco vai
+    //   direto no "Novo saldo". Focar no campo de conta abriria o autocomplete
+    //   de contas por cima do campo que o usuário precisa preencher;
+    // - sem conta (menu FAB "Ajuste de saldo"), o foco vai no campo de conta,
+    //   que é o primeiro passo — e aí o autocomplete faz sentido.
     setTimeout(() => {
       const accountInput = document.getElementById('balanceAdjustAccount') as HTMLInputElement;
-      accountInput?.focus();
+      const targetInput = document.getElementById('balanceAdjustTarget') as HTMLInputElement;
+
+      if (conta) {
+        targetInput?.focus();
+      } else {
+        accountInput?.focus();
+      }
     }, 100);
   }
 

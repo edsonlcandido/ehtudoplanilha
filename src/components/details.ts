@@ -54,30 +54,26 @@ export async function inicializarDetalhes(
   // Últimos detalhes recebidos do backend (pra desenhar os lançamentos da categoria)
   let currentDetails: DashboardDetails | null = null;
 
-  // Estado das contas excluídas do saldo total (útil para cartões de crédito)
-  // Carrega do localStorage
-  const STORAGE_KEY = 'excludedAccounts';
-  const loadExcludedAccounts = (): Set<string> => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        return new Set(JSON.parse(stored));
-      }
-    } catch (error) {
-      console.error('Erro ao carregar contas excluídas:', error);
-    }
-    return new Set<string>();
-  };
-
-  const saveExcludedAccounts = (accounts: Set<string>): void => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(accounts)));
-    } catch (error) {
-      console.error('Erro ao salvar contas excluídas:', error);
-    }
-  };
-
-  const excludedAccounts = loadExcludedAccounts();
+  /*
+   * ⚠️ REMOVIDO (PRD-014): a exclusão MANUAL de contas do saldo total.
+   *
+   * Antes, clicar no card de uma conta a tirava do total, e a lista ficava
+   * salva no localStorage (`excludedAccounts`). Isso dava dois problemas:
+   * a exclusão era por navegador (não viajava entre dispositivos) e não
+   * tinha relação nenhuma com a conta ser um cartão de crédito.
+   *
+   * Agora a única conta fora do saldo total é o CARTÃO DE CRÉDITO — e essa
+   * marca vem do BACKEND (registro de contas, aba "Contas" → `excluidoDoTotal`).
+   * O card não é mais clicável.
+   *
+   * A chave antiga é removida do localStorage pra não deixar lixo.
+   */
+  const STORAGE_KEY_LEGADO = 'excludedAccounts';
+  try {
+    localStorage.removeItem(STORAGE_KEY_LEGADO);
+  } catch (error) {
+    console.error('Erro ao limpar contas excluídas (legado):', error);
+  }
 
   /**
    * Renderiza o gráfico de despesas por tipo
@@ -103,6 +99,21 @@ export async function inicializarDetalhes(
   };
 
   /**
+   * Soma o saldo das contas que COMPÕEM o saldo total.
+   *
+   * A única conta fora do total é o CARTÃO DE CRÉDITO — o saldo de um cartão
+   * é DÍVIDA (fatura em aberto), não dinheiro na conta. A marca vem do
+   * BACKEND (`excluidoDoTotal` no DTO das contas, PRD-014): a regra é do
+   * servidor, o frontend só obedece.
+   */
+  const somarSaldoTotal = (): number => {
+    return accounts.reduce((acc, item) => {
+      if (item.excluidoDoTotal) return acc;
+      return acc + item.total;
+    }, 0);
+  };
+
+  /**
    * ✨ Renderiza TODAS as contas (sem filtro de budget)
    * Agora renderiza na seção dashboard__balance-section ao invés de dentro do container details
    */
@@ -116,13 +127,8 @@ export async function inicializarDetalhes(
       elAggregates.classList.remove('loading');
     }
 
-    // Calcula saldo total excluindo contas desmarcadas
-    const saldoTotal = accounts.reduce((acc, item) => {
-      if (excludedAccounts.has(item.conta)) {
-        return acc; // Não adiciona se a conta está excluída
-      }
-      return acc + item.total;
-    }, 0);
+    // Calcula saldo total (cartões de crédito e exclusões manuais fora)
+    const saldoTotal = somarSaldoTotal();
 
     if (elSaldo) {
       elSaldo.textContent = formatarMoeda(saldoTotal);
@@ -132,19 +138,79 @@ export async function inicializarDetalhes(
     if (elAccounts) {
       elAccounts.innerHTML = '';
 
-      accounts.forEach(({ conta, total }) => {
+      accounts.forEach((item) => {
+        const conta = item.conta;
+        const total = item.total;
+        const isCartao = item.isCartao === true;
+
         const card = document.createElement('div');
-        const isExcluded = excludedAccounts.has(conta);
-        card.className = `details__card details__card--clickable${isExcluded ? ' details__card--excluded' : ''}`;
+        // O card NÃO é clicável: a única conta fora do saldo total é o
+        // cartão de crédito, e isso é decidido pelo backend.
+        card.className = `details__card${isCartao ? ' details__card--cartao' : ''}`;
         card.dataset.conta = conta;
 
         // Cria estrutura do card com checkbox
         const cardContent = document.createElement('div');
         cardContent.className = 'details__card-content';
 
+        if (isCartao) {
+          // CARTÃO DE CRÉDITO: no lugar do saldo, o card mostra as FATURAS
+          // do período (hoje-5 .. hoje+35) — o saldo de um cartão é DÍVIDA
+          // (fatura em aberto), não dinheiro na conta, então ele não compõe
+          // o saldo total. As faturas chegam prontas do backend.
+          card.title =
+            'Cartão de crédito: faturas do período. O saldo é uma fatura em aberto, então fica fora do saldo total';
+
+          const info = document.createElement('div');
+          info.className = 'details__card-info';
+          info.innerHTML = `
+            <span class="details__card-icon">💳</span>
+            <span class="details__card-title">${conta}</span>
+          `;
+          cardContent.appendChild(info);
+
+          const faturas = item.faturas || [];
+          const lista = document.createElement('div');
+          lista.className = 'details__card-faturas';
+
+          if (faturas.length === 0) {
+            const aviso = document.createElement('span');
+            aviso.className = 'details__card-faturas__vazio';
+            aviso.textContent = item.semFechamento
+              ? 'Sem dia de fechamento configurado'
+              : 'Nenhuma fatura no período';
+            lista.appendChild(aviso);
+          } else {
+            faturas.forEach((fatura) => {
+              const linha = document.createElement('div');
+              linha.className = 'details__card-fatura';
+
+              const data = document.createElement('span');
+              data.className = 'details__card-fatura__data';
+              data.textContent = `fatura ${fatura.dataLabel}`;
+
+              const valor = document.createElement('span');
+              valor.className = 'details__card-fatura__valor';
+              valor.textContent = formatarMoeda(fatura.total);
+
+              linha.appendChild(data);
+              linha.appendChild(valor);
+              lista.appendChild(linha);
+            });
+          }
+
+          cardContent.appendChild(lista);
+          card.appendChild(cardContent);
+
+          // ⚠️ Sem botão de ajuste de saldo no cartão: o ajuste é da conta
+          // (caixa), e o cartão só tem fatura.
+          elAccounts.appendChild(card);
+          return;
+        }
+
         cardContent.innerHTML = `
           <div class="details__card-info">
-            <span class="details__card-icon">${isExcluded ? '💳' : ''}</span>
+            <span class="details__card-icon"></span>
             <span class="details__card-title">${conta}</span>
             <span class="details__card-value">${formatarMoeda(total)}</span>
           </div>
@@ -160,41 +226,12 @@ export async function inicializarDetalhes(
         adjustBtn.setAttribute('aria-label', `Ajustar saldo de ${conta}`);
         adjustBtn.textContent = '⚖️';
         adjustBtn.addEventListener('click', (e) => {
-          // Evita acionar o toggle de incluir/excluir a conta do saldo
           e.stopPropagation();
           document.dispatchEvent(new CustomEvent('balance:adjust', {
             detail: { conta }
           }));
         });
         card.appendChild(adjustBtn);
-
-        // Clique no card para toggle incluir/excluir do saldo
-        card.addEventListener('click', () => {
-          const iconEl = cardContent.querySelector('.details__card-icon') as HTMLElement;
-
-          if (excludedAccounts.has(conta)) {
-            // Incluir no saldo
-            excludedAccounts.delete(conta);
-            card.classList.remove('details__card--excluded');
-            if (iconEl) iconEl.textContent = '';
-          } else {
-            // Excluir do saldo
-            excludedAccounts.add(conta);
-            card.classList.add('details__card--excluded');
-            if (iconEl) iconEl.textContent = '💳';
-          }
-
-          // Salva no localStorage
-          saveExcludedAccounts(excludedAccounts);
-
-          // Recalcula e atualiza saldo total
-          const novoSaldo = accounts.reduce((acc, item) => {
-            if (excludedAccounts.has(item.conta)) return acc;
-            return acc + item.total;
-          }, 0);
-
-          if (elSaldo) elSaldo.textContent = formatarMoeda(novoSaldo);
-        });
 
         elAccounts.appendChild(card);
       });
@@ -225,48 +262,6 @@ export async function inicializarDetalhes(
         updateToggleButton();
       }
     }
-  };
-
-  /**
-   * Renderiza cards de contas filtradas pelos orçamentos selecionados
-   */
-  const renderizarContasDoOrcamento = (
-    contas: AccountSummary[],
-    totalGeral: number
-  ): void => {
-    // Busca o elemento no documento (não no container, pois está fora da seção details)
-    const elBudgetAccountsCards = document.querySelector('#detail-budget-accounts-cards') as HTMLElement;
-    const elBudgetTotal = document.querySelector('#detail-budget-total') as HTMLElement;
-
-    if (!elBudgetAccountsCards) return;
-
-    // Atualiza o total
-    if (elBudgetTotal) {
-      elBudgetTotal.textContent = formatarMoeda(totalGeral);
-    }
-
-    // Limpa conteúdo anterior
-    elBudgetAccountsCards.innerHTML = '';
-
-    if (contas.length === 0) {
-      elBudgetAccountsCards.innerHTML = '<p class="category-entries-empty">Nenhuma conta encontrada nos orçamentos selecionados.</p>';
-      return;
-    }
-
-    // Renderiza cards
-    contas.forEach(({ conta, total }) => {
-      const card = document.createElement('div');
-      card.className = 'details__card';
-
-      card.innerHTML = `
-        <div class="details__card-info">
-          <span class="details__card-title">${conta}</span>
-          <span class="details__card-value">${formatarMoeda(total)}</span>
-        </div>
-      `;
-
-      elBudgetAccountsCards.appendChild(card);
-    });
   };
 
   /**
@@ -392,9 +387,6 @@ export async function inicializarDetalhes(
 
     // Renderiza gráfico de despesas por tipo (mesmos orçamentos filtrados)
     await renderizarGraficoRosca(details.grafico || []);
-
-    // Renderiza cards de contas filtradas pelos orçamentos selecionados
-    renderizarContasDoOrcamento(details.contas || [], details.totalGeral || 0);
   };
 
   // ✨ Renderização inicial
