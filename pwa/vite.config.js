@@ -34,6 +34,7 @@ const POCKETBASE_CUSTOM_ENDPOINTS = [
   '/get-sheet-categories',
   '/get-sheet-categories-complete',
   '/post-categories',
+  '/agent-context',
   '/analyze-upload',
   '/analyze-chat',
 ]

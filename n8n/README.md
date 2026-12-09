@@ -5,6 +5,13 @@ O **contexto que o agente precisa** é montado no **backend**
 `pb_hooks/analyze.pb.js`). O n8n recebe só esse contexto no body do webhook —
 a lista crua de lançamentos **não** vai mais pelo wire.
 
+## Consultar o contexto sem chamar o n8n
+
+`GET /agent-context?limit=100` exige JWT e retorna o mesmo contexto completo
+usado pelo `/analyze-upload`, incluindo `categoriasCompletas` e `categories`.
+Use `limit=0` para considerar todos os lançamentos na amostra do
+`csvDescricaoCategoria`.
+
 ## O que o backend manda no body do webhook
 
 Fluxo de **chat** (`POST` no webhook do n8n):

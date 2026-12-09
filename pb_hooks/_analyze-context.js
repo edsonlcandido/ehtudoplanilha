@@ -94,7 +94,55 @@ function buildAgentContext(googleInfo, limit) {
   };
 }
 
+/**
+ * Normaliza o query param `limit` usado pelos endpoints de análise.
+ * Valores inválidos ou negativos usam o limite padrão.
+ *
+ * @param {*} value
+ * @returns {number}
+ */
+function parseLimit(value) {
+  if (value === undefined || value === null || value === '') return DEFAULT_LIMIT;
+  const parsed = parseInt(value, 10);
+  if (isNaN(parsed) || parsed < 0) return DEFAULT_LIMIT;
+  return parsed;
+}
+
+/**
+ * Monta o mesmo contexto completo enviado pelo fluxo de OCR.
+ *
+ * Inclui o contexto da planilha e os dados completos da aba Categorias.
+ *
+ * @param {*} googleInfo registro google_infos do usuário
+ * @param {number} limit máximo de lançamentos considerados na amostra
+ * @returns {object}
+ */
+function buildUploadAgentPayload(googleInfo, limit) {
+  const gsheets = require(`${__hooks}/_google-sheets-helper.js`);
+  const context = buildAgentContext(googleInfo, limit);
+  if (!context.ok) return context;
+
+  const catResult = gsheets.getCategoriasCompletas(googleInfo, {});
+  const categoriasCompletas = catResult.ok ? catResult.categorias : [];
+
+  return {
+    ok: true,
+    status: 200,
+    csvDescricaoCategoria: context.csvDescricaoCategoria,
+    categorias_unicas: context.categorias_unicas,
+    contas_unicas: context.contas_unicas,
+    orcamentosUnicos: context.orcamentosUnicos,
+    categories: categoriasCompletas.map(function (categoria) {
+      return categoria.categoria;
+    }),
+    categoriasCompletas: categoriasCompletas,
+    error: null
+  };
+}
+
 module.exports = {
   DEFAULT_LIMIT: DEFAULT_LIMIT,
-  buildAgentContext: buildAgentContext
+  buildAgentContext: buildAgentContext,
+  parseLimit: parseLimit,
+  buildUploadAgentPayload: buildUploadAgentPayload
 };
