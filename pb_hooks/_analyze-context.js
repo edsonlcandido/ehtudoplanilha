@@ -90,6 +90,7 @@ function buildAgentContext(googleInfo, limit) {
     categorias_unicas: context.categorias_unicas,
     contas_unicas: context.contas_unicas,
     orcamentosUnicos: context.orcamentosUnicos,
+    proximoOrcamento: domain.resolveProximoOrcamento(entries),
     error: null
   };
 }
@@ -132,6 +133,7 @@ function buildUploadAgentPayload(googleInfo, limit) {
     categorias_unicas: context.categorias_unicas,
     contas_unicas: context.contas_unicas,
     orcamentosUnicos: context.orcamentosUnicos,
+    proximoOrcamento: context.proximoOrcamento,
     categories: categoriasCompletas.map(function (categoria) {
       return categoria.categoria;
     }),

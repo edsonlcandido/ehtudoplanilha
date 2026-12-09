@@ -317,7 +317,7 @@ check('analyze.pb.js: o contexto vem do helper .js via require() no handler', ()
 check('analyze.pb.js: existe GET /agent-context autenticado', () => {
   const bruto = fs.readFileSync(path.join(HOOKS_DIR, 'analyze.pb.js'), 'utf8');
   assert.match(bruto, /routerAdd\('GET', '\/agent-context'/);
-  assert.match(bruto, /\/agent-context'.{0,500}\$apis\.requireAuth\(\)/s);
+  assert.match(bruto, /routerAdd\('GET', '\/agent-context'[\s\S]*?\$apis\.requireAuth\(\)\);/);
 });
 
 check('/agent-context: retorna o payload completo do fluxo de OCR', () => {
@@ -326,8 +326,11 @@ check('/agent-context: retorna o payload completo do fluxo de OCR', () => {
   assert.match(bruto, /buildUploadAgentPayload/);
   assert.match(bruto, /categoriasCompletas: payload\.categoriasCompletas/);
   assert.match(bruto, /categories: payload\.categories/);
+  assert.match(bruto, /proximoOrcamento: payload\.proximoOrcamento/);
   assert.match(helper, /getCategoriasCompletas/);
   assert.match(helper, /buildUploadAgentPayload/);
+  assert.match(helper, /domain\.resolveProximoOrcamento\(entries\)/);
+  assert.match(helper, /proximoOrcamento: context\.proximoOrcamento/);
 });
 
 check('/agent-context: usa o parser compartilhado de limit', () => {

@@ -88,6 +88,7 @@ routerAdd('GET', '/agent-context', (c) => {
       categorias_unicas: payload.categorias_unicas,
       contas_unicas: payload.contas_unicas,
       orcamentosUnicos: payload.orcamentosUnicos,
+      proximoOrcamento: payload.proximoOrcamento,
       categories: payload.categories,
       categoriasCompletas: payload.categoriasCompletas
     });
