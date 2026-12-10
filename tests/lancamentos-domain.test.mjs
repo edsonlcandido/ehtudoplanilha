@@ -747,6 +747,18 @@ check('detalhes: top categorias, contas e gráfico por tipo', () => {
   assert.deepEqual(detalhes.entradasPorCategoria['Alimentação'].map((e) => e.rowIndex), [2]);
 });
 
+check('detalhes: top categorias não inclui transferência de saída', () => {
+  const transferencia = normalized.find((e) => e.isTransferencia && e.valor < 0);
+  const alimentacao = normalized.find((e) => e.categoria === 'Alimentação');
+  const detalhes = domain.buildDetails(
+    [transferencia, alimentacao],
+    [SER_OUT_2025],
+    []
+  );
+
+  assert.deepEqual(detalhes.topCategorias.map((c) => c.categoria), ['Alimentação']);
+});
+
 check('detalhes: totalGeral soma todos os valores do orçamento', () => {
   const detalhes = domain.buildDetails(normalized, [SER_OUT_2025], []);
   // -150.5 (mercado) -100 (transferência saída) +100 (transferência entrada) = -150.5

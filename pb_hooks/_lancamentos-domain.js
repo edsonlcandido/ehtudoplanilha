@@ -935,7 +935,10 @@ function buildDetails(entries, serialsOrcamentos, categoriasCompletas) {
   // --- top 10 categorias (só despesas) ---
   const porCategoria = aggregateByCategory(doOrcamento);
   const topCategorias = porCategoria
-    .filter(function (item) { return item.total < 0; })
+    .filter(function (item) {
+      return item.total < 0
+        && String(item.categoria).trim().toLowerCase() !== CATEGORIA_TRANSFERENCIA;
+    })
     .sort(function (a, b) { return a.total - b.total; })
     .slice(0, 10);
 
