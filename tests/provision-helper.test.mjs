@@ -116,7 +116,53 @@ check('categorias padrão não têm título duplicado', () => {
 });
 
 // ============================================================================
-// 3. GUARDA: o hook precisa usar o helper via require() DENTRO do handler
+// 3. ESCOLHER O ERRO MAIS INFORMATIVO (Sheets API x Drive API)
+// ============================================================================
+
+check('Sheets genérico + Drive com cota -> reporta o erro do Drive', () => {
+    const sheets = prov.resumirErroGoogle(erroGoogle(403, 'The caller does not have permission', 'PERMISSION_DENIED'));
+    const drive = prov.resumirErroGoogle(erroGoogle(403, "The user's Drive storage quota has been exceeded.", 'storageQuotaExceeded'));
+    const principal = prov.escolherErroPrincipal(sheets, drive);
+    assert.equal(principal.message, "The user's Drive storage quota has been exceeded.");
+    assert.match(principal.hint, /sem espaço/i);
+});
+
+check('Sheets com cota + Drive genérico -> reporta o erro do Sheets', () => {
+    const sheets = prov.resumirErroGoogle(erroGoogle(403, 'The user\'s Drive storage quota has been exceeded.', 'storageQuotaExceeded'));
+    const drive = prov.resumirErroGoogle(erroGoogle(403, 'The caller does not have permission', 'PERMISSION_DENIED'));
+    const principal = prov.escolherErroPrincipal(sheets, drive);
+    assert.match(principal.message, /storage quota/);
+});
+
+check('Sheets genérico + Drive com outra mensagem -> reporta o Drive (é mais informado)', () => {
+    const sheets = prov.resumirErroGoogle(erroGoogle(403, 'The caller does not have permission', 'PERMISSION_DENIED'));
+    const drive = prov.resumirErroGoogle(erroGoogle(403, 'Something else entirely', 'PERMISSION_DENIED'));
+    const principal = prov.escolherErroPrincipal(sheets, drive);
+    assert.equal(principal.message, 'Something else entirely');
+});
+
+check('Sheets genérico + Drive genérico -> mantém o erro do Sheets (caminho principal)', () => {
+    const sheets = prov.resumirErroGoogle(erroGoogle(403, 'The caller does not have permission', 'PERMISSION_DENIED'));
+    const drive = prov.resumirErroGoogle(erroGoogle(403, 'The caller does not have permission', 'PERMISSION_DENIED'));
+    const principal = prov.escolherErroPrincipal(sheets, drive);
+    assert.equal(principal.message, 'The caller does not have permission');
+});
+
+check('Sheets específico (escopo) não é trocado por erro genérico do Drive', () => {
+    const sheets = prov.resumirErroGoogle(erroGoogle(403, 'Request had insufficient authentication scopes.', 'ACCESS_TOKEN_SCOPE_INSUFFICIENT'));
+    const drive = prov.resumirErroGoogle(erroGoogle(403, 'The caller does not have permission', 'PERMISSION_DENIED'));
+    const principal = prov.escolherErroPrincipal(sheets, drive);
+    assert.match(principal.message, /insufficient authentication scopes/);
+});
+
+check('formatarBytes formata em MB/GB com vírgula', () => {
+    assert.equal(prov.formatarBytes(0), '0 B');
+    assert.equal(prov.formatarBytes(15 * 1024 * 1024 * 1024), '15,0 GB');
+    assert.equal(prov.formatarBytes(500 * 1024 * 1024), '500,0 MB');
+});
+
+// ============================================================================
+// 4. GUARDA: o hook precisa usar o helper via require() DENTRO do handler
 // ============================================================================
 
 check('provision-sheet.pb.js carrega o helper dentro do handler', async () => {

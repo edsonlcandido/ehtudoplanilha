@@ -866,6 +866,18 @@ o fallback acima.
 ao token — é a forma de confirmar se o Google recusou por falta de permissão
 (`ACCESS_TOKEN_SCOPE_INSUFFICIENT`) ou por política/cota da conta.
 
+**Caso confirmado (2026-12-04)**: usuário novo tomou 403 nos DOIS caminhos.
+A Sheets API respondeu 'The caller does not have permission' (genérico) e a
+Drive API respondeu 'The user's Drive storage quota has been exceeded' — ou
+seja, **a conta do Google está com a cota de armazenamento estourada** e não
+consegue criar arquivo nenhum. Por isso o hook agora:
+
+- reporta o erro **mais informado** dos dois (`escolherErroPrincipal`) — sem
+  isso o usuário lia 'tente de novo' em vez de 'libere espaço no Drive';
+- consulta `drive/v3/about?fields=storageQuota` (best effort) e loga/mostra
+  quanto foi usado de quanto (ex.: `Drive: 15,0 GB usados de 15,0 GB`).
+
+
 ### Excel Serial (datas)
 
 Datas no Sheets são armazenadas como **Excel Epoch Serial** (dias desde 30/12/1899).

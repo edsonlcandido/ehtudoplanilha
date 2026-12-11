@@ -132,18 +132,40 @@ routerAdd("POST", "/provision-sheet", (c) => {
 
                 // Diagnóstico: qual escopo o token realmente tem?
                 const info = prov.tokenInfo(accessToken);
-                console.log(`🔎 [provision-sheet] tokeninfo: ok=${info.ok} escopo="${info.scope || ''}" expira_em=${info.expiresIn || 0}s email=${info.email || ''}`);
+                console.log(`🔎 [provision-sheet] tokeninfo: ok=${info.ok} escopo="${info.scope || ''}" expira_em=${info.expiresIn || 0}s`);
 
-                const principal = resultado.erro;
+                // Diagnóstico: quanto espaço tem no Drive? (best effort)
+                const quota = prov.storageQuota(accessToken);
+                if (quota) {
+                    console.log(`💾 [provision-sheet] Drive: ${prov.formatarBytes(quota.uso)} usados de ${prov.formatarBytes(quota.limite)}`);
+                }
+
+                // Reporta o erro MAIS INFORMATIVO: a Sheets API costuma
+                // responder 403 com "The caller does not have permission",
+                // enquanto a Drive API diz o motivo real (ex.: cota do Drive
+                // estourada). Sem isso o usuário lê "tente de novo" em vez de
+                // "libere espaço no Drive".
+                const principal = prov.escolherErroPrincipal(resultado.erro, viaDrive.erro);
                 const status = resultado.status || viaDrive.status || 500;
 
+                const semEspaco = !!(quota && quota.limite > 0 && quota.uso >= quota.limite);
+                let mensagem = `Falha ao criar planilha: ${principal.message}`;
+                if (semEspaco) {
+                    mensagem += ` (Seu Google Drive está cheio: ${prov.formatarBytes(quota.uso)} de ${prov.formatarBytes(quota.limite)} usados.)`;
+                }
+
+                const dica = semEspaco
+                    ? prov.sugerirHint(403, 'storage quota has been exceeded', 'storageQuotaExceeded')
+                    : principal.hint;
+
                 return c.json(status, {
-                    "error": `Falha ao criar planilha: ${principal.message}`,
-                    "message": `Falha ao criar planilha: ${principal.message}`,
-                    "hint": principal.hint,
+                    "error": mensagem,
+                    "message": mensagem,
+                    "hint": dica,
                     "googleError": principal,
                     "googleErrorDrive": viaDrive.erro,
-                    "scope": info.scope || ''
+                    "scope": info.scope || '',
+                    "driveQuota": quota
                 });
             }
         }
