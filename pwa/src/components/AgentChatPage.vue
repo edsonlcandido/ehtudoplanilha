@@ -13,11 +13,14 @@
 import { ref, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import pb from '../pocketbase'
+import { renderMarkdown } from '../utils/markdown'
 
 interface Mensagem {
   id: number
   papel: 'user' | 'agent'
   texto: string
+  /** HTML sanitizado da resposta do agente (markdown renderizado). */
+  html?: string
 }
 
 const router = useRouter()
@@ -99,7 +102,12 @@ const enviar = async () => {
       conversationId.value = resposta.conversationId
     }
 
-    mensagens.value.push({ id: proximoId++, papel: 'agent', texto: reply })
+    mensagens.value.push({
+      id: proximoId++,
+      papel: 'agent',
+      texto: reply,
+      html: renderMarkdown(reply)
+    })
   } catch (e: any) {
     console.error('[Agente] erro ao enviar mensagem:', e?.status, e?.message)
     erro.value = mensagemDeErro(e)
@@ -162,9 +170,10 @@ const enviarSugestao = (sugestao: string) => {
         v-for="m in mensagens"
         :key="m.id"
         class="agent-bubble"
-        :class="m.papel === 'user' ? 'agent-bubble-user' : 'agent-bubble-agent'"
+        :class="m.papel === 'user' ? 'agent-bubble-user' : 'agent-bubble-agent agent-bubble-html'"
       >
-        {{ m.texto }}
+        <div v-if="m.papel === 'agent'" v-html="m.html"></div>
+        <template v-else>{{ m.texto }}</template>
       </div>
 
       <div v-if="enviando" class="agent-bubble agent-bubble-agent agent-waiting">
@@ -311,6 +320,86 @@ const enviarSugestao = (sugestao: string) => {
   color: var(--color-text-dark);
   border: 1px solid var(--color-border);
   border-bottom-left-radius: 4px;
+}
+
+/* Resposta do agente é HTML (markdown renderizado): o pre-wrap do texto
+   puro sobraria espaço entre os blocos. */
+.agent-bubble-html {
+  white-space: normal;
+}
+
+.agent-bubble-html :deep(p) {
+  margin: 0 0 0.5rem;
+}
+
+.agent-bubble-html :deep(p:last-child) {
+  margin-bottom: 0;
+}
+
+.agent-bubble-html :deep(ul),
+.agent-bubble-html :deep(ol) {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.agent-bubble-html :deep(li) {
+  margin-bottom: 0.25rem;
+}
+
+.agent-bubble-html :deep(h1),
+.agent-bubble-html :deep(h2),
+.agent-bubble-html :deep(h3),
+.agent-bubble-html :deep(h4) {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+
+.agent-bubble-html :deep(a) {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.agent-bubble-html :deep(code) {
+  background-color: #F3F4F6;
+  padding: 0.1rem 0.25rem;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.875em;
+}
+
+.agent-bubble-html :deep(pre) {
+  background-color: #F3F4F6;
+  padding: 0.75rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 0 0 0.5rem;
+}
+
+.agent-bubble-html :deep(pre code) {
+  background-color: transparent;
+  padding: 0;
+}
+
+.agent-bubble-html :deep(blockquote) {
+  margin: 0 0 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--color-border);
+  color: var(--color-text-light);
+}
+
+.agent-bubble-html :deep(table) {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+}
+
+.agent-bubble-html :deep(th),
+.agent-bubble-html :deep(td) {
+  border: 1px solid var(--color-border);
+  padding: 0.25rem 0.5rem;
+  text-align: left;
 }
 
 .agent-waiting {
