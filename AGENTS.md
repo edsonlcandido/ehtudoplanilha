@@ -669,6 +669,13 @@ cobrou.
 >
 > - **não é compra nem despesa** — é o **saldo** da conta: o **valor inicial**
 >   de uma conta nova (ou a correção do emissor registrada pelo usuário);
+> - **na criação da conta** (`src/dashboard/contas.html`): o campo "Saldo
+>   inicial" do modal "Nova Conta" cria esse lançamento automaticamente via
+>   `POST /append-entry` — categoria `Saldo`, descrição `Saldo inicial`,
+>   orçamento `meta.orcamentoMesAtual` e valor **exatamente o informado** (não
+>   é delta). Campo vazio ou `0` = nenhum lançamento. Na **edição** o campo
+>   não aparece (reenviar o valor criaria lançamentos repetidos — para
+>   corrigir o saldo de uma conta que já existe, use o "Ajuste de Saldo");
 > - **no cartão** ela compõe a fatura do ciclo em que foi datada;
 > - **no dashboard** o tipo `SALDO` é ignorado no gráfico por categoria (não
 >   aparece como "gasto") — ver `TIPOS_IGNORADOS_NO_GRAFICO`;
