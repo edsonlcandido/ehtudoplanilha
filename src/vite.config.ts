@@ -42,6 +42,7 @@ const POCKETBASE_CUSTOM_ENDPOINTS = [
   '/agent-context',
   '/analyze-upload',
   '/analyze-chat',
+  '/agent-chat',
 ];
 
 /**

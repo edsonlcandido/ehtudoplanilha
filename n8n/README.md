@@ -228,3 +228,78 @@ do n8n).
 `exemplo-payload-upload.json` é o body real do `/analyze-upload` (gerado
 rodando `pb_hooks/_lancamentos-domain.js` sobre 100 lançamentos). Serve de
 *Test Data* do node Webhook, igual ao `exemplo-payload-chat.json`.
+
+## Sessão de chat com o agente (canal "API")
+
+O `POST /agent-chat` fala com o **canal "API"** do agente no n8n (o antigo
+canal "Webhook", renomeado pra "API"). É diferente do fluxo de chat acima:
+aqui é **conversa com memória**, não extração de lançamentos. No app é a
+página `/agent` do PWA (`pwa/src/components/AgentChatPage.vue`) — o
+`ChatFAB` continua sendo o lançamento por texto.
+
+### Contrato
+
+`POST <URL do canal>` — a URL do canal termina em `/responses`:
+
+```jsonc
+{
+  "input": "quanto gastei em mercado esse mês?\n\nAuthorization: <pb-token>",
+  "conversation": "conv_123"   // só a partir da 2ª mensagem
+}
+```
+
+| Campo | O que é |
+|---|---|
+| `input` | a mensagem do usuário **com o token do PocketBase anexado** |
+| `conversation` | id da conversa devolvido pela resposta anterior (a memória fica no agente: o app manda só a mensagem nova) |
+
+Resposta no formato OpenAI Responses: o backend lê `output[].content[].text`
+(ou `output_text`) e `conversation.id`, e devolve pro app só
+`{ success, reply, conversationId }`. O payload cru **não** é repassado — ele
+pode ecoar o `input`, que carrega o token.
+
+### Como o agente usa o token
+
+O token vem **anexado ao texto**, na última linha, no formato
+`Authorization: <pb-token>`. É com ele que o agente lê a planilha do usuário:
+
+```
+GET https://<host-do-pocketbase>/agent-context?limit=100
+Authorization: <pb-token>
+```
+
+O `/agent-context` exige JWT e devolve o contexto completo da planilha
+(`csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`,
+`orcamentosUnicos`, `proximoOrcamento`, `categories`, `categoriasCompletas`).
+
+> ⚠️ **O token entra no prompt do LLM** e fica no histórico de execução do
+> n8n. Não pinnar execução com esse payload e não logar o `input` em nenhum
+> nó. Hoje o token vai **só** no texto (o backend não manda header
+> `Authorization` pro canal) — se o agente passar a ler headers, dá pra
+> tirar o token do texto sem mexer no app.
+
+### Configurar a URL (variável de ambiente)
+
+```bash
+N8N_WEBHOOK_AGENT_URL=https://n8n.exemplo.com/agent-webhook/<agentId>/responses
+```
+
+Sem ela, `/agent-chat` responde **503**. A URL é credencial: não versiona.
+
+### Testar o canal sem o app
+
+```bash
+curl -s -X POST "$N8N_WEBHOOK_AGENT_URL" \
+  -H 'content-type: application/json' \
+  -d '{"input":"oi"}'
+```
+
+Nesse teste não vai token, então o agente não consegue ler a planilha — serve
+só pra conferir o formato da resposta (e o `conversation.id`).
+
+### Segurança do canal
+
+Com **Authentication: None**, qualquer um com a URL fala com o agente. Como
+a URL é o único segredo, prefira **Header Auth** no canal e mantenha a URL só
+em variável de ambiente (o repo é público).
+

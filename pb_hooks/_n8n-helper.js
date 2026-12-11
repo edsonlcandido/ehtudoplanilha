@@ -19,6 +19,8 @@
  * Variáveis de ambiente (uma URL COMPLETA por fluxo):
  *   N8N_WEBHOOK_OCR_URL    URL do fluxo de OCR  (comprovante/imagem)
  *   N8N_WEBHOOK_CHAT_URL   URL do fluxo de chat (texto natural)
+ *   N8N_WEBHOOK_AGENT_URL  URL do canal "API" do agente (sessão de chat,
+ *                          formato OpenAI Responses — termina em /responses)
  *
  * Não existe base compartilhada: os fluxos são independentes.
  * Sem a variável do fluxo, aquele fluxo não roda — o hook responde 503.
@@ -27,12 +29,14 @@
  * Em dev local, no arquivo `.env` na raiz do repo (gitignored).
  */
 
-// Tipos de fluxo aceitos: 'upload' (OCR) e 'chat' (texto natural).
+// Tipos de fluxo aceitos: 'upload' (OCR), 'chat' (texto natural) e 'agent'
+// (canal "API" do agente — sessão de chat com memória).
 // Cada um aponta pra SUA variável de ambiente — a URL é completa e pode
 // apontar pra qualquer servidor.
 const TIPOS = {
   upload: { env: 'N8N_WEBHOOK_OCR_URL' },
-  chat: { env: 'N8N_WEBHOOK_CHAT_URL' }
+  chat: { env: 'N8N_WEBHOOK_CHAT_URL' },
+  agent: { env: 'N8N_WEBHOOK_AGENT_URL' }
 };
 
 /**
@@ -125,15 +129,20 @@ function hostOf(url) {
  *
  * @param {string} url
  * @param {object} body
+ * @param {number} [timeout] segundos (padrão do $http.send quando ausente).
+ *   O canal do agente usa 120s: um LLM com tools pode passar dos 30s.
  * @returns {{ok:boolean, status:number, data:any, error:?string}}
  */
-function callWebhook(url, body) {
-  const response = $http.send({
+function callWebhook(url, body, timeout) {
+  const opcoes = {
     url: url,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
-  });
+  };
+  if (typeof timeout === 'number' && timeout > 0) opcoes.timeout = timeout;
+
+  const response = $http.send(opcoes);
 
   const ok = response.statusCode >= 200 && response.statusCode < 300;
 

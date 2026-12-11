@@ -134,6 +134,7 @@ const PB_CUSTOM_ENDPOINTS = [
   '/agent-context',
   '/analyze-upload',
   '/analyze-chat',
+  '/agent-chat',
 ] as const
 
 export type PocketBaseEndpoint = (typeof PB_CUSTOM_ENDPOINTS)[number]
