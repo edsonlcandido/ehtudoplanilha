@@ -184,9 +184,10 @@ onMounted(() => {
     </header>
 
     <div ref="lista" class="agent-messages">
-      <p v-if="mensagens.length === 0" class="agent-empty">
-        Mande sua mensagem para o agente.
-      </p>
+      <!-- 1ª chamada: o balão de conexão fica no topo da seção -->
+      <div v-if="enviando && conectando" class="agent-bubble agent-bubble-agent agent-waiting">
+        {{ textoEspera }}
+      </div>
 
       <div
         v-for="m in mensagens"
@@ -198,7 +199,8 @@ onMounted(() => {
         <template v-else>{{ m.texto }}</template>
       </div>
 
-      <div v-if="enviando" class="agent-bubble agent-bubble-agent agent-waiting">
+      <!-- Nas próximas chamadas, a espera fica no fim da conversa -->
+      <div v-if="enviando && !conectando" class="agent-bubble agent-bubble-agent agent-waiting">
         {{ textoEspera }}
       </div>
     </div>
@@ -292,16 +294,12 @@ onMounted(() => {
   gap: 0.5rem;
 }
 
-.agent-empty {
-  margin: auto;
-  color: var(--color-text-light);
-  text-align: center;
-}
-
-/* Sugestões das próximas perguntas: logo acima do campo de texto. */
+/* Sugestões das próximas perguntas: logo acima do campo de texto, do lado
+   do usuário (direita). */
 .agent-suggestions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.5rem 0;
 }
