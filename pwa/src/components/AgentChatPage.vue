@@ -22,6 +22,21 @@ interface Mensagem {
 
 const router = useRouter()
 
+/**
+ * Sugestões da tela vazia: clicou, envia.
+ *
+ * Todas usam só o que o agente recebe no contexto (`/agent-context`):
+ * categorias, contas, datas-chave (orçamentos) e o histórico
+ * descrição→categoria. Pra acrescentar uma que dependa de outra tool do
+ * agente, é só incluir a frase aqui.
+ */
+const SUGESTOES = [
+  'Quais categorias eu tenho?',
+  'Quais contas estão cadastradas?',
+  'Qual é o próximo orçamento?',
+  'Qual categoria mais aparece nos meus lançamentos?'
+]
+
 const mensagens = ref<Mensagem[]>([])
 const texto = ref('')
 const enviando = ref(false)
@@ -100,6 +115,13 @@ const handleKeyDown = (event: KeyboardEvent) => {
     enviar()
   }
 }
+
+/** Clique numa sugestão: preenche o campo e envia na hora. */
+const enviarSugestao = (sugestao: string) => {
+  if (enviando.value) return
+  texto.value = sugestao
+  enviar()
+}
 </script>
 
 <template>
@@ -120,9 +142,21 @@ const handleKeyDown = (event: KeyboardEvent) => {
     </header>
 
     <div ref="lista" class="agent-messages">
-      <p v-if="mensagens.length === 0" class="agent-empty">
-        Mande sua mensagem para o agente.
-      </p>
+      <div v-if="mensagens.length === 0" class="agent-empty">
+        <p class="agent-empty-text">Mande sua mensagem para o agente.</p>
+        <div class="agent-suggestions">
+          <button
+            v-for="sugestao in SUGESTOES"
+            :key="sugestao"
+            type="button"
+            class="agent-suggestion"
+            :disabled="enviando"
+            @click="enviarSugestao(sugestao)"
+          >
+            {{ sugestao }}
+          </button>
+        </div>
+      </div>
 
       <div
         v-for="m in mensagens"
@@ -215,8 +249,43 @@ const handleKeyDown = (event: KeyboardEvent) => {
 
 .agent-empty {
   margin: auto;
-  color: var(--color-text-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
   text-align: center;
+}
+
+.agent-empty-text {
+  margin: 0;
+  color: var(--color-text-light);
+}
+
+.agent-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.agent-suggestion {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background-color: var(--color-card-background);
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.agent-suggestion:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.agent-suggestion:disabled {
+  color: var(--color-text-light);
+  cursor: not-allowed;
 }
 
 .agent-bubble {
