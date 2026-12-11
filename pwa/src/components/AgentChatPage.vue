@@ -10,7 +10,7 @@
  * mensagem e recebe `{ reply, conversationId }`. O token do PocketBase é
  * anexado pelo backend — o app não faz nada especial pra isso.
  */
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import pb from '../pocketbase'
 import { renderMarkdown } from '../utils/markdown'
@@ -47,6 +47,25 @@ const erro = ref<string | null>(null)
 const conversationId = ref('')
 const lista = ref<HTMLElement | null>(null)
 
+/**
+ * 1ª mensagem, enviada automaticamente ao abrir a página — o usuário NÃO
+ * vê o que foi enviado, só a resposta do agente.
+ */
+const MENSAGEM_INICIAL = 'Olá se apresente e me mostre o que você pode fazer.'
+
+/** 1ª chamada em andamento: o balão de espera diz "Conectando com o agente". */
+const conectando = ref(true)
+
+/** Nas chamadas seguintes a espera volta a ser "Agente respondendo…". */
+const textoEspera = computed(() =>
+  conectando.value ? 'Conectando com o agente' : 'Agente respondendo…'
+)
+
+/** As sugestões ficam na tela até o usuário mandar a 1ª mensagem dele. */
+const temMensagemDoUsuario = computed(() =>
+  mensagens.value.some((m) => m.papel === 'user')
+)
+
 let proximoId = 1
 
 const rolarParaFim = async () => {
@@ -73,11 +92,20 @@ const mensagemDeErro = (e: any): string => {
   return e?.message || 'Não foi possível falar com o agente.'
 }
 
-const enviar = async () => {
-  const msg = texto.value.trim()
+/**
+ * Envia a mensagem do campo (ou a de `opcoes.mensagem`).
+ *
+ * `opcoes.oculto`: a mensagem vai pro agente SEM aparecer na tela — é o
+ * caso da 1ª mensagem automática.
+ */
+const enviar = async (opcoes?: { oculto?: boolean; mensagem?: string }) => {
+  const oculto = opcoes?.oculto === true
+  const msg = (opcoes?.mensagem ?? texto.value).trim()
   if (!msg || enviando.value) return
 
-  mensagens.value.push({ id: proximoId++, papel: 'user', texto: msg })
+  if (!oculto) {
+    mensagens.value.push({ id: proximoId++, papel: 'user', texto: msg })
+  }
   texto.value = ''
   erro.value = null
   enviando.value = true
@@ -113,6 +141,7 @@ const enviar = async () => {
     erro.value = mensagemDeErro(e)
   } finally {
     enviando.value = false
+    conectando.value = false
     await rolarParaFim()
   }
 }
@@ -130,6 +159,11 @@ const enviarSugestao = (sugestao: string) => {
   texto.value = sugestao
   enviar()
 }
+
+onMounted(() => {
+  // Ao abrir a página o agente já se apresenta — sem mostrar a pergunta.
+  enviar({ oculto: true, mensagem: MENSAGEM_INICIAL })
+})
 </script>
 
 <template>
@@ -150,8 +184,12 @@ const enviarSugestao = (sugestao: string) => {
     </header>
 
     <div ref="lista" class="agent-messages">
-      <div v-if="mensagens.length === 0" class="agent-empty">
-        <p class="agent-empty-text">Mande sua mensagem para o agente.</p>
+      <div
+        v-if="!temMensagemDoUsuario"
+        class="agent-empty"
+        :class="{ 'agent-empty-inicio': mensagens.length === 0 }"
+      >
+        <p v-if="mensagens.length === 0" class="agent-empty-text">Mande sua mensagem para o agente.</p>
         <div class="agent-suggestions">
           <button
             v-for="sugestao in SUGESTOES"
@@ -177,13 +215,13 @@ const enviarSugestao = (sugestao: string) => {
       </div>
 
       <div v-if="enviando" class="agent-bubble agent-bubble-agent agent-waiting">
-        Agente respondendo…
+        {{ textoEspera }}
       </div>
     </div>
 
     <p v-if="erro" class="agent-error">{{ erro }}</p>
 
-    <form class="agent-input" @submit.prevent="enviar">
+    <form class="agent-input" @submit.prevent="enviar()">
       <textarea
         v-model="texto"
         class="agent-textarea"
@@ -257,12 +295,17 @@ const enviarSugestao = (sugestao: string) => {
 }
 
 .agent-empty {
-  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
   text-align: center;
+  margin-bottom: 0.5rem;
+}
+
+/* Sem nenhuma mensagem ainda: centraliza o bloco na área de mensagens. */
+.agent-empty-inicio {
+  margin: auto;
 }
 
 .agent-empty-text {
