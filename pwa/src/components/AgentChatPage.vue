@@ -184,25 +184,9 @@ onMounted(() => {
     </header>
 
     <div ref="lista" class="agent-messages">
-      <div
-        v-if="!temMensagemDoUsuario"
-        class="agent-empty"
-        :class="{ 'agent-empty-inicio': mensagens.length === 0 }"
-      >
-        <p v-if="mensagens.length === 0" class="agent-empty-text">Mande sua mensagem para o agente.</p>
-        <div class="agent-suggestions">
-          <button
-            v-for="sugestao in SUGESTOES"
-            :key="sugestao"
-            type="button"
-            class="agent-suggestion"
-            :disabled="enviando"
-            @click="enviarSugestao(sugestao)"
-          >
-            {{ sugestao }}
-          </button>
-        </div>
-      </div>
+      <p v-if="mensagens.length === 0" class="agent-empty">
+        Mande sua mensagem para o agente.
+      </p>
 
       <div
         v-for="m in mensagens"
@@ -217,6 +201,20 @@ onMounted(() => {
       <div v-if="enviando" class="agent-bubble agent-bubble-agent agent-waiting">
         {{ textoEspera }}
       </div>
+    </div>
+
+    <!-- Sugestões das próximas perguntas: ficam junto do campo de texto -->
+    <div v-if="!temMensagemDoUsuario" class="agent-suggestions">
+      <button
+        v-for="sugestao in SUGESTOES"
+        :key="sugestao"
+        type="button"
+        class="agent-suggestion"
+        :disabled="enviando"
+        @click="enviarSugestao(sugestao)"
+      >
+        {{ sugestao }}
+      </button>
     </div>
 
     <p v-if="erro" class="agent-error">{{ erro }}</p>
@@ -295,29 +293,17 @@ onMounted(() => {
 }
 
 .agent-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  text-align: center;
-  margin-bottom: 0.5rem;
-}
-
-/* Sem nenhuma mensagem ainda: centraliza o bloco na área de mensagens. */
-.agent-empty-inicio {
   margin: auto;
-}
-
-.agent-empty-text {
-  margin: 0;
   color: var(--color-text-light);
+  text-align: center;
 }
 
+/* Sugestões das próximas perguntas: logo acima do campo de texto. */
 .agent-suggestions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.5rem;
+  padding: 0.5rem 0;
 }
 
 .agent-suggestion {
