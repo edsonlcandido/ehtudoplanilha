@@ -406,18 +406,24 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
     estiver marcado os futuros entram na soma; se só "futuros" estiver
     marcado a soma é só dos futuros.
   - **Dashboard**: não tem filtro de tipo → soma tudo, **inclusive os
-    futuros** — igual aos cards por orçamento e ao saldo por conta (mesma
-    base). O "só executados" do legado era a camada de tipo `consolidado`
-    (estado padrão da página de Lançamentos).
-- **Transferência**: categoria "Transferência" → entra nos somatórios como
-  qualquer outro lançamento (pelo sinal do valor: entrada = receita, saída =
-  despesa) e conta no `count` do resumo. **Não** é receita nem despesa
-  "real" (é dinheiro trocando de conta), mas **tem de compor o total**:
-  quando o filtro isola UMA conta, só entra uma das duas pernas da
-  transferência — ignorar a perna deixava o "Total de filtros aplicados"
-  divergindo do saldo da conta e do card por orçamento do dashboard.
-  ⚠️ Isso vale para a página de Lançamentos E para o `resumo` do dashboard
-  (mesma função `summarize`) — as duas telas usam a mesma base.
+    futuros** — mas **sem a categoria "Transferência"** (ver a regra abaixo).
+    O "só executados" do legado era a camada de tipo `consolidado` (estado
+    padrão da página de Lançamentos).
+- **Transferência**: categoria "Transferência" (**com acento** — mesma regra
+  do `isTransferencia`).
+  - **Página de Lançamentos**: entra nos somatórios como qualquer outro
+    lançamento (pelo sinal do valor: entrada = receita, saída = despesa) e
+    conta no `count` do resumo. Não é receita nem despesa "real" (é dinheiro
+    trocando de conta), mas **tem de compor o total**: quando o filtro isola
+    UMA conta, só entra uma das duas pernas — ignorar a perna deixava o
+    "Total de filtros aplicados" divergindo do saldo da conta.
+  - **Resumos do dashboard** (`budgets` e `resumo` de `/get-dashboard-data`):
+    **IGNORADA** — `domain.semTransferencias(entries)` antes de agregar.
+    Somar as duas pernas inflava os dois lados do mês. Um orçamento que só
+    tem transferência **não gera card**. O **saldo por conta** (`accounts`)
+    continua somando: a transferência move o saldo real. `budgetsInInterval`,
+    `meta` e `totalLancamentos` seguem com **todos** os lançamentos.
+  - ⚠️ O painel de detalhes (`/get-dashboard-details`) **não** foi alterado.
 - **Resumo** (`resumo`): ignora lançamentos **sem orçamento** (data-chave)
 - **Intervalo do dashboard**: `hoje-5 .. hoje+35`, calculado a partir do
   `hoje` que o **cliente** manda (o fuso do servidor não pode decidir isso)
