@@ -17,28 +17,9 @@ import { verifyTokenValidity } from '../services/auth';
 import { renderUserMenu } from '../components/user-menu';
 import { showSuccessToast, showErrorToast } from '../components/toast';
 import { ContasService } from '../services/contas';
-import { SheetsService } from '../services/sheets';
-import lancamentosService, { hojeLocal, primeiroDiaDoMes } from '../services/lancamentos';
+import { criarLancamentoSaldoInicial } from '../services/saldo-inicial';
 import { initTransferEntryModal, openTransferEntryModal } from '../components/transfer-entry-modal';
 import type { Conta, TipoConta, CardInvoice, Fatura } from '../types';
-
-// ============================================================================
-// Constantes do saldo inicial
-// ============================================================================
-
-/**
- * Categoria ESPECIAL do valor inicial de uma conta (tipo `SALDO` na aba
- * `Categorias` — ver AGENTS.md §6.3).
- *
- * ⚠️ NÃO confundir com o "Ajuste de Saldo" (`balance-adjust-modal.ts`): ele
- * ajusta uma conta que JÁ EXISTE e grava a categoria "Outras". O "Saldo" é
- * só o valor inicial — e, no cartão, compõe a fatura do ciclo em que foi
- * datado.
- */
-const CATEGORIA_SALDO_INICIAL = 'Saldo';
-
-/** Descrição do lançamento de saldo inicial criado junto com a conta. */
-const DESCRICAO_SALDO_INICIAL = 'Saldo inicial';
 
 // ============================================================================
 // Estado da aplicação
@@ -182,59 +163,6 @@ function lerSaldoInicialDoForm(): LeituraSaldoInicial {
   }
 
   return { ok: true, valor };
-}
-
-/**
- * Data/hora atual no formato do formulário ("YYYY-MM-DDTHH:MM") — o backend
- * normaliza pra planilha.
- */
-function formatarDataHoraAgora(): string {
-  const agora = new Date();
-  const pad = (n: number): string => String(n).padStart(2, '0');
-
-  return `${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}T${pad(agora.getHours())}:${pad(agora.getMinutes())}`;
-}
-
-/**
- * Data-chave (orçamento) do lançamento de saldo inicial.
- *
- * A REGRA é do backend (`meta.orcamentoMesAtual`): a data-chave que já existe
- * no mês corrente; se não houver, o primeiro dia do mês. O `hoje` enviado é o
- * dia LOCAL do cliente. Se a consulta falhar, cai no primeiro dia do mês.
- */
-async function resolverOrcamentoMesAtual(): Promise<string> {
-  try {
-    const data = await lancamentosService.fetchDashboardData(hojeLocal());
-    return data.meta?.orcamentoMesAtual || primeiroDiaDoMes();
-  } catch (error) {
-    console.warn('[Contas] Não foi possível resolver a data-chave do mês; usando o dia 1.', error);
-    return primeiroDiaDoMes();
-  }
-}
-
-/**
- * Cria o lançamento de SALDO INICIAL da conta recém-criada.
- *
- * @returns true se o lançamento foi criado; false se falhou (erro já exibido)
- */
-async function criarLancamentoSaldoInicial(conta: string, valor: number): Promise<boolean> {
-  try {
-    await SheetsService.appendEntry({
-      data: formatarDataHoraAgora(),
-      conta,
-      valor,
-      descricao: DESCRICAO_SALDO_INICIAL,
-      categoria: CATEGORIA_SALDO_INICIAL,
-      orcamento: await resolverOrcamentoMesAtual()
-    });
-
-    return true;
-  } catch (error: unknown) {
-    const mensagem = error instanceof Error ? error.message : 'Erro desconhecido';
-    console.error('[Contas] Erro ao lançar o saldo inicial:', error);
-    showErrorToast(`Não foi possível lançar o saldo inicial: ${mensagem}`);
-    return false;
-  }
 }
 
 // ============================================================================
@@ -940,7 +868,11 @@ async function saveContaFromModal(): Promise<void> {
     const temSaldo = saldoInicial !== null && saldoInicial !== 0;
     let saldoLancado = false;
     if (temSaldo && saldoInicial !== null) {
-      saldoLancado = await criarLancamentoSaldoInicial(completa.conta, saldoInicial);
+      const resultado = await criarLancamentoSaldoInicial(completa.conta, saldoInicial);
+      saldoLancado = resultado.ok;
+      if (!resultado.ok) {
+        showErrorToast(`Não foi possível lançar o saldo inicial: ${resultado.erro || 'erro desconhecido'}`);
+      }
     }
 
     if (index === -1 && temSaldo && !saldoLancado) {

@@ -54,6 +54,11 @@ routerAdd('GET', '/primeiros-passos.html', (c) => {
   return html.serveFile(c, 'primeiros-passos.html');
 });
 
+routerAdd('GET', '/onboarding.html', (c) => {
+  const html = require(`${__hooks}/_static-html-cache.js`);
+  return html.serveFile(c, 'onboarding.html');
+});
+
 routerAdd('GET', '/prints.html', (c) => {
   const html = require(`${__hooks}/_static-html-cache.js`);
   return html.serveFile(c, 'prints.html');

@@ -23,6 +23,10 @@ const POCKETBASE_CUSTOM_ENDPOINTS = [
   '/revoke-google-access',
   // Planilhas
   '/provision-sheet',
+  // Onboarding (wizard de primeiros passos)
+  '/onboarding-status',
+  '/inspect-sheet',
+  '/prepare-sheet',
   // Lançamentos
   '/append-entry',
   '/edit-sheet-entry',
@@ -109,6 +113,7 @@ export default defineConfig({
         login: resolve(__dirname, 'login.html'),
         registro: resolve(__dirname, 'registro.html'),
         primeiros_passos: resolve(__dirname, 'primeiros-passos.html'),
+        onboarding: resolve(__dirname, 'onboarding.html'),
         prints: resolve(__dirname, 'prints.html'),
         privacidade: resolve(__dirname, 'privacidade.html'),
         termos: resolve(__dirname, 'termos.html'),

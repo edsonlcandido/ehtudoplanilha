@@ -310,6 +310,9 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | GET | `/google-oauth-callback` | `google-oauth-callback.pb.js` | Callback OAuth Google |
 | POST | `/google-refresh-token` | `google-refresh-token.pb.js` | Renova access_token |
 | POST | `/provision-sheet` | `provision-sheet.pb.js` | **Cria planilha do zero** no Drive do user (abas `Lançamentos` + `Categorias` + `Contas` hardcoded, header de Lançamentos e categorias padrão). Idempotente — se já tem `sheet_id`, retorna existing. Nome do endpoint é legado. Lógica toda em `pb_hooks/_provision-helper.js`: tenta a **Sheets API** e, se o Google recusar (403), cai no **fallback da Drive API** (mesmo escopo `drive.file`) — vide §7.4. |
+| GET | `/onboarding-status` | `onboarding.pb.js` | O que falta pro user: `hasRefreshToken`, `hasSheetId`, `sheet_id`, `sheet_name`, `precisaConfigurar` — **nunca devolve token** (vide §6.4) |
+| GET | `/inspect-sheet` | `onboarding.pb.js` | Abas de uma planilha CANDIDATA (`?sheet_id=`, formato validado): `abas`, `faltando`, `compativel` |
+| POST | `/prepare-sheet` | `onboarding.pb.js` | Cria SÓ as abas que faltam na planilha configurada (`ensureAppTabs`): aba com dados **nunca** é tocada |
 | GET | `/list-google-sheets` | `google-endpoints.pb.js` | Lista planilhas do user no Drive |
 | GET | `/get-current-sheet` | `google-endpoints.pb.js` | sheet_id atual do user |
 | POST | `/save-sheet-id` | `google-endpoints.pb.js` | Salva planilha selecionada |
@@ -362,12 +365,15 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 |---|---|
 | `pb_hooks/_lancamentos-domain.js` | **FONTE ÚNICA** das regras: conversão de data, normalização, classificação, filtros, ordenação, agregações, rótulos de tela (`buildActiveFilters`) e datas-chave sugeridas (`resolveProximoOrcamento` / `resolveOrcamentoMesAtual`). É JS puro (CommonJS) — sem `$app`/`$http` — então roda/testa fora do PB. |
 | `pb_hooks/_contas-domain.js` | Regras do **registro de contas** (aba `Contas`, PRD-014): normalização das linhas, parsing de `tipo`/`dia_fechamento`/`dia_vencimento`/`limite`, comparação de nomes de conta (case-insensitive, **sem acento** — `String.prototype.normalize` NÃO existe no goja, então a dobra é por tabela) e `annotateAccounts` (a regra: **cartão de crédito fica fora do saldo total**). **Fase 2**: as regras de **fatura** (`resolveFatura`, `resolveVencimento`, `statusFatura`, `alocarPagamentos`, `buildFaturas`) — ver §6.3. JS puro, testa fora do PB. |
-| `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. Também lê/cria a aba `Contas` (cache 5min) e cria abas via `batchUpdate addSheet`. |
+| `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. Também lê/cria a aba `Contas` (cache 5min) e cria abas via `batchUpdate addSheet`. `callWithRefresh` aceita `request.sheetId` (ler/escrever numa planilha ainda não configurada); `listSheetTitlesById` lista as abas de um id específico; `ensureAppTabs` prepara planilha ADOTADA (cria só o que falta — vide §6.4). |
 | `pb_hooks/_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha: `csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`, `orcamentosUnicos`. É `.js` puro, carregado via `require()` DENTRO do handler (top-level de `.pb.js` não é visível no handler — §6 regra 1). |
-| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (51 verificações) |
-| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento, adiantamento). `node tests/contas-domain.test.mjs` (57 verificações) |
+| `pb_hooks/_onboarding-domain.js` | Regras do onboarding (JS puro): formato do `state` do OAuth (`<userId>|<caminho>`), validação de caminho interno (sem open redirect), `ehSheetIdValido` (o id entra na URL da API), `analisarAbas` (quais abas faltam) e `precisaConfigurar`. |
+| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (62 verificações) |
+| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento, adiantamento). `node tests/contas-domain.test.mjs` (63 verificações) |
 | `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (12 verificações) |
-| `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (28 verificações) |
+| `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (34 verificações) |
+| `tests/onboarding-domain.test.mjs` | Regras do onboarding: `state` (formato antigo e novo), caminho interno, `sheet_id` válido, análise das abas, `precisaConfigurar`. `node tests/onboarding-domain.test.mjs` (22 verificações) |
+| `tests/prepare-sheet.test.mjs` | `ensureAppTabs` com Google Sheets **falso** (`$app`/`$http` stubados): trava a regra "aba com dados não é tocada", idempotência e propagação de erro. `node tests/prepare-sheet.test.mjs` (14 verificações) |
 
 ### DTO do lançamento (o que o backend devolve)
 
@@ -818,6 +824,58 @@ fatura 05-01-2027      R$ 2.009,15
 - **Frontend** (`src/components/details.ts`): renderiza a lista de faturas;
   o CSS é `src/css/components/details.css` (`.details__card--cartao`,
   `.details__card-fatura`).
+
+---
+
+## 6.4. Onboarding (wizard de primeiros passos)
+
+**Uma página só** (`/onboarding.html`, responsiva, sem menu lateral) que decide o
+passo pelo **estado do servidor** (`/onboarding-status` + `/get-contas`) — não
+por flag no localStorage:
+
+| Passo | Quando | O que faz |
+|---|---|---|
+| 1 | sem `refresh_token` | Autorizar o Google Drive (**não** dá pra pular) |
+| 2 | sem `sheet_id` | Lista vazia → cria a planilha; lista com planilhas → pergunta qual é a fonte |
+| 3 | sem contas | Nome/tipo da primeira conta + saldo inicial (categoria `Saldo`) |
+| 4 | tudo ok | Resumo + dashboard + guia |
+
+**Login ≠ autorização do Drive**: são dois consentimentos separados. O usuário
+pode se cadastrar com e-mail/senha diferentes da conta Google — o requisito é só
+usar o Google Sheets/Drive como base de dados.
+
+**Redirect pós-auth**: `redirectAfterAuth()` (`src/services/auth.ts`) consulta
+`/onboarding-status`; quem falta algo vai pro wizard, quem já tem tudo vai pro
+dashboard. O callback do OAuth volta pro wizard pelo `state`
+(`<userId>|<caminho>`), validado em `_onboarding-domain.js` (nada de open
+redirect). `configuracao.html` continua existindo pra trocar/desvincular/revogar.
+
+**Adotar planilha existente NUNCA apaga nada** — `ensureAppTabs()`
+(`_google-sheets-helper.js`, exposto no `POST /prepare-sheet`):
+
+- aba que falta → cria
+- aba existente com a 1ª linha vazia → escreve só o cabeçalho (e as categorias
+  padrão em `Categorias`)
+- aba com dados → **não toca**
+- `Contas` → `ensureContasSheet` (idempotente)
+
+> ⚠️ O `prepararAbas`/`popularAbas` do `_provision-helper.js` **NÃO** serve pra
+> adotar planilha existente: ele renomeia a 1ª aba, apaga as demais e
+> sobrescreve cabeçalho/categorias (é feito pra planilha recém-criada).
+
+**Escopo `drive.file` mantido**: a lista do `/list-google-sheets` só mostra o
+que o app criou ou o que o usuário abriu com ele — e a tela diz isso.
+
+**Arquivos**: `pb_hooks/onboarding.pb.js` (rotas), `pb_hooks/_onboarding-domain.js`
+(regras puras: `state`, caminho interno, `sheet_id` válido, abas),
+`pb_hooks/_google-sheets-helper.js` (`ensureAppTabs`, `listSheetTitlesById`),
+`src/onboarding.html` + `src/onboarding.ts` + `src/css/pages/onboarding.css`,
+`src/services/onboarding.ts`, `src/services/saldo-inicial.ts` (compartilhado com
+`src/dashboard/contas.ts`).
+
+**Testes**: `node tests/onboarding-domain.test.mjs` (22) e
+`node tests/prepare-sheet.test.mjs` (14 — Google Sheets falso; trava a regra
+"aba com dados não é tocada").
 
 ---
 
@@ -1318,21 +1376,25 @@ O único var de Vite injetado é `APP_VERSION` (via `define` no
 ## 11. Fluxos principais (resumo)
 
 ### 11.1 Onboarding de user novo
-1. User cria conta em `registro.html` (PB nativo)
-2. User faz login → `verificaTokenValidity()` → ok
-3. User clica "Conectar Google" no dashboard
-4. Frontend gera PKCE + state, redireciona pro Google
-5. Google → `/google-oauth-callback?code=...&state=...`
-6. Hook `google-oauth-callback.pb.js` troca code por tokens, salva em `google_infos`
-7. **Frontend** chama `POST /provision-sheet` (vide §6/§7). O hook:
-   - Se já tem `sheet_id` salvo → retorna `action: existing` (idempotente)
-   - Senão → cria planilha do zero via Sheets API com as abas `Lançamentos`,
-     `Categorias` e `Contas` hardcoded, popula o header de Lançamentos e a
-     lista padrão de categorias, salva `sheet_id` + `sheet_name` em `google_infos`
-   - Se o Google recusar (401/403): renova o token e tenta 1x; se ainda assim
-     falhar, cai no fallback da Drive API (mesmo escopo `drive.file`) e só
-     então devolve a mensagem real do Google no corpo (vide §7.4)
-8. Planilha do user pronta pra receber lançamentos
+1. User cria conta em `registro.html` (PB nativo) → **já fica logado**
+   (`authWithPassword`); se o login automático falhar, cai no login
+2. `redirectAfterAuth()` consulta `/onboarding-status`: falta algo →
+   `/onboarding.html`; tudo ok → dashboard (vide §6.4)
+3. **Passo 1** (sem `refresh_token`): botão "Autorizar o Google Drive" →
+   `GoogleOAuthService.startAuthFlow(userId, '/onboarding.html')` — o `state`
+   vai como `<userId>|<caminho>`
+4. Google → `/google-oauth-callback?code=...&state=...` → o hook troca code por
+   tokens, salva em `google_infos` e redireciona pro caminho do `state`
+5. **Passo 2** (sem `sheet_id`): `GET /list-google-sheets`
+   - lista vazia → `POST /provision-sheet` (cria do zero; idempotente — se já
+     tem `sheet_id`, retorna `action: existing`; 401/403 → renova o token e
+     tenta 1x; depois cai no fallback da Drive API e devolve a mensagem real do
+     Google no corpo — vide §7.4)
+   - lista com planilhas → `GET /inspect-sheet` (mostra as abas) →
+     `POST /save-sheet-id` → `POST /prepare-sheet` (cria só o que falta)
+6. **Passo 3** (sem contas): `POST /post-contas` + lançamento de saldo inicial
+7. **Passo 4**: resumo → dashboard
+8. `configuracao.html` continua sendo o caminho pra trocar/desvincular/revogar
 
 ### 11.2 Adicionar lançamento (fluxo normal)
 1. User preenche form (em `EntryModal.vue` no PWA ou `entry-modal.ts` no dashboard)

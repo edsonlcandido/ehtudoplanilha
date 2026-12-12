@@ -2,6 +2,7 @@ import { pb } from '../main';
 import type { User } from '../types';
 import { CacheService } from './cache';
 import { API_ENDPOINTS } from '../config/env';
+import { OnboardingService } from './onboarding';
 
 /**
  * Status da sessão, avaliado no SERVIDOR (endpoint /auth-check).
@@ -106,6 +107,36 @@ export function redirectToLogin(): void {
  */
 export function redirectToDashboard(): void {
   window.location.href = '/dashboard/index.html';
+}
+
+/** Caminho do wizard de primeiros passos */
+const ONBOARDING_PATH = '/onboarding.html';
+
+/**
+ * Pra onde ir depois de autenticar.
+ *
+ * Quem ainda não autorizou o Drive nem vinculou planilha vai pro wizard; quem
+ * já tem tudo vai direto pro dashboard. A decisão é do SERVIDOR
+ * (`/onboarding-status`) — o estado real é "tem refresh token?" e "tem
+ * planilha?", não uma flag no localStorage.
+ *
+ * Se o servidor não responder, vai pro dashboard: mostrar o app com o aviso de
+ * configuração é melhor do que prender o usuário numa tela de setup por causa
+ * de uma falha de rede.
+ */
+export async function redirectAfterAuth(): Promise<void> {
+  try {
+    const status = await OnboardingService.getStatus();
+    window.location.href = status.precisaConfigurar ? ONBOARDING_PATH : '/dashboard/index.html';
+  } catch (error: any) {
+    // 401 = sessão inválida: o interceptor global já está mandando pro login.
+    if (error?.status === 401) {
+      return;
+    }
+
+    console.warn('[Auth] Não foi possível consultar o status do onboarding; indo pro dashboard.', error);
+    window.location.href = '/dashboard/index.html';
+  }
 }
 
 /**

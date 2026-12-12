@@ -63,6 +63,11 @@ export const API_ENDPOINTS = {
   // Planilhas (provision-sheet.pb.js)
   provisionSheet: '/provision-sheet',                 // POST - Cria planilha do zero no Drive
 
+  // Onboarding (onboarding.pb.js) — wizard de primeiros passos
+  onboardingStatus: '/onboarding-status',             // GET  - O que falta configurar (token + planilha)
+  inspectSheet: '/inspect-sheet',                     // GET  - Abas de uma planilha candidata
+  prepareSheet: '/prepare-sheet',                     // POST - Cria SÓ as abas que faltam (nunca sobrescreve)
+
   // Lançamentos (append-entry.pb.js, edit-sheet-entry.pb.js, delete-sheet-entry.pb.js)
   appendEntry: '/append-entry',                       // POST   - Adiciona lançamento
   editSheetEntry: '/edit-sheet-entry',                // PUT    - Edita lançamento
