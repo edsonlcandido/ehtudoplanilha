@@ -29,6 +29,11 @@
  *
  * ⚠️ `faturas` só existe nas contas do tipo CARTAO: são as faturas do
  * intervalo do dashboard (hoje-5 .. hoje+35), pela data de VENCIMENTO.
+ *
+ * ⚠️ Os RESUMOS (`budgets` e `resumo`) IGNORAM a categoria "Transferência"
+ * (`domain.semTransferencias`): ela não é receita nem despesa, e somar as
+ * duas pernas inflava os dois lados do mês. O saldo por conta (`accounts`)
+ * soma tudo — a transferência move o saldo real da conta.
  */
 
 routerAdd('GET', '/get-dashboard-data', (c) => {
@@ -59,6 +64,12 @@ routerAdd('GET', '/get-dashboard-data', (c) => {
 
     const entries = domain.normalizeRows(sheet.rows);
 
+    // Os RESUMOS do dashboard (cards por orçamento + resumo geral) IGNORAM a
+    // categoria "Transferência": é dinheiro trocando de conta, não receita nem
+    // despesa — somar as duas pernas inflava os dois lados do mês.
+    // O saldo por conta e os orçamentos em destaque continuam com tudo.
+    const entriesResumo = domain.semTransferencias(entries);
+
     // Intervalo de referência (orçamentos "em destaque")
     const hoje = query.hoje ? String(query.hoje) : domain.formatDateInput(domain.civilToday());
     const hojeCivil = domain.parseDateValue(hoje) || domain.civilToday();
@@ -76,8 +87,9 @@ routerAdd('GET', '/get-dashboard-data', (c) => {
       inIntervalSet[b.serial] = true;
     });
 
-    // Cards de orçamento (todos, com flag dos que estão no intervalo)
-    const budgets = domain.aggregateByBudget(entries).map(function (b) {
+    // Cards de orçamento (todos, com flag dos que estão no intervalo).
+    // Sem transferência: um orçamento que só tem transferência não gera card.
+    const budgets = domain.aggregateByBudget(entriesResumo).map(function (b) {
       return {
         serial: b.serial,
         label: b.label,
@@ -146,9 +158,9 @@ routerAdd('GET', '/get-dashboard-data', (c) => {
       accounts: accountsComFaturas,
       meta: meta,
       // O dashboard não tem filtro de tipo: o total soma tudo, inclusive os
-      // lançamentos futuros — igual aos cards por orçamento e ao saldo por
-      // conta (mesma base).
-      resumo: domain.summarize(entries),
+      // lançamentos futuros, MENOS a categoria "Transferência" (mesma base
+      // dos cards por orçamento). O saldo por conta soma tudo.
+      resumo: domain.summarize(entriesResumo),
       totalLancamentos: entries.length
     });
   } catch (e) {

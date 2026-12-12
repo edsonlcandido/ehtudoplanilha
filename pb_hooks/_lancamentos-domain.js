@@ -676,6 +676,9 @@ function aggregateByCategory(entries) {
  * aplicados" da página de Lançamentos não batia com o saldo por conta nem
  * com o card por orçamento do dashboard (que já contavam a transferência).
  *
+ * ⚠️ Os RESUMOS DO DASHBOARD são a exceção: lá quem chama passa o conjunto
+ * por `semTransferencias()` antes (ver `get-dashboard-data.pb.js`).
+ *
  * @param {Array<object>} entries conjunto (já filtrado, quando aplicável)
  */
 function summarize(entries) {
@@ -703,6 +706,30 @@ function summarize(entries) {
     saldo: round2(receitas + despesas),
     count: count
   };
+}
+
+/**
+ * Tira do conjunto os lançamentos da categoria "Transferência".
+ *
+ * Usado SÓ nos RESUMOS DO DASHBOARD (os cards por orçamento e o `resumo`
+ * geral de `/get-dashboard-data`): transferência é dinheiro trocando de
+ * conta, não receita nem despesa — somar as duas pernas inflava os dois
+ * lados do mês.
+ *
+ * A página de Lançamentos NÃO usa isto (lá a perna precisa compor o total,
+ * senão o "Total de filtros aplicados" diverge do saldo da conta), e o SALDO
+ * POR CONTA do dashboard também não: a transferência move o saldo real.
+ *
+ * @param {Array<object>} entries conjunto de lançamentos (DTO normalizado)
+ * @returns {Array<object>} novo array, sem as transferências
+ */
+function semTransferencias(entries) {
+  return (entries || []).filter(function (e) {
+    if (!e) return false;
+    if (e.isTransferencia === true) return false;
+    const categoria = typeof e.categoria === 'string' ? e.categoria.trim().toLowerCase() : '';
+    return categoria !== CATEGORIA_TRANSFERENCIA;
+  });
 }
 
 // ============================================================================
@@ -935,7 +962,10 @@ function buildDetails(entries, serialsOrcamentos, categoriasCompletas) {
   // --- top 10 categorias (só despesas) ---
   const porCategoria = aggregateByCategory(doOrcamento);
   const topCategorias = porCategoria
-    .filter(function (item) { return item.total < 0; })
+    .filter(function (item) {
+      return item.total < 0
+        && String(item.categoria).trim().toLowerCase() !== CATEGORIA_TRANSFERENCIA;
+    })
     .sort(function (a, b) { return a.total - b.total; })
     .slice(0, 10);
 
@@ -1163,6 +1193,7 @@ module.exports = {
   aggregateByAccount: aggregateByAccount,
   aggregateByCategory: aggregateByCategory,
   summarize: summarize,
+  semTransferencias: semTransferencias,
 
   // opções e detalhes
   buildMeta: buildMeta,

@@ -156,6 +156,8 @@ GOOGLE_REDIRECT_URI=http://localhost:8090/google-oauth-callback
 # Webhooks do n8n (análise de lançamentos) — ver §6.2
 N8N_WEBHOOK_OCR_URL=https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload
 N8N_WEBHOOK_CHAT_URL=https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat
+# canal "API" do agente (sessão de chat) — a URL termina em /responses
+N8N_WEBHOOK_AGENT_URL=https://n8n.exemplo.com/agent-webhook/<agentId>/responses
 ```
 
 ⚠️ O `.env.example` na raiz **só tem `GOOGLE_REDIRECT_URI`** e o resto
@@ -164,7 +166,8 @@ configurada **diretamente no PocketBase Admin UI** (`/_/`), não no `.env`.
 
 ⚠️ **A URL do n8n NÃO pode ser hardcoded no repo** (é público e a URL do
 webhook é credencial). Sem `N8N_WEBHOOK_OCR_URL` / `N8N_WEBHOOK_CHAT_URL`,
-`/analyze-upload` e `/analyze-chat` respondem **503**.
+`/analyze-upload` e `/analyze-chat` respondem **503**; sem
+`N8N_WEBHOOK_AGENT_URL`, `/agent-chat` responde **503**.
 
 ### Comandos (Windows / PowerShell)
 
@@ -331,6 +334,8 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | GET | `/get-card-invoices` | `contas.pb.js` | **Faturas dos cartões de crédito** (PRD-014 Fase 2) — deriva das lançamentos + do registro (ver §6.3) |
 | POST | `/analyze-upload` | `analyze.pb.js` | **Análise via n8n (OCR de comprovante)** — monta o contexto e chama o webhook (ver §6.2) |
 | POST | `/analyze-chat` | `analyze.pb.js` | **Análise via n8n (texto natural)** — monta o contexto e chama o webhook (ver §6.2) |
+| GET | `/agent-context` | `analyze.pb.js` | **Contexto completo do agente** — retorna o mesmo contexto usado pelo OCR, incluindo categorias completas |
+| POST | `/agent-chat` | `agent-chat.pb.js` | **Sessão de chat com o agente n8n (canal "API")** — repassa a mensagem com o token anexado e devolve a resposta (ver §6.2) |
 | GET | `/pwa/{path...}` | `pwa-spa-fallback.pb.js` | SPA fallback pro PWA |
 | GET | `/{$}`, rotas literais da raiz, `/dashboard/{path...}` | `static-html-cache.pb.js` | HTMLs do site com `Cache-Control: no-cache` (vide §9) |
 
@@ -401,18 +406,24 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
     estiver marcado os futuros entram na soma; se só "futuros" estiver
     marcado a soma é só dos futuros.
   - **Dashboard**: não tem filtro de tipo → soma tudo, **inclusive os
-    futuros** — igual aos cards por orçamento e ao saldo por conta (mesma
-    base). O "só executados" do legado era a camada de tipo `consolidado`
-    (estado padrão da página de Lançamentos).
-- **Transferência**: categoria "Transferência" → entra nos somatórios como
-  qualquer outro lançamento (pelo sinal do valor: entrada = receita, saída =
-  despesa) e conta no `count` do resumo. **Não** é receita nem despesa
-  "real" (é dinheiro trocando de conta), mas **tem de compor o total**:
-  quando o filtro isola UMA conta, só entra uma das duas pernas da
-  transferência — ignorar a perna deixava o "Total de filtros aplicados"
-  divergindo do saldo da conta e do card por orçamento do dashboard.
-  ⚠️ Isso vale para a página de Lançamentos E para o `resumo` do dashboard
-  (mesma função `summarize`) — as duas telas usam a mesma base.
+    futuros** — mas **sem a categoria "Transferência"** (ver a regra abaixo).
+    O "só executados" do legado era a camada de tipo `consolidado` (estado
+    padrão da página de Lançamentos).
+- **Transferência**: categoria "Transferência" (**com acento** — mesma regra
+  do `isTransferencia`).
+  - **Página de Lançamentos**: entra nos somatórios como qualquer outro
+    lançamento (pelo sinal do valor: entrada = receita, saída = despesa) e
+    conta no `count` do resumo. Não é receita nem despesa "real" (é dinheiro
+    trocando de conta), mas **tem de compor o total**: quando o filtro isola
+    UMA conta, só entra uma das duas pernas — ignorar a perna deixava o
+    "Total de filtros aplicados" divergindo do saldo da conta.
+  - **Resumos do dashboard** (`budgets` e `resumo` de `/get-dashboard-data`):
+    **IGNORADA** — `domain.semTransferencias(entries)` antes de agregar.
+    Somar as duas pernas inflava os dois lados do mês. Um orçamento que só
+    tem transferência **não gera card**. O **saldo por conta** (`accounts`)
+    continua somando: a transferência move o saldo real. `budgetsInInterval`,
+    `meta` e `totalLancamentos` seguem com **todos** os lançamentos.
+  - ⚠️ O painel de detalhes (`/get-dashboard-details`) **não** foi alterado.
 - **Resumo** (`resumo`): ignora lançamentos **sem orçamento** (data-chave)
 - **Intervalo do dashboard**: `hoje-5 .. hoje+35`, calculado a partir do
   `hoje` que o **cliente** manda (o fuso do servidor não pode decidir isso)
@@ -484,6 +495,28 @@ contas[], totalGeral, grafico[], graficoTotal, entradasPorCategoria{} }`
 - Body: `{ "userMessage": "..." }`
 - Query: `limit` (mesmo do de cima)
 
+**`POST /agent-chat`** — sessão de chat com o agente (canal "API" do n8n,
+formato OpenAI Responses). **Não** é o `/analyze-chat`: aquele extrai
+lançamentos, este conversa (a memória da conversa fica no agente).
+- Body: `{ "message": "...", "conversation": "id-opcional" }`
+- O **token do PocketBase** (header `Authorization` da requisição) vai
+  **anexado ao texto** da mensagem, no formato
+  `<mensagem>\n\nAuthorization: <pb-token>` — é assim que o agente chama
+  `GET /agent-context` e lê a planilha do próprio usuário.
+  ⚠️ Com isso o token entra no prompt do LLM e fica no histórico de execução
+  do n8n (decisão do produto — **não** pinnar payload com token).
+- Manda pro canal `{ input, conversation? }` e devolve
+  `{ success, reply, conversationId }`. Do payload do n8n sai **só** o texto
+  do agente + o id da conversa (o cru não é repassado: ele pode ecoar o
+  `input`, que carrega o token).
+- Sem `N8N_WEBHOOK_AGENT_URL` → 503. Timeout de 120s (LLM com tools passa
+  dos 30s padrão do `$http.send`).
+- Arquivos: `pb_hooks/agent-chat.pb.js` (rota) + `pb_hooks/_agent-reply.js`
+  (montagem do `input` e leitura da resposta — `.js` puro, testável fora do PB).
+- Tela: `pwa/src/components/AgentChatPage.vue`, rota `/agent` do PWA.
+  O `ChatFAB` continua intacto (é o lançamento por texto).
+- Testes: `node tests/agent-chat.test.mjs`.
+
 **Payload enviado ao n8n — só o CONTEXTO, nunca a lista crua de lançamentos:**
 
 | Campo | O que é |
@@ -528,6 +561,7 @@ público; a URL do webhook é credencial e não fica versionada):
 |---|---|
 | `N8N_WEBHOOK_OCR_URL` | URL **completa** do fluxo de OCR (ex.: `https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload`) |
 | `N8N_WEBHOOK_CHAT_URL` | URL **completa** do fluxo de chat (ex.: `https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat`) |
+| `N8N_WEBHOOK_AGENT_URL` | URL **completa** do canal "API" do agente, com o `/responses` (ex.: `https://n8n.exemplo.com/agent-webhook/<agentId>/responses`) |
 
 **Não existe base compartilhada**: cada fluxo tem a sua URL porque cada
 agente pode rodar num **servidor diferente** (o OCR num host, o chat noutro).
@@ -635,6 +669,13 @@ cobrou.
 >
 > - **não é compra nem despesa** — é o **saldo** da conta: o **valor inicial**
 >   de uma conta nova (ou a correção do emissor registrada pelo usuário);
+> - **na criação da conta** (`src/dashboard/contas.html`): o campo "Saldo
+>   inicial" do modal "Nova Conta" cria esse lançamento automaticamente via
+>   `POST /append-entry` — categoria `Saldo`, descrição `Saldo inicial`,
+>   orçamento `meta.orcamentoMesAtual` e valor **exatamente o informado** (não
+>   é delta). Campo vazio ou `0` = nenhum lançamento. Na **edição** o campo
+>   não aparece (reenviar o valor criaria lançamentos repetidos — para
+>   corrigir o saldo de uma conta que já existe, use o "Ajuste de Saldo");
 > - **no cartão** ela compõe a fatura do ciclo em que foi datada;
 > - **no dashboard** o tipo `SALDO` é ignorado no gráfico por categoria (não
 >   aparece como "gasto") — ver `TIPOS_IGNORADOS_NO_GRAFICO`;

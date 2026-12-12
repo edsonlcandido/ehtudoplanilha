@@ -2,7 +2,6 @@
   "name": "Planilha Eh Tudo",
   "private": true,
   "version": "0.02.26.1123",
-
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +10,8 @@
     "start": "vite preview"
   },
   "dependencies": {
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.1",
     "pocketbase": "^0.26.2",
     "vue": "^3.5.18",
     "vue-router": "^4.5.1"

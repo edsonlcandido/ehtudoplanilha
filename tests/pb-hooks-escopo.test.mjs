@@ -314,5 +314,37 @@ check('analyze.pb.js: o contexto vem do helper .js via require() no handler', ()
   assert.match(helper, /buildAgentContext/);
 });
 
+check('analyze.pb.js: existe GET /agent-context autenticado', () => {
+  const bruto = fs.readFileSync(path.join(HOOKS_DIR, 'analyze.pb.js'), 'utf8');
+  assert.match(bruto, /routerAdd\('GET', '\/agent-context'/);
+  assert.match(bruto, /routerAdd\('GET', '\/agent-context'[\s\S]*?\$apis\.requireAuth\(\)\);/);
+});
+
+check('/agent-context: retorna o payload completo do fluxo de OCR', () => {
+  const bruto = fs.readFileSync(path.join(HOOKS_DIR, 'analyze.pb.js'), 'utf8');
+  const helper = fs.readFileSync(path.join(HOOKS_DIR, '_analyze-context.js'), 'utf8');
+  assert.match(bruto, /buildUploadAgentPayload/);
+  assert.match(bruto, /categoriasCompletas: payload\.categoriasCompletas/);
+  assert.match(bruto, /categories: payload\.categories/);
+  assert.match(bruto, /proximoOrcamento: payload\.proximoOrcamento/);
+  assert.match(helper, /getCategoriasCompletas/);
+  assert.match(helper, /buildUploadAgentPayload/);
+  assert.match(helper, /domain\.resolveProximoOrcamento\(entries\)/);
+  assert.match(helper, /proximoOrcamento: context\.proximoOrcamento/);
+});
+
+check('/agent-context: usa o parser compartilhado de limit', () => {
+  const helper = fs.readFileSync(path.join(HOOKS_DIR, '_analyze-context.js'), 'utf8');
+  assert.match(helper, /function parseLimit/);
+  assert.match(helper, /return DEFAULT_LIMIT/);
+  assert.match(helper, /parseLimit: parseLimit/);
+});
+
+check('/analyze-upload: reutiliza o payload completo compartilhado', () => {
+  const bruto = fs.readFileSync(path.join(HOOKS_DIR, 'analyze.pb.js'), 'utf8');
+  assert.match(bruto, /const contextPayload = ctxHelper\.buildUploadAgentPayload/);
+  assert.match(bruto, /'categoriasCompletas': contextPayload\.categoriasCompletas/);
+});
+
 console.log('');
 console.log(passed + ' verificações passaram');
