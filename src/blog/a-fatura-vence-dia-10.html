@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A fatura vence dia 10 - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="Dá pra registrar o gasto antes de ele acontecer: o lançamento futuro fica no seu orçamento, aparece separado do que já foi pago e some da lista de pendências no dia que acontece."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>A fatura vence dia 10</h1>
+        <p>
+          Conta de luz, parcela do cartão, aluguel que vence no dia 20: tem
+          gasto que você já sabe que vem. Registrar agora deixa o mês fechar
+          certo — desde que o app não confunda plano com o que já foi pago.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 3 min de leitura</span>
+          <span>📌 Caso de uso: Compromisso que ainda não venceu</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>O que é um lançamento futuro</li>
+            <li>Como registrar um plano</li>
+            <li>O checkbox de "consolidado"</li>
+            <li>O que o painel faz com isso</li>
+            <li>A ressalva honesta</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          Fim de mês tem duas contas: a do que já saiu e a do que ainda vai
+          sair. Se você só registra o que já aconteceu, o total do mês fica
+          optimisticamente baixo — e você não sabe que o aluguel vai comer
+          metade dele.
+        </p>
+
+        <p>
+          O app resolve isso com uma ideia simples: um lançamento pode ser
+          planejado. Ele fica visível, entra no seu orçamento e, no dia em que
+          acontece, vira um lançamento como outro qualquer.
+        </p>
+
+        <h2>1. O que é um lançamento futuro</h2>
+        <p>
+          É um lançamento sem data. Você registra a intenção — "luz de setembro,
+          180, conta corrente" — e o app marca como futuro: previsto, não
+          realizado. A diferença aparece em todo lugar que conta coisa.
+        </p>
+
+        <div class="sheet-structure">
+          <h4>🔮 O que é diferente num lançamento futuro</h4>
+          <ul>
+            <li>Não tem data — é isso que o define</li>
+            <li>Fica visível no painel, dentro do card do orçamento dele</li>
+            <li>Não entra como gasto consolidado enquanto não tiver data</li>
+            <li>Continua editável: no dia que acontece, você dá a data e ele vira
+                normal</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>Ele também pode ser planejado sem ser compromisso: "vi um tênis, R$
+                400, se sobrar". O app não julga.</em>
+          </p>
+        </div>
+
+        <h2>2. Como registrar um plano</h2>
+        <p>
+          No formulário de lançamento, o campo de data é opcional. É só não
+          preenchê-lo: o app salva o lançamento como futuro e sugere a data de
+          orçamento do período, pra ele cair no card certo.
+        </p>
+
+        <div class="example-box">
+          <h4>📅 Exemplo: conta de luz</h4>
+          <ul>
+            <li>Valor: <strong>-180,00</strong></li>
+            <li>Conta: <strong>Conta Corrente</strong></li>
+            <li>Categoria: <strong>Luz</strong></li>
+            <li>Descrição: <strong>Conta de luz de setembro</strong></li>
+            <li>Data: <strong>vazio</strong> — fica como futuro</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>No dia 10, você abre o lançamento, preenche a data e ele passa a
+                contar como gasto do período.</em>
+          </p>
+        </div>
+
+        <h2>3. O checkbox de "consolidado"</h2>
+        <p>
+          Na página de Lançamentos tem um filtro de tipo, com dois marcadores:
+          "consolidados" e "futuros". Marcando só os consolidados, a lista
+          mostra o que já aconteceu; marcando só os futuros, o que está
+          previsto.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> o resumo logo abaixo da lista acompanha o filtro. Marcando só
+          "consolidados", o total que aparece é o do que já saiu de verdade — é
+          o número que fecha o mês.
+        </div>
+
+        <p>
+          Com os dois desmarcados (o padrão), você vê tudo. E dá pra combinar
+          com os outros filtros: categoria, conta, período, texto.
+        </p>
+
+        <h2>4. O que o painel faz com isso</h2>
+        <p>
+          Aqui é preciso saber a regra, porque ela muda o que você vê: o painel
+          soma os lançamentos do seu orçamento incluindo os futuros. Ele não
+          esconde o que está previsto — pelo contrário, ele te mostra o total
+          real do mês.
+        </p>
+
+        <ul>
+          <li>O card do orçamento mostra o total com o que já foi pago e com o que
+              está previsto</li>
+          <li>O saldo por conta também entra com os futuros: o dinheiro que você
+              ainda não gastou, mas já está comprometido</li>
+          <li>Só a Transferência fica de fora dos resumos do painel</li>
+        </ul>
+
+        <p>
+          Ou seja: usar lançamento futuro deixa o painel mais honesto, não
+          menos. Ele mostra o mês como ele vai ficar.
+        </p>
+
+        <h2>5. A ressalva honesta</h2>
+        <p>
+          Duas coisas para não se enganar quando bater o olho nos números:
+        </p>
+
+        <ul>
+          <li>Um lançamento sem data não conta como gasto "de hoje" em nenhum filtro
+              de período: a lista de lançamentos usa o intervalo de datas, e sem
+              data não há o que casar</li>
+          <li>Se você esquecer de dar a data depois, o lançamento fica eterno —
+              previsto pra sempre. Um passe por mês na lista de futuros resolve</li>
+        </ul>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> marque os futuros que importam com uma observação ("pagar até dia
+          10"). Quando a data chegar, você acha o lançamento pela busca, abre e
+          preenche.
+        </div>
+
+        <div class="post__faq">
+          <details>
+            <summary>Um lançamento sem data aparece no resumo?</summary>
+            <p>
+              Depende de onde é o resumo. No painel, sim: o card do orçamento soma o
+              que já foi pago e o que está previsto. Na lista de lançamentos, o
+              filtro de período depende de data — então um lançamento sem data não
+              entra num filtro de período.
+            </p>
+          </details>
+          <details>
+            <summary>Consolidados ou futuros, qual marco?</summary>
+            <p>
+              Consolidados é o que já aconteceu — é o número que fecha o mês.
+              Futuros é o que está previsto. Com os dois marcados, você vê tudo
+              junto.
+            </p>
+          </details>
+          <details>
+            <summary>Posso corrigir depois?</summary>
+            <p>
+              Pode: o lançamento futuro é editável como qualquer outro. Preencha a
+              data quando ele acontecer e ele vira um lançamento normal.
+            </p>
+          </details>
+          <details>
+            <summary>Um lançamento futuro estraga meu saldo?</summary>
+            <p>
+              Ele entra no saldo da conta, porque o dinheiro está comprometido. Se
+              você quiser ver só o que já saiu, marque só "consolidados" na lista ou
+              olhe o saldo de um card.
+            </p>
+          </details>
+          <details>
+            <summary>Preciso preencher em algum campo?</summary>
+            <p>
+              Só o essencial: valor, conta e descrição. A data é justamente o que
+              deixa o lançamento ser um plano — sem ela, o app trata como futuro.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Feche o mês com o mês inteiro</h2>
+          <p>
+            Registre também o que ainda vai acontecer. O painel passa a mostrar a
+            conta certa.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="escreva-do-jeito-que-falaria.html">← Escreva do jeito que falaria</a>
+          <a href="transferei-do-nubank-para-o-itau.html">Próximo: transféri do Nubank para o Itaú →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

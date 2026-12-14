@@ -125,10 +125,20 @@ export default defineConfig({
         // Blog (posts estáticos — um HTML por post)
         blog: resolve(__dirname, 'blog/index.html'),
         post_comecar: resolve(__dirname, 'blog/como-comecar.html'),
+        post_dados: resolve(__dirname, 'blog/seus-dados-continuam-seus.html'),
+        post_planilha: resolve(__dirname, 'blog/ja-tenho-uma-planilha.html'),
+        post_categorias: resolve(__dirname, 'blog/as-categorias.html'),
         post_comprovante: resolve(__dirname, 'blog/comprovante-no-celular.html'),
+        post_texto: resolve(__dirname, 'blog/escreva-do-jeito-que-falaria.html'),
+        post_fatura: resolve(__dirname, 'blog/a-fatura-vence-dia-10.html'),
+        post_transferencia: resolve(__dirname, 'blog/transferei-do-nubank-para-o-itau.html'),
         post_cartao: resolve(__dirname, 'blog/cartao-de-credito.html'),
-        post_onde_gastei: resolve(__dirname, 'blog/onde-gastei.html'),
+        post_saldo: resolve(__dirname, 'blog/meu-saldo-nao-bate.html'),
+        post_gastei: resolve(__dirname, 'blog/onde-gastei.html'),
+        post_orcamento: resolve(__dirname, 'blog/orcamento-e-uma-data.html'),
         post_agente: resolve(__dirname, 'blog/agente-conversa.html'),
+        post_painel: resolve(__dirname, 'blog/o-painel-que-responde.html'),
+        post_resumo: resolve(__dirname, 'blog/o-resumo-em-4-numeros.html'),
       },
       output: {
         // Remove hash dos nomes dos arquivos

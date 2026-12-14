@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>As categorias que organizam o ano - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="Cada categoria tem um tipo — Renda, Preciso, Quero, Investimentos — e é o tipo que separa o que é despesa do que é renda, organiza o gráfico do painel e mostra onde o seu dinheiro foi."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>As categorias que organizam o ano</h1>
+        <p>
+          Um app que só sabe dizer "gasto" e "receita" deixa você no escuro na
+          hora que importa: a do mês que fecha. No Planilha Eh Tudo, cada
+          categoria carrega um tipo — e o tipo é o que faz o painel responder.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 4 min de leitura</span>
+          <span>📌 Caso de uso: Quer entender o modelo do app</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>O que é uma categoria</li>
+            <li>Os seis tipos</li>
+            <li>A lista que já vem pronta</li>
+            <li>O que cada tipo faz no painel</li>
+            <li>Criar, renomear e arrumar</li>
+            <li>A ressalva honesta</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          Um app de finanças que só distingue "gasto" de "receita" deixa você no
+          escuro na hora mais importante: a do mês que fecha. O que eu preciso?
+          O que eu quero? Aquilo que é para o futuro? Sem isso, o total é bonito
+          e não diz nada.
+        </p>
+
+        <p>
+          No Planilha Eh Tudo, cada categoria carrega um tipo — e o tipo é o que
+          faz o painel responder.
+        </p>
+
+        <h2>1. O que é uma categoria</h2>
+        <p>
+          Categoria é o rótulo do lançamento: "Mercado" é uma categoria,
+          "Aluguel" é outra. No app ela mora na aba CATEGORIAS, com duas
+          colunas: o nome e o tipo.
+        </p>
+
+        <div class="sheet-structure">
+          <h4>🗂️ O que o app lê na aba CATEGORIAS</h4>
+          <ul>
+            <li>categoria — o nome (é esse nome que aparece no formulário de
+                lançamento)</li>
+            <li>tipo — o grupo (Renda, Preciso, Quero, Investimentos, Transferência,
+                Saldo)</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>A planilha ainda tem uma terceira coluna que o app lê como valor de
+                referência da categoria (orcamento). É opcional: se você preencher à
+                mão, o app usa como referência — mas ele não bloqueia o gasto nem
+                avisa quando você estourou.</em>
+          </p>
+        </div>
+
+        <h2>2. Os seis tipos</h2>
+
+        <div class="sheet-structure">
+          <h4>🏷️ Os tipos e o que significam</h4>
+          <ul>
+            <li>RENDA — o que entra: salário, férias, pensão, aluguel recebido</li>
+            <li>PRECISO — o que tem que existir: aluguel, luz, mercado, mensalidade,
+                plano de saúde</li>
+            <li>QUERO — o que você escolheu: restaurante, viagem, presente, streaming</li>
+            <li>INVESTIMENTOS — o que fica: poupança, fundo de emergência,
+                investimentos, aposentadoria</li>
+            <li>TRANSFERÊNCIA — dinheiro mudando de lugar (é um caso especial, tem
+                regra própria)</li>
+            <li>SALDO — o lançamento de saldo inicial de uma conta (também tem regra
+                própria)</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>A diferença entre PRECISO e QUERO é a mais útil do modelo: um é conta
+                que chega, o outro é vontade. Separar os dois muda o que o painel
+                mostra e o que você pesa quando decide.</em>
+          </p>
+        </div>
+
+        <h2>3. A lista que já vem pronta</h2>
+        <p>
+          A planilha nova já nasce com uma lista pra você não começar do zero:
+          Salário, 13º, Férias, Horas extras e Pensão como Renda; Aluguel, Luz,
+          Água, Internet, Supermercado, Transporte e Plano de saúde, entre
+          outras, como Preciso; Delivery, Restaurantes, Viagens, Presentes e TV
+          e Streaming como Quero; Fundo de emergência, Investimentos e
+          Patrimônio como Investimentos.
+        </p>
+
+        <p>
+          Você pode renomear, reordenar e apagar o que não serve — a lista é
+          sua.
+        </p>
+
+        <h2>4. O que cada tipo faz no painel</h2>
+        <p>
+          O gráfico por tipo do painel é de despesas: ele junta os lançamentos
+          negativos por tipo e mostra a fatia de cada um. É por isso que o
+          gráfico tem três fatias (Preciso, Quero, Investimentos) e não seis:
+          Transferência e Saldo não são despesa, e Renda também não entra,
+          porque é entrada.
+        </p>
+
+        <div class="sheet-structure">
+          <h4>📊 O que entra no gráfico por tipo</h4>
+          <ul>
+            <li>Entra: PRECISO, QUERO, INVESTIMENTOS e qualquer categoria sem tipo
+                definido ("Sem Tipo")</li>
+            <li>Não entra: RENDA (é entrada), TRANSFERÊNCIA (não é gasto), SALDO (não
+                é gasto)</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>E vale saber: quem separa os resumos do painel da lista de lançamentos
+                é justamente a Transferência — ela nunca entra como receita nem como
+                despesa nos totais do painel. Na lista de lançamentos ela conta,
+                porque ali o que importa é a soma da conta.</em>
+          </p>
+        </div>
+
+        <h2>5. Criar, renomear e arrumar</h2>
+
+        <ol>
+          <li>Abra Categorias, no menu do dashboard</li>
+          <li>Clique em "Nova Categoria" e escreva o nome e o tipo</li>
+          <li>Arraste pra reordenar a lista — a ordem é sua</li>
+          <li>Pra renomear ou apagar, use o botão do card da categoria</li>
+        </ol>
+
+        <p>
+          Nos lançamentos, a categoria é só um texto — o app sugere pela sua
+          descrição (escrever "Mercado" de novo já puxa "Supermercado"), e você
+          pode trocar na hora.
+        </p>
+
+        <h2>6. A ressalva honesta</h2>
+        <p>
+          Duas coisas que valem saber antes de mexer na lista:
+        </p>
+
+        <ul>
+          <li>Renomear uma categoria não reescreve os lançamentos antigos: eles
+              continuam com o nome que tinham. Na hora de categorizar o gráfico por
+              tipo, o app procura o nome novo e, se não achar, deixa a categoria
+              como "Sem Tipo"</li>
+          <li>Salvar pela tela de Categorias reescreve a aba inteira com a lista do
+              app — a coluna de observação da LANCAMENTOS e as abas suas são o lugar
+              seguro pras suas anotações</li>
+        </ul>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> teste a lógica com um caso do seu dia a dia. Marque o aluguel como
+          Preciso, o delivery como Quero e veja o gráfico por tipo mudar de
+          figura — é o jeito mais rápido de entender para que serve o modelo.
+        </div>
+
+        <div class="post__faq">
+          <details>
+            <summary>Quantas categorias eu posso ter?</summary>
+            <p>
+              Quantas quiser. A lista padrão já vem com umas quarenta, e você pode
+              renomear, apagar e criar as suas.
+            </p>
+          </details>
+          <details>
+            <summary>Qual a diferença entre PRECISO e QUERO?</summary>
+            <p>
+              PRECISO é o que você precisa pagar pra manter a vida funcionando
+              (aluguel, luz, mercado). QUERO é o que você escolhe gastar (viagem,
+              restaurante, presente). A separação é o que deixa o painel dizer
+              quanto do seu mês é obrigação e quanto é vontade.
+            </p>
+          </details>
+          <details>
+            <summary>Renomear categoria muda os lançamentos antigos?</summary>
+            <p>
+              Não. Os lançamentos antigos continuam com o nome antigo. Se o gráfico
+              não encontrar o nome novo, aquele lançamento aparece como "Sem Tipo"
+              até você corrigir a categoria dele.
+            </p>
+          </details>
+          <details>
+            <summary>A categoria Transferência funciona como as outras?</summary>
+            <p>
+              Não — ela tem regra própria: não entra como receita nem como despesa
+              nos resumos do painel. É o que permite registrar "transferi do Nubank
+              para o Itaú" sem inflar o mês.
+            </p>
+          </details>
+          <details>
+            <summary>Preciso usar exatamente os nomes da lista padrão?</summary>
+            <p>
+              Não. Os nomes são só um ponto de partida. O que importa é ter o nome
+              que você usa nas descrições (é por aí que o app sugere a categoria) e
+              um tipo que reflita a sua realidade.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Monte o seu vocabulário</h2>
+          <p>
+            A lista de categorias é a parte do modelo que mais fica com a sua
+            cara. Comece pelas que você já usa.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="ja-tenho-uma-planilha.html">← Já tenho uma planilha: como conectar sem perder nada</a>
+          <a href="comprovante-no-celular.html">Próximo: fotografei o comprovante, pronto →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>
