@@ -1271,8 +1271,30 @@ Os assets em `/assets/*` seguem no handler padrão do PB (sem
   do SDK devolverem `undefined`.
 - **Erro de rede (status 0) NUNCA invalida a sessão** — só um 401 explícito
   do PocketBase. Uma queda de internet não pode deslogar o usuário.
-- `authRefresh()` NÃO é usado pra renovar: no PB >= 0.42 ele devolve 401 pra
-  token expirado (não renova) e não limpa o `pocketbase_auth` do storage.
+- **Keep-alive da sessão (renovação do token)**: o token da coleção `users`
+  dura **7 dias** (`604800s` — default do PocketBase) e o app ficava sem
+  renovar nada: passados 7 dias, TODO endpoint que exige auth caía em 401
+  (inclusive o chat do agente, que precisa do token).
+  - `renewSessionIfNeeded()` — `src/services/auth.ts` (dashboard) e
+    `pwa/src/pocketbase.ts` (PWA): usa `isTokenExpired(token, 24h)` do SDK e,
+    se faltar menos de 1 dia, chama `pb.collection('users').authRefresh()`.
+  - **A renovação é PROATIVA** (antes de expirar): o `authRefresh()` do PB
+    >= 0.42 devolve 401 pra token EXPIRADO (não renova) e não limpa o
+    `pocketbase_auth` do storage. Ou seja: ele estende a sessão, mas não
+    "resuscita" sessão morta — nesse caso o usuário entra de novo.
+  - Dispara: ao abrir o app, quando a aba volta pra frente
+    (`visibilitychange`) ou a janela ganha o foco, e a cada 30 min com o app
+    aberto (`pwa/src/services/session.ts` → `startSessionKeepAlive()`).
+  - No interceptor de 401 (PWA) a renovação é tentada ANTES de limpar a
+    sessão: se o token ainda era válido (401 por outro motivo), a sessão
+    sobrevive. Trava de reentrância impede o `authRefresh()` de se chamar em
+    loop (o 401 da própria renovação não renova de novo).
+  - O chat do agente (`pwa/src/components/AgentChatPage.vue`) reenvia a
+    mensagem **uma vez** se o 401Vier e o token conseguir ser renovado.
+- ⚠️ O PocketBase **não emite refresh token** pro login do usuário (ao
+  contrário do Google): o token de sessão é a única credencial. Pra sessão
+  mais longa, a opção é aumentar o `authToken.duration` da coleção `users`
+  no Admin UI do PB.
 - **Debug**: `pb_public/debug-localstorage.html` serve pra inspecionar localStorage
 
 ### Variáveis de ambiente (Vite)

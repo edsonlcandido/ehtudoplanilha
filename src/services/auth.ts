@@ -3,6 +3,7 @@ import type { User } from '../types';
 import { CacheService } from './cache';
 import { API_ENDPOINTS } from '../config/env';
 import { OnboardingService } from './onboarding';
+import { isTokenExpired } from 'pocketbase';
 
 /**
  * Status da sessão, avaliado no SERVIDOR (endpoint /auth-check).
@@ -93,6 +94,72 @@ export function logout(): void {
 export function logoutAndReload(): void {
   logout();
   window.location.reload();
+}
+
+/**
+ * Margem (em segundos) pra renovar o token do PocketBase ANTES de expirar.
+ *
+ * O token da coleção `users` dura 7 dias (604800s — default do PocketBase).
+ * Renovando quando falta menos de 1 dia, a sessão não cai no meio do uso.
+ */
+const JANELA_RENOVACAO_S = 24 * 60 * 60;
+
+/**
+ * Renova a sessão do PocketBase se o token estiver perto de expirar.
+ *
+ * ⚠️ O `authRefresh()` do PocketBase só funciona com o token **ainda válido**:
+ * com o token expirado ele devolve 401 (PB >= 0.42) e o SDK não limpa o
+ * `pocketbase_auth` do storage. Por isso a renovação é PROATIVA (antes de
+ * expirar) — ela não serve pra "resucitar" uma sessão morta: nesse caso o
+ * usuário precisa entrar de novo.
+ *
+ * @returns true se o token foi renovado
+ */
+export async function renewSessionIfNeeded(): Promise<boolean> {
+  const token = pb.authStore.token;
+  if (!token) {
+    return false;
+  }
+
+  // Ainda tem vida útil: nada a fazer (não gasta uma ida ao servidor).
+  if (!isTokenExpired(token, JANELA_RENOVACAO_S)) {
+    return false;
+  }
+
+  try {
+    await pb.collection('users').authRefresh();
+    console.log('[Auth] Sessão do PocketBase renovada');
+    return true;
+  } catch (error: any) {
+    // Token expirado de verdade (ou revogado): o refresh é recusado.
+    console.warn('[Auth] Não foi possível renovar a sessão:', error?.status, error?.message);
+    return false;
+  }
+}
+
+/**
+ * Keep-alive da sessão: quando a aba volta pra frente (ou a janela ganha o
+ * foco), renova o token se ele estiver perto de expirar.
+ *
+ * Sem isso, o usuário deixava o app aberto por dias e encontrava tudo
+ * quebrado (inclusive o chat do agente, que precisa do token).
+ */
+function registerSessionKeepAlive(): void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+
+  const renovar = (): void => {
+    void renewSessionIfNeeded();
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      renovar();
+    }
+  });
+
+  window.addEventListener('focus', renovar);
 }
 
 /**
@@ -278,6 +345,9 @@ function registerUnauthorizedInterceptor(): void {
 // que precisam de sessão importam este arquivo.
 registerUnauthorizedInterceptor();
 
+// Idem pro keep-alive da sessão (renova o token antes de expirar).
+registerSessionKeepAlive();
+
 /**
  * Verifica se a sessão é válida (chamado no load das páginas protegidas).
  *
@@ -298,6 +368,10 @@ export async function verifyTokenValidity(): Promise<boolean> {
     redirectToLogin();
     return false;
   }
+
+  // Renova o token se ele estiver perto de expirar. É proativo de propósito:
+  // o `authRefresh()` do PB só funciona com o token AINDA válido.
+  await renewSessionIfNeeded();
 
   if (!pb.authStore.isValid) {
     console.warn('[Auth] Token expirado localmente, limpando a sessão');

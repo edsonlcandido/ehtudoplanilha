@@ -12,7 +12,7 @@
  */
 import { ref, nextTick, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import pb from '../pocketbase'
+import pb, { renewSessionIfNeeded } from '../pocketbase'
 import { renderMarkdown } from '../utils/markdown'
 
 interface Mensagem {
@@ -112,13 +112,25 @@ const enviar = async (opcoes?: { oculto?: boolean; mensagem?: string }) => {
   await rolarParaFim()
 
   try {
-    const resposta: any = await pb.send('/agent-chat', {
-      method: 'POST',
-      body: {
-        message: msg,
-        conversation: conversationId.value || undefined
-      }
-    })
+    const corpo = {
+      message: msg,
+      conversation: conversationId.value || undefined
+    }
+
+    let resposta: any
+    try {
+      resposta = await pb.send('/agent-chat', { method: 'POST', body: corpo })
+    } catch (e: any) {
+      // 401 = o token da sessão foi recusado. Tenta renovar o token e reenvia
+      // UMA vez (o `authRefresh()` do PocketBase só funciona com o token ainda
+      // válido — com o token morto o usuário precisa entrar de novo).
+      if (e?.status !== 401) throw e
+
+      const renovou = await renewSessionIfNeeded(true)
+      if (!renovou) throw e
+
+      resposta = await pb.send('/agent-chat', { method: 'POST', body: corpo })
+    }
 
     const reply = typeof resposta?.reply === 'string' ? resposta.reply.trim() : ''
     if (!reply) {
