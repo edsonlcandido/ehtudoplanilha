@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Converse com o agente: ele lê a sua planilha - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="O chat do app conhece as suas categorias, contas e datas de orçamento, porque lê a sua própria planilha — e responde sobre os seus dados."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>Converse com o agente: ele lê a sua planilha</h1>
+        <p>
+          Tem duas IAs no app: uma que extrai lançamento de um texto e outra
+          que conversa. A segunda conhece as suas categorias, as suas contas,
+          as suas datas de orçamento — porque lê a sua planilha com a sua
+          sessão.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 3 min de leitura</span>
+          <span>📌 Caso de uso: tirar dúvidas sobre os seus dados</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>Onde fica o chat</li>
+            <li>O que o agente sabe sobre você</li>
+            <li>Três perguntas que valem a pena</li>
+            <li>A memória da conversa</li>
+            <li>Conversar não é lançar</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          Chatbot de finanças quase sempre responde sobre dados de exemplo:
+          "usuário, seu gasto com alimentação foi R$ 1.234,56". Aqui é
+          diferente — o agente conversa com <em>a sua</em> base: ele lê a sua
+          planilha (com a sua autorização, via o seu login) e responde sobre
+          as suas contas, as suas categorias e os seus lançamentos.
+        </p>
+
+        <h2>1. Onde fica o chat</h2>
+        <p>
+          No app instalado no celular (PWA), na tela inicial, tem o atalho
+          <strong>Falar com o agente</strong>. Ele abre uma conversa nova, e o
+          app já começa com uma pergunta de apresentação — pode responder,
+          escrever ou só olhar.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> o chat fica na tela inicial justamente
+          porque ele é atalho, não destino: a pergunta nasce do momento em
+          que você está olhando os gastos.
+        </div>
+
+        <h2>2. O que o agente sabe sobre você</h2>
+        <p>
+          Quando você pergunta, o app monta o contexto da sua base e entrega
+          pro agente. Ele recebe, resumido:
+        </p>
+
+        <div class="sheet-structure">
+          <ul>
+            <li>
+              <strong>Suas categorias</strong> — com o tipo de cada uma (RENDA,
+              PRECISO, QUERO…)
+            </li>
+            <li><strong>Suas contas</strong> — as que estão cadastradas</li>
+            <li>
+              <strong>Suas datas de orçamento</strong> — as datas que agrupam
+              seus lançamentos
+            </li>
+            <li>
+              <strong>Seus lançamentos recentes</strong> — e o histórico
+              descrição → categoria, pra saber como você chama as coisas
+            </li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em
+              >É por isso que o agente responde "Alimentação" quando você
+              pergunta sobre mercado: ele aprendeu o nome que
+              <strong>você</strong> usa, na sua planilha.</em
+            >
+          </p>
+        </div>
+
+        <h2>3. Três perguntas que valem a pena</h2>
+
+        <div class="sheet-structure">
+          <h4>💬 "Quais categorias eu tenho?"</h4>
+          <p>
+            Serve pra conferir se o app está com a sua taxonomia — e pra
+            lembrar o que existe antes de criar categoria nova.
+          </p>
+        </div>
+
+        <div class="sheet-structure">
+          <h4>💬 "Quais contas estão cadastradas?"</h4>
+          <p>
+            O passo a passo de quem está com dúvida de onde vai o dinheiro.
+            Se faltar a conta do cartão, sai daqui o que cadastrar.
+          </p>
+        </div>
+
+        <div class="sheet-structure">
+          <h4>💬 "Qual é o próximo orçamento?"</h4>
+          <p>
+            A data que o app sugere pra agrupar os próximos lançamentos — a
+            mesma que aparece no formulário de lançamento.
+          </p>
+        </div>
+
+        <p>
+          E, se quiser ir além: peça um cruzamento ("quanto gastei em mercado
+          no último trimestre?"), peça uma comparação com um mês anterior, ou
+          peça para ele olhar uma fatura específica.
+        </p>
+
+        <h2>4. A memória da conversa</h2>
+        <p>
+          A conversa tem memória: o app guarda o identificador dela e o
+          reenvia a cada mensagem, então o agente continua de onde parou
+          ("e no cartão?"). Quando o assunto mudar, toque em
+          <strong>Nova conversa</strong> para começar do zero.
+        </p>
+
+        <h2>5. Conversar não é lançar</h2>
+        <p>
+          Ponto importante: o chat do agente <strong>não grava nada</strong> na
+          sua planilha. Ele responde, você lê, você decide. Para
+          <em>criar</em> lançamentos a partir de texto, existe o outro
+          recurso: o <strong>lançamento por texto</strong>, que devolve os
+          lançamentos montados para você revisar e salvar.
+        </p>
+
+        <div class="example-box">
+          <h4>🧾 "gastei 45 no mercado com a Ana" (lançamento por texto)</h4>
+          <p>
+            O app entende a frase, monta o lançamento (valor, conta, categoria,
+            descrição) e abre pra você revisar. Só depois de salvar ele entra
+            na planilha. O chat do agente é outro botão, com outro objetivo:
+            conversar sobre os seus dados.
+          </p>
+        </div>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> o agente responde bem com perguntas
+          concretas ("quanto gastei com mercado em outubro?") e com o nome das
+          coisas como <em>você</em> chama — ele usa a sua nomenclatura, não a
+          dele.
+        </div>
+
+        <h2>O que o agente vê</h2>
+        <p>
+          Para conseguir ler a sua base, o app usa a sua sessão do PocketBase
+          junto com a requisição — ou seja, o agente responde com acesso aos
+          seus dados e o histórico da conversa fica no servidor que processa a
+          IA. Nada disso entra na sua planilha: a planilha continua sendo sua,
+          no seu Drive.
+        </p>
+
+        <h2>Perguntas frequentes</h2>
+        <div class="post__faq">
+          <details>
+            <summary>Preciso autorizar o Google pra usar o chat?</summary>
+            <p>
+              Sim. O agente lê a sua planilha — e a planilha está no seu Drive.
+              Sem a autorização, ele conversa, mas sem o contexto dos seus
+              dados.
+            </p>
+          </details>
+          <details>
+            <summary>O agente grava alguma coisa na minha planilha?</summary>
+            <p>
+              Não. O chat só lê. Para gravar, use o lançamento por texto (que
+              exige sua revisão antes de salvar) ou o formulário normal.
+            </p>
+          </details>
+          <details>
+            <summary>A conversa fica guardada?</summary>
+            <p>
+              A memória fica no lado do agente, enquanto a conversa estiver
+              aberta. Você pode começar uma nova a qualquer momento — a nova
+              conversa não conversa com a antiga.
+            </p>
+          </details>
+          <details>
+            <summary>Posso usar o chat no computador?</summary>
+            <p>
+              Hoje o chat do agente vive no app de celular (PWA). No
+              navegador você tem o lançamento por texto e todo o resto do
+              dashboard.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Pergunte alguma coisa</h2>
+          <p>
+            Instale o app no celular e pergunte "quais contas estão
+            cadastradas?".
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="onde-gastei.html">← Onde eu gastei em novembro</a>
+          <a href="./">Todos os guias →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

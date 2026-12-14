@@ -71,6 +71,9 @@ ehtudoplanilha/
   próprio `<script>` e importa o que precisa
 - **Páginas**: `index.html`, `login.html`, `registro.html`, `dashboard/index.html`,
   `dashboard/lancamentos.html`, `dashboard/categorias.html`, `dashboard/configuracao.html`
+- **Blog**: `src/blog/` — posts estáticos (um HTML por post) + `src/blog/index.html`
+  (índice). CSS próprio em `src/css/pages/blog.css`. Sai em `dist/blog/`
+  (servido pela rota `/blog/{path...}` do PB — vide §9)
 - **Componentes**: `src/components/*.ts` (modais, listas, cards, toasts, menu)
 - **Serviços**: `src/services/{auth,auth-oauth,google-oauth,sheets,cache,lancamentos}.ts`
 - **CSS**: `src/css/` organizado em `base/`, `components/`, `layout/`, `pages/`
@@ -340,7 +343,7 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | GET | `/agent-context` | `analyze.pb.js` | **Contexto completo do agente** — retorna o mesmo contexto usado pelo OCR, incluindo categorias completas |
 | POST | `/agent-chat` | `agent-chat.pb.js` | **Sessão de chat com o agente n8n (canal "API")** — repassa a mensagem com o token anexado e devolve a resposta (ver §6.2) |
 | GET | `/pwa/{path...}` | `pwa-spa-fallback.pb.js` | SPA fallback pro PWA |
-| GET | `/{$}`, rotas literais da raiz, `/dashboard/{path...}` | `static-html-cache.pb.js` | HTMLs do site com `Cache-Control: no-cache` (vide §9) |
+| GET | `/{$}`, rotas literais da raiz, `/dashboard/{path...}`, `/blog/{path...}` | `static-html-cache.pb.js` | HTMLs do site com `Cache-Control: no-cache` (vide §9) |
 
 > **Endpoints legados removidos (2026-12-01):** `/get-financial-summary`
 > e `/get-available-months` (hooks `get-financial-summary.pb.js` e
@@ -1226,6 +1229,13 @@ PB, só que com `Cache-Control: no-cache, must-revalidate`:
 - rotas **literais** da raiz: `/login.html`, `/registro.html`,
   `/primeiros-passos.html`, `/prints.html`, `/privacidade.html`, `/termos.html`
 - `/dashboard/{path...}` → páginas do dashboard (subpasta, sem colisão)
+- `/blog/{path...}` → blog (subpasta, sem colisão): índice em `/blog/` e posts em
+  `/blog/<post>.html`
+
+⚠️ **Diretório vs arquivo no blog**: `/blog/` responde **200** com o
+`index.html` (o `http.FileServer` serve o índice da pasta), mas
+`/blog/index.html` responde **301** (redirect canônico do Go pro `./`).
+**Ligar o blog sempre por `/blog/`**, nunca por `/blog/index.html`.
 
 ⚠️ **NUNCA registrar rota catch-all (ex.: `/{path}`) nesse hook.** Ela
 sombreia as rotas do próprio PocketBase: foi exatamente o que quebrou o admin
@@ -1245,6 +1255,15 @@ e voltava 404 ("File not found"). Rotas literais não sombriam nada.
 Ao **adicionar uma página HTML nova na raiz** (entry point do Vite), lembrar
 de registrar a rota literal no `static-html-cache.pb.js` — senão ela volta pelo
 handler padrão do PB (com cache heurístico).
+
+**Blog** (`src/blog/`): os posts são entry points do Vite **também**
+(`src/vite.config.ts` → `rollupOptions.input`, chave **sem barra**, ex.:
+`post_comecar`) e saem em `dist/blog/`. A rota do PB é a de subpasta
+(`/blog/{path...}`), então **um post novo não precisa de rota nova** — mas
+precisa: (a) da entrada no `rollupOptions.input`, (b) do link no
+`src/blog/index.html` e (c) do `../` nos `href`/`src` (o post está um nível
+abaixo da raiz: `../favicon.svg`, `../css/main.css`, `../registro.html`).
+Sem (a) o HTML não entra no build; com `./favicon.svg` o build quebra.
 
 Os assets em `/assets/*` seguem no handler padrão do PB (sem
 `Cache-Control`): a query `?v=timestamp` no HTML já os busta a cada build.

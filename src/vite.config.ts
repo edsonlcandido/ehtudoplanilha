@@ -122,6 +122,13 @@ export default defineConfig({
         lancamentos: resolve(__dirname, 'dashboard/lancamentos.html'),
         categorias: resolve(__dirname, 'dashboard/categorias.html'),
         contas: resolve(__dirname, 'dashboard/contas.html'),
+        // Blog (posts estáticos — um HTML por post)
+        blog: resolve(__dirname, 'blog/index.html'),
+        post_comecar: resolve(__dirname, 'blog/como-comecar.html'),
+        post_comprovante: resolve(__dirname, 'blog/comprovante-no-celular.html'),
+        post_cartao: resolve(__dirname, 'blog/cartao-de-credito.html'),
+        post_onde_gastei: resolve(__dirname, 'blog/onde-gastei.html'),
+        post_agente: resolve(__dirname, 'blog/agente-conversa.html'),
       },
       output: {
         // Remove hash dos nomes dos arquivos
