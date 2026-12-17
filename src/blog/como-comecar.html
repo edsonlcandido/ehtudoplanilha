@@ -56,7 +56,7 @@
           <ol>
             <li>Crie sua conta</li>
             <li>Autorize o Google Drive</li>
-            <li>A planilha (nova ou a sua)</li>
+            <li>A planilha nova do app</li>
             <li>Sua primeira conta</li>
             <li>O primeiro lançamento</li>
             <li>O que você vê no dashboard</li>
@@ -112,49 +112,28 @@
 
         <h2>3. A planilha</h2>
         <p>
-          Agora o app pergunta de onde vão os seus dados. Existem dois caminhos:
+          Agora o app cria a sua planilha no seu Drive. Por restrição da API do
+          Google, ele não usa uma planilha que já existe — a planilha é sempre
+          nova, criada por ele pra você.
         </p>
 
         <div class="sheet-structure">
-          <h4>🆕 Criar uma planilha nova (o caminho mais simples)</h4>
+          <h4>🆕 A planilha que o app cria</h4>
           <ol>
-            <li>Se você não tem planilha ainda, o app cria uma pra você</li>
-            <li>
-              Ela já vem <strong>configurada para a plataforma</strong>: as
-              abas LANCAMENTOS, CATEGORIAS e CONTAS, com as colunas certas e a
-              lista de categorias iniciais
-            </li>
+            <li>Ela já vem <strong>configurada para a plataforma</strong>: as
+              abas Lançamentos, Categorias e Contas, com as colunas certas</li>
+            <li>A aba Categorias já vem <strong>preenchida</strong> com a lista
+              de categorias iniciais — e você pode criar as suas</li>
             <li>
               Em segundos, a tela avança: <em>"Planilha criada no seu Google
               Drive"</em>
             </li>
           </ol>
-        </div>
-
-        <div class="sheet-structure">
-          <h4>📂 Adotar uma planilha que você já tem</h4>
-          <p>
-            Se a lista mostra planilhas, o app oferece cada uma com o botão
-            <strong>Ver abas</strong> — ele mostra o que existe e o que falta.
-          </p>
-          <ol>
-            <li>Clique em "Ver abas" na planilha que você quer usar</li>
-            <li>
-              O app lista as abas encontradas e diz o que falta
-              (ex.: "Faltam: Categorias, Contas")
-            </li>
-            <li>
-              Ao confirmar, ele <strong>cria só o que falta</strong> — o que já
-              existe não é apagado nem sobrescrito
-            </li>
-          </ol>
           <p style="margin-top: 0.5rem">
-            <em
-              >A planilha só é lida se seguir o contrato do app: as três abas
-              (LANCAMENTOS, CATEGORIAS, CONTAS) e as colunas da LANCAMENTOS
-              (data, conta, valor, descrição, categoria, orçamento,
-              observação).</em
-            >
+            <em>Já tem uma planilha própria com histórico? Você copia os seus
+              lançamentos pra planilha nova — tem um guia disso aqui no blog:
+              "Já tenho uma planilha: como trazer seus dados sem perder
+              nada".</em>
           </p>
         </div>
 
@@ -220,7 +199,7 @@
 
         <h2>6. O que você vê no dashboard</h2>
         <p>
-          Assim que o lançamento é salvo, a linha aparece na aba LANCAMENTOS da
+          Assim que o lançamento é salvo, a linha aparece na aba Lançamentos da
           sua planilha e o dashboard já mostra:
         </p>
         <ul>
@@ -264,10 +243,7 @@
           <details>
             <summary>Se eu já tiver uma planilha com meus dados, perco alguma coisa?</summary>
             <p>
-              Não. Quando você adota uma planilha, o app inspeciona as abas e
-              cria <strong>só o que falta</strong>. Aba com dados não é tocada
-              e nada é sobrescrito. Só é preciso que ela siga o contrato do
-              app (as três abas e as colunas da LANCAMENTOS).
+              Não. O app cria uma planilha nova e você copia os seus lançamentos pra ela; a antiga continua intacta, como histórico. É só alinhar as colunas na cópia: data, conta, valor (negativo pra saída), descrição, categoria, orçamento e observação.
             </p>
           </details>
           <details>
