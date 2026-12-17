@@ -144,6 +144,7 @@ check('o repo não tem URL do n8n hardcoded (nem no helper, nem nos docs)', () =
   const alvos = [
     'pb_hooks/_n8n-helper.js',
     'pb_hooks/analyze.pb.js',
+    'pb_hooks/agent-chat.pb.js',
     '.env.example',
     'AGENTS.md',
     'n8n/README.md',

@@ -54,6 +54,11 @@ routerAdd('GET', '/primeiros-passos.html', (c) => {
   return html.serveFile(c, 'primeiros-passos.html');
 });
 
+routerAdd('GET', '/onboarding.html', (c) => {
+  const html = require(`${__hooks}/_static-html-cache.js`);
+  return html.serveFile(c, 'onboarding.html');
+});
+
 routerAdd('GET', '/prints.html', (c) => {
   const html = require(`${__hooks}/_static-html-cache.js`);
   return html.serveFile(c, 'prints.html');
@@ -76,4 +81,11 @@ routerAdd('GET', '/termos.html', (c) => {
 routerAdd('GET', '/dashboard/{path...}', (c) => {
   const html = require(`${__hooks}/_static-html-cache.js`);
   return html.serveDir(c, '/dashboard');
+});
+
+// Blog: índice + um HTML por post (src/blog/*.html no build do Vite).
+// Subpasta, então o wildcard {path...} não colide com rota nenhuma do PB.
+routerAdd('GET', '/blog/{path...}', (c) => {
+  const html = require(`${__hooks}/_static-html-cache.js`);
+  return html.serveDir(c, '/blog');
 });

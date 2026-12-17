@@ -2,6 +2,8 @@ import { pb } from '../main';
 import type { User } from '../types';
 import { CacheService } from './cache';
 import { API_ENDPOINTS } from '../config/env';
+import { OnboardingService } from './onboarding';
+import { isTokenExpired } from 'pocketbase';
 
 /**
  * Status da sessão, avaliado no SERVIDOR (endpoint /auth-check).
@@ -95,6 +97,72 @@ export function logoutAndReload(): void {
 }
 
 /**
+ * Margem (em segundos) pra renovar o token do PocketBase ANTES de expirar.
+ *
+ * O token da coleção `users` dura 7 dias (604800s — default do PocketBase).
+ * Renovando quando falta menos de 1 dia, a sessão não cai no meio do uso.
+ */
+const JANELA_RENOVACAO_S = 24 * 60 * 60;
+
+/**
+ * Renova a sessão do PocketBase se o token estiver perto de expirar.
+ *
+ * ⚠️ O `authRefresh()` do PocketBase só funciona com o token **ainda válido**:
+ * com o token expirado ele devolve 401 (PB >= 0.42) e o SDK não limpa o
+ * `pocketbase_auth` do storage. Por isso a renovação é PROATIVA (antes de
+ * expirar) — ela não serve pra "resucitar" uma sessão morta: nesse caso o
+ * usuário precisa entrar de novo.
+ *
+ * @returns true se o token foi renovado
+ */
+export async function renewSessionIfNeeded(): Promise<boolean> {
+  const token = pb.authStore.token;
+  if (!token) {
+    return false;
+  }
+
+  // Ainda tem vida útil: nada a fazer (não gasta uma ida ao servidor).
+  if (!isTokenExpired(token, JANELA_RENOVACAO_S)) {
+    return false;
+  }
+
+  try {
+    await pb.collection('users').authRefresh();
+    console.log('[Auth] Sessão do PocketBase renovada');
+    return true;
+  } catch (error: any) {
+    // Token expirado de verdade (ou revogado): o refresh é recusado.
+    console.warn('[Auth] Não foi possível renovar a sessão:', error?.status, error?.message);
+    return false;
+  }
+}
+
+/**
+ * Keep-alive da sessão: quando a aba volta pra frente (ou a janela ganha o
+ * foco), renova o token se ele estiver perto de expirar.
+ *
+ * Sem isso, o usuário deixava o app aberto por dias e encontrava tudo
+ * quebrado (inclusive o chat do agente, que precisa do token).
+ */
+function registerSessionKeepAlive(): void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+
+  const renovar = (): void => {
+    void renewSessionIfNeeded();
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      renovar();
+    }
+  });
+
+  window.addEventListener('focus', renovar);
+}
+
+/**
  * Redireciona para a página de login
  */
 export function redirectToLogin(): void {
@@ -106,6 +174,36 @@ export function redirectToLogin(): void {
  */
 export function redirectToDashboard(): void {
   window.location.href = '/dashboard/index.html';
+}
+
+/** Caminho do wizard de primeiros passos */
+const ONBOARDING_PATH = '/onboarding.html';
+
+/**
+ * Pra onde ir depois de autenticar.
+ *
+ * Quem ainda não autorizou o Drive nem vinculou planilha vai pro wizard; quem
+ * já tem tudo vai direto pro dashboard. A decisão é do SERVIDOR
+ * (`/onboarding-status`) — o estado real é "tem refresh token?" e "tem
+ * planilha?", não uma flag no localStorage.
+ *
+ * Se o servidor não responder, vai pro dashboard: mostrar o app com o aviso de
+ * configuração é melhor do que prender o usuário numa tela de setup por causa
+ * de uma falha de rede.
+ */
+export async function redirectAfterAuth(): Promise<void> {
+  try {
+    const status = await OnboardingService.getStatus();
+    window.location.href = status.precisaConfigurar ? ONBOARDING_PATH : '/dashboard/index.html';
+  } catch (error: any) {
+    // 401 = sessão inválida: o interceptor global já está mandando pro login.
+    if (error?.status === 401) {
+      return;
+    }
+
+    console.warn('[Auth] Não foi possível consultar o status do onboarding; indo pro dashboard.', error);
+    window.location.href = '/dashboard/index.html';
+  }
 }
 
 /**
@@ -247,6 +345,9 @@ function registerUnauthorizedInterceptor(): void {
 // que precisam de sessão importam este arquivo.
 registerUnauthorizedInterceptor();
 
+// Idem pro keep-alive da sessão (renova o token antes de expirar).
+registerSessionKeepAlive();
+
 /**
  * Verifica se a sessão é válida (chamado no load das páginas protegidas).
  *
@@ -267,6 +368,10 @@ export async function verifyTokenValidity(): Promise<boolean> {
     redirectToLogin();
     return false;
   }
+
+  // Renova o token se ele estiver perto de expirar. É proativo de propósito:
+  // o `authRefresh()` do PB só funciona com o token AINDA válido.
+  await renewSessionIfNeeded();
 
   if (!pb.authStore.isValid) {
     console.warn('[Auth] Token expirado localmente, limpando a sessão');

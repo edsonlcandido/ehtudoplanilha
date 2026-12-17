@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cartão de crédito: a fatura se monta sozinha - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="Cadastre o cartão com dia de fechamento, vencimento e limite: o app agrupa suas compras na fatura certa, mostra quanto já foi pago e quanto falta."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>Cartão de crédito: a fatura se monta sozinha</h1>
+        <p>
+          Fatura é a parte chata do cartão: fecha dia 10, vence dia 20, e
+          você precisa saber quanto já gastou na fatura que está aberta. Com o
+          cartão cadastrado no app, essa conta aparece pronta.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 4 min de leitura</span>
+          <span>📌 Caso de uso: cartão de crédito</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>Cadastre o cartão</li>
+            <li>Lance as compras na conta do cartão</li>
+            <li>Acompanhe a fatura no dashboard</li>
+            <li>Marque o pagamento da fatura</li>
+            <li>Por que o cartão fica fora do saldo total</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          Num cartão, a conta não fecha na sua frente: o banco fecha num dia
+          e vence num outro, e os gastos do período só viram "fatura" depois
+          disso. Sem um registro desses dias, qualquer controle do cartão fica
+          pela metade — ou você anota tudo na mão.
+        </p>
+
+        <h2>1. Cadastre o cartão</h2>
+        <p>
+          No Dashboard, abra <strong>Contas</strong> e clique em
+          <strong>Nova Conta</strong>. Para um cartão de crédito, o tipo é
+          "Cartão de crédito" — e aí aparecem três campos que são justamente o
+          que o app precisa:
+        </p>
+
+        <div class="sheet-structure">
+          <ul>
+            <li>
+              <strong>Dia de fechamento</strong> — o dia em que a fatura fecha
+              (ex.: 10). Tudo que você comprou até aqui entra na fatura que
+              fecha nesse dia
+            </li>
+            <li>
+              <strong>Dia de vencimento</strong> — o dia em que você tem que
+              pagar (ex.: 20)
+            </li>
+            <li>
+              <strong>Limite</strong> — o limite do cartão, pra você acompanhar
+              quanto ainda tem disponível
+            </li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em
+              >O nome é o que amarra tudo: se no lançamento você escreve
+              "Cartão Itaú" e no registro o cartão se chama "Cartão Itaú", o
+              app entende que é o mesmo cartão (maiúsculas e acentos não
+              importam).</em
+            >
+          </p>
+        </div>
+
+        <h2>2. Lance as compras na conta do cartão</h2>
+        <p>
+          Daí em diante é lançamento normal: valor negativo, conta "Cartão
+          Itaú", categoria, descrição. Não existe "marcar como cartão" no
+          lançamento — quem sabe que aquela conta é um cartão é o registro de
+          contas.
+        </p>
+
+        <div class="example-box">
+          <h4>📱 Exemplo: compra de R$ 89,90 no cartão</h4>
+          <ul>
+            <li>Valor: <strong>-89,90</strong></li>
+            <li>Conta: <strong>Cartão Itaú</strong></li>
+            <li>Categoria: <strong>Alimentação</strong></li>
+            <li>Descrição: <strong>Mercado</strong></li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em
+              >Com o cartão fechado no dia 10, essa compra entra na fatura que
+              fecha no dia 10 — e aparece no card do cartão.</em
+            >
+          </p>
+        </div>
+
+        <h2>3. Acompanhe a fatura no dashboard</h2>
+        <p>
+          No dashboard, o cartão não mostra "saldo": mostra a <strong>fatura
+          do período</strong> — com o total, o que já foi pago e o que ainda
+          falta, e o status dela:
+        </p>
+
+        <div class="sheet-structure">
+          <ul>
+            <li><strong>Aberta</strong> — a fatura fecha no dia X e ainda dá pra comprar</li>
+            <li><strong>Aguardando pagamento</strong> — já fechou, vence em breve</li>
+            <li><strong>Vencida</strong> — passou do dia de vencimento</li>
+            <li><strong>Paga</strong> — você quitou (via transferência)</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em
+              >A fatura não é guardada em lugar nenhum: ela é calculada a
+              partir das suas compras e dos dias do cartão. Nada para
+              sincronizar, nada para manter atualizado.</em
+            >
+          </p>
+        </div>
+
+        <h2>4. Marque o pagamento da fatura</h2>
+        <p>
+          Quando você paga a fatura, registre uma <strong>transferência</strong>
+          da conta de origem para o cartão. O app reconhece essa transferência
+          como pagamento da fatura: o valor "pago" sobe e o "restante" desce.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> transferência não conta como receita nem
+          como despesa no resumo — é dinheiro mudando de lugar. Por isso pagar
+          a fatura não "estraga" o seu resumo do mês.
+        </div>
+
+        <h2>5. Por que o cartão fica fora do saldo total</h2>
+        <p>
+          Porque o saldo do cartão não é seu dinheiro — é dívida. Se ele
+          entrasse na soma, o dashboard mostraria que você "tem" o valor da
+          fatura. Por isso:
+        </p>
+        <ul>
+          <li>O total do dashboard soma só as contas normais</li>
+          <li>
+            O cartão aparece com a fatura (o que você deve), não com saldo
+          </li>
+          <li>
+            Mas os lançamentos do cartão continuam na planilha e entram nos
+            gastos por categoria, nos cards e nos seus gráficos
+          </li>
+        </ul>
+
+        <h2>O que ficou na sua planilha</h2>
+        <p>
+          Na aba <strong>Contas</strong>, uma linha por conta com as colunas
+          <code>conta</code>, <code>tipo</code>,
+          <code>dia_fechamento</code>, <code>dia_vencimento</code> e
+          <code>limite</code>. E na Lançamentos, as compras e as transferências
+          de pagamento. O resto (fatura, total, restante, status) é cálculo —
+          você não precisa (e não deve) anotar na mão.
+        </p>
+
+        <h2>Perguntas frequentes</h2>
+        <div class="post__faq">
+          <details>
+            <summary>Preciso cadastrar o cartão pra ter fatura?</summary>
+            <p>
+              Sim — é o registro que diz pro app que "Cartão Itaú" fecha dia
+              10. Sem ele, as compras do cartão aparecem como gasto comum, sem
+              fatura.
+            </p>
+          </details>
+          <details>
+            <summary>Meu cartão não fecha sempre no mesmo dia, e agora?</summary>
+            <p>
+              Aí é só editar o dia de fechamento no registro de contas. A
+              fatura recalcula na hora. Alguns cartões têm mais de uma
+              bandeira com dias diferentes — nesse caso, cadastre cada um
+              como uma conta separada.
+            </p>
+          </details>
+          <details>
+            <summary>O app confere se eu passei do limite?</summary>
+            <p>
+              Não: o limite é um campo de referência, que aparece na tela pra
+              você comparar com o gasto do período. A conferida de limite é do
+              banco.
+            </p>
+          </details>
+          <details>
+            <summary>Como eu marco que a fatura foi paga?</summary>
+            <p>
+              Com uma transferência da conta de origem para o cartão. É
+              assim que o app sabe que aquela fatura foi quitada.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Cadastre seu cartão</h2>
+          <p>
+            Leva menos de um minuto e muda a forma como você olha a fatura.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="transferei-do-nubank-para-o-itau.html">← Transferi do Nubank para o Itaú</a>
+          <a href="meu-saldo-nao-bate.html">Próximo: meu saldo não bate →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

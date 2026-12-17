@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fotografei o comprovante, pronto - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="Compartilhe a foto do comprovante direto do app do banco: o app lê valor, data e descrição, sugere a categoria e você só revisa antes de salvar."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>Fotografei o comprovante, pronto</h1>
+        <p>
+          Sair do aplicativo do banco, copiar o comprovante, abrir a planilha,
+          achar a linha, digitar… Não. Compartilhe a imagem direto pro app: ele
+          lê o comprovante, preenche os campos e você só confere antes de
+          salvar.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 3 min de leitura</span>
+          <span>📌 Caso de uso: lançar na hora da compra</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>Instale o app no celular (uma vez só)</li>
+            <li>Compartilhe o comprovante</li>
+            <li>Revise e salve</li>
+            <li>Quando a foto não presta</li>
+            <li>O atalho: lançar escrevendo</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          A compra acontece no caixa, o comprovante chega no celular e a
+          vontade de lançar some. O caminho tradicional é: abrir o app do
+          banco, baixar o PDF, achar a planilha certa, achar a linha, digitar
+          valor, data, descrição e categoria. No meio do caminho, o gasto
+          vira uma pendência.
+        </p>
+
+        <h2>1. Instale o app no celular (uma vez só)</h2>
+        <p>
+          O recurso de comprovante vive no <strong>PWA</strong> (a versão web
+          do app, instalável). Para instalar:
+        </p>
+
+        <div class="sheet-structure">
+          <ol>
+            <li>
+              Abra o app no celular pelo navegador e entre na sua conta
+            </li>
+            <li>
+              No menu do navegador, escolha "Adicionar à tela de início" (iOS)
+              ou "Instalar app" (Android)
+            </li>
+            <li>
+              Pronto: o app passa a ter ícone próprio — e, no Android, aparece
+              no menu de compartilhamento do celular
+            </li>
+          </ol>
+          <p style="margin-top: 0.5rem">
+            <em
+              >É esse registro no sistema que faz o app aparecer no "Compartilhar" do Android — inclusive quando você compartilha uma <strong>imagem</strong>, que é o caso do comprovante. No iPhone isso não funciona: o iOS não deixa um app web receber imagem compartilhada. No iOS, o caminho rápido é o lançamento por texto ou o formulário, dentro do app instalado.</em
+            >
+          </p>
+        </div>
+
+        <h2>2. Compartilhe o comprovante</h2>
+        <p>
+          Abra o comprovante no app do banco (ou na galeria de fotos) e
+          toque em <strong>Compartilhar</strong>. Na lista de apps, escolha
+          <strong>Planilha Eh Tudo</strong>. O app recebe a imagem e começa a
+          ler.
+        </p>
+
+        <div class="sheet-structure">
+          <h4>🤖 O que a leitura preenche</h4>
+          <ul>
+            <li><strong>Valor</strong> — o total da compra</li>
+            <li><strong>Data</strong> — a data do comprovante</li>
+            <li><strong>Descrição</strong> — o estabelecimento</li>
+            <li>
+              <strong>Categoria</strong> — sugerida a partir das suas
+              descrições anteriores (ex.: "Mercado" já cai em Alimentação)
+            </li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em
+              >A leitura é feita por IA: ela acerta quase sempre, mas às vezes
+              erra. Por isso <strong>você sempre revisa antes de
+              salvar</strong>.</em
+            >
+          </p>
+        </div>
+
+        <h2>3. Revise e salve</h2>
+        <p>
+          O app abre o lançamento com os campos preenchidos. Você olha, corrige
+          o que precisar e toca em salvar. O lançamento vai para a aba
+          Lançamentos da sua planilha.
+        </p>
+
+        <div class="example-box">
+          <h4>📱 Exemplo: padaria, R$ 32,70</h4>
+          <ul>
+            <li>Valor: <strong>-32,70</strong></li>
+            <li>Data: <strong>hoje</strong></li>
+            <li>Descrição: <strong>Padaria São José</strong></li>
+            <li>Categoria: <strong>Alimentação</strong> (sugerida)</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em
+              >Guardou a nota do café? Escreva na observação: "café da Ana".
+              Amanhã você acha o lançamento por esse texto.</em
+            >
+          </p>
+        </div>
+
+        <h2>4. Quando a foto não presta</h2>
+        <p>
+          Foto torta, tampo sujo, print cortado: a IA nem sempre acerta. Nesses
+          casos o caminho continua o mesmo — o formulário de lançamento está
+          ali, e dá pra digitar o que falta (valor, conta, categoria) em
+          segundos.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> quanto mais simples o comprovante, melhor
+          o resultado: quantidade, total e data legíveis já bastam. Cupom
+          acumulado ou cupom com várias páginas atrapalham mais do que ajudam.
+        </div>
+
+        <h2>O atalho: lançar escrevendo</h2>
+        <p>
+          Tem situações em que nem foto resolve: "gastei 45 no mercado com a
+          Ana". O app tem o <strong>lançamento por texto</strong>: você
+          escreve do jeito que falaria e ele devolve o lançamento pronto para
+          você revisar e salvar — com a mesma revisão antes de gravar.
+        </p>
+
+        <h2>O que ficou na sua planilha</h2>
+        <p>
+          Uma linha na aba Lançamentos, com data, conta, valor, descrição,
+          categoria e a sua observação. A imagem do comprovante é usada só
+          para a leitura; o que fica guardado é o lançamento. E, como é uma
+          planilha, você pode abrir no Sheets a qualquer momento para conferir
+          ou anotar algo a mais.
+        </p>
+
+        <h2>Perguntas frequentes</h2>
+        <div class="post__faq">
+          <details>
+            <summary>Preciso instalar alguma coisa?</summary>
+            <p>
+              Só o app no celular (é um atalho, não tem loja nem download). E
+              ele precisa estar logado com a mesma conta do dashboard.
+            </p>
+          </details>
+          <details>
+            <summary>A IA pode lançar errado e meu dado ficar errado?</summary>
+            <p>
+              A leitura sempre passa pela sua revisão antes de salvar: nada
+              entra na planilha sem você tocar em salvar. Se alguma coisa
+              escapar, você corrige o lançamento na lista (ou direto na
+              planilha).
+            </p>
+          </details>
+          <details>
+            <summary>Funciona com PDF do banco?</summary>
+            <p>
+              A leitura é feita a partir de imagem (a foto do comprovante). Se
+              você tem só o PDF, pode imprimir/tirar foto da tela — ou lançar
+              pelo texto, que costuma ser mais rápido.
+            </p>
+          </details>
+          <details>
+            <summary>Meus comprovantes ficam guardados em algum lugar?</summary>
+            <p>
+              A imagem é enviada ao servidor do app para ser lida, e o que
+              fica guardado é o lançamento (valor, data, descrição, categoria),
+              na sua planilha.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Quer lançar em 30 segundos?</h2>
+          <p>
+            Instale o app no celular e compartilhe o próximo comprovante
+            direto pra ele.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="as-categorias.html">← As categorias que organizam o ano</a>
+          <a href="escreva-do-jeito-que-falaria.html">Próximo: escreva do jeito que falaria →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

@@ -588,6 +588,16 @@ const appVersion = import.meta.env.APP_VERSION || ''
       <p class="page-description">Essa é nossa extensão para celular onde é possível enviar comprovantes, incluir lançamentos em linguagem natural usando
         agentes de IA.</p>
 
+      <!-- Sessão de chat com o agente (página /agent) -->
+      <router-link to="/agent" class="agent-entry">
+        <span class="agent-entry-icon" aria-hidden="true">🤖</span>
+        <span class="agent-entry-text">
+          <strong>Falar com o agente</strong>
+          <small>Abrir a sessão de chat</small>
+        </span>
+        <span class="agent-entry-arrow" aria-hidden="true">›</span>
+      </router-link>
+
 
 
       <div v-if="isSharedContentPresent()" class="shared-content-card">
@@ -1049,6 +1059,45 @@ const appVersion = import.meta.env.APP_VERSION || ''
   text-align: center;
   color: var(--color-text-light);
   margin-top: 0.5rem;
+}
+
+/* Atalho pra sessão de chat com o agente (/agent) */
+.agent-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  margin-bottom: 1.5rem;
+  background-color: var(--color-card-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text-dark);
+  text-decoration: none;
+}
+
+.agent-entry:hover {
+  border-color: var(--color-primary);
+  text-decoration: none;
+}
+
+.agent-entry-icon {
+  font-size: 1.5rem;
+}
+
+.agent-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1;
+}
+
+.agent-entry-text small {
+  color: var(--color-text-light);
+}
+
+.agent-entry-arrow {
+  color: var(--color-primary);
+  font-size: 1.25rem;
 }
 
 /* Responsive adjustments */

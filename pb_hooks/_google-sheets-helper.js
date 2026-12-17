@@ -23,7 +23,14 @@
  *   - getCategoriasCompletas(googleInfo, {fresh}): categorias com tipo+orçamento, com cache
  *   - getContasRows(googleInfo, {fresh}): linhas da aba Contas (sem cabeçalho) com cache
  *   - ensureContasSheet(googleInfo): cria a aba Contas (idempotente) + header
- *   - listSheetTitles(googleInfo): títulos das abas da planilha
+ *   - listSheetTitles(googleInfo): títulos das abas da planilha configurada
+ *   - listSheetTitlesById(googleInfo, sheetId): títulos das abas de uma planilha específica
+ *   - addSheetTabs(googleInfo, titles): cria abas (batchUpdate addSheet)
+ *   - lerValores(googleInfo, range, opts): lê um range (sem cache)
+ *   - escreverValoresRaw(googleInfo, range, values): escreve com valueInputOption=RAW
+ *   - primeiraLinhaVazia(values): a 1ª linha do range veio vazia?
+ *   - ensureAppTabs(googleInfo): cria SÓ as abas que faltam (nunca sobrescreve aba com dados)
+ *   - clearSheetsCache(googleInfo): invalida os caches de leitura da planilha
  */
 
 const SHEETS_API_BASE = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -87,7 +94,10 @@ function callWithRefresh(googleInfo, request) {
     return { ok: false, status: 400, data: null, error: 'Token de acesso não encontrado', refreshed: false };
   }
 
-  const sheetId = googleInfo.get('sheet_id');
+  // `request.sheetId` permite ler/escrever numa planilha que AINDA NÃO é a
+  // configurada (ex.: inspecionar uma candidata no onboarding). Sem ele, usa
+  // a planilha do registro — comportamento de sempre.
+  const sheetId = request.sheetId || googleInfo.get('sheet_id');
   if (!sheetId) {
     return { ok: false, status: 400, data: null, error: 'Nenhuma planilha configurada', refreshed: false };
   }
@@ -341,23 +351,26 @@ function clearContasCache(googleInfo) {
 }
 
 /**
- * Lista os títulos das abas da planilha.
+ * Lista os títulos das abas de UMA planilha específica.
+ *
+ * O `sheetId` pode ser uma planilha que AINDA NÃO é a configurada — é o caso
+ * do onboarding, que inspeciona uma candidata antes de adotá-la.
  *
  * @param {*} googleInfo registro google_infos
+ * @param {string} sheetId id da planilha no Drive
  * @returns {{ok:boolean, status:number, titles:Array<string>, error:?string}}
  */
-function listSheetTitles(googleInfo) {
+function listSheetTitlesById(googleInfo, sheetId) {
   if (!googleInfo) {
     return { ok: false, status: 404, titles: [], error: 'Registro do Google não encontrado' };
   }
 
-  const sheetId = googleInfo.get('sheet_id');
   if (!sheetId) {
     return { ok: false, status: 400, titles: [], error: 'Nenhuma planilha configurada' };
   }
 
   const url = SHEETS_API_BASE + '/{SHEET_ID}?fields=sheets.properties.title';
-  const result = callWithRefresh(googleInfo, { method: 'GET', url: url });
+  const result = callWithRefresh(googleInfo, { method: 'GET', url: url, sheetId: sheetId });
 
   if (!result.ok) {
     return { ok: false, status: result.status, titles: [], error: result.error };
@@ -372,6 +385,20 @@ function listSheetTitles(googleInfo) {
   });
 
   return { ok: true, status: 200, titles: titles, error: null };
+}
+
+/**
+ * Lista os títulos das abas da planilha CONFIGURADA do usuário.
+ *
+ * @param {*} googleInfo registro google_infos
+ * @returns {{ok:boolean, status:number, titles:Array<string>, error:?string}}
+ */
+function listSheetTitles(googleInfo) {
+  if (!googleInfo) {
+    return { ok: false, status: 404, titles: [], error: 'Registro do Google não encontrado' };
+  }
+
+  return listSheetTitlesById(googleInfo, googleInfo.get('sheet_id'));
 }
 
 /**
@@ -569,9 +596,241 @@ function ensureContasSheet(googleInfo) {
   return { ok: true, status: 200, created: true, alreadyExists: false, error: null };
 }
 
+// ============================================================================
+// Preparação de planilha ADOTADA (onboarding)
+// ============================================================================
+
+/** Cabeçalho da aba "Lançamentos" (A1:G1). */
+const HEADER_LANCAMENTOS = ['data', 'conta', 'valor', 'descrição', 'categoria', 'orçamento', 'observação'];
+
+/** Abas do app além da "Contas" (essa tem o `ensureContasSheet` próprio). */
+const ABAS_APP = ['Lançamentos', 'Categorias'];
+
+/**
+ * Cria abas na planilha configurada (`batchUpdate addSheet`).
+ *
+ * @param {*} googleInfo registro google_infos
+ * @param {Array<string>} titles títulos das abas a criar
+ * @returns {{ok:boolean, status:number, criadas:Array<string>, error:?string}}
+ */
+function addSheetTabs(googleInfo, titles) {
+  const lista = [];
+  (Array.isArray(titles) ? titles : []).forEach(function (t) {
+    const titulo = String(t === null || t === undefined ? '' : t).trim();
+    if (titulo) lista.push(titulo);
+  });
+
+  if (lista.length === 0) {
+    return { ok: true, status: 200, criadas: [], error: null };
+  }
+
+  const url = SHEETS_API_BASE + '/{SHEET_ID}:batchUpdate';
+  const result = callWithRefresh(googleInfo, {
+    method: 'POST',
+    url: url,
+    body: {
+      requests: lista.map(function (titulo) {
+        return { addSheet: { properties: { title: titulo } } };
+      })
+    }
+  });
+
+  if (!result.ok) {
+    return { ok: false, status: result.status, criadas: [], error: result.error };
+  }
+
+  return { ok: true, status: 200, criadas: lista, error: null };
+}
+
+/**
+ * Lê valores de um range (sem cache — é leitura pontual de preparação).
+ *
+ * Range vazio não é erro: o Google responde 200 sem a chave `values`.
+ *
+ * @param {*} googleInfo registro google_infos
+ * @param {string} range ex.: 'Lançamentos!A1:G1'
+ * @param {{sheetId?:string, query?:string}} opts
+ * @returns {{ok:boolean, status:number, values:Array<Array<*>>, error:?string}}
+ */
+function lerValores(googleInfo, range, opts) {
+  const options = opts || {};
+  const url = buildSheetUrl(range, options.query || 'majorDimension=ROWS');
+  const result = callWithRefresh(googleInfo, {
+    method: 'GET',
+    url: url,
+    sheetId: options.sheetId
+  });
+
+  if (!result.ok) {
+    return { ok: false, status: result.status, values: [], error: result.error };
+  }
+
+  const values = (result.data && result.data.values) || [];
+  return { ok: true, status: 200, values: values, error: null };
+}
+
+/**
+ * Escreve valores num range com `valueInputOption=RAW` (texto literal, sem
+ * interpretar fórmula nem formato de data).
+ *
+ * @param {*} googleInfo registro google_infos
+ * @param {string} range
+ * @param {Array<Array<*>>} values
+ * @returns {{ok:boolean, status:number, error:?string}}
+ */
+function escreverValoresRaw(googleInfo, range, values) {
+  const url = buildSheetUrl(range, 'valueInputOption=RAW');
+  const result = callWithRefresh(googleInfo, {
+    method: 'PUT',
+    url: url,
+    body: { values: values }
+  });
+
+  if (!result.ok) {
+    return { ok: false, status: result.status, error: result.error };
+  }
+
+  return { ok: true, status: 200, error: null };
+}
+
+/**
+ * A 1ª linha do range veio vazia? (é a condição pra escrever o cabeçalho)
+ *
+ * @param {*} values retorno de `lerValores`
+ * @returns {boolean}
+ */
+function primeiraLinhaVazia(values) {
+  if (!Array.isArray(values) || values.length === 0) return true;
+
+  const linha = values[0];
+  if (!Array.isArray(linha) || linha.length === 0) return true;
+
+  for (let i = 0; i < linha.length; i++) {
+    const celula = linha[i];
+    const texto = String(celula === null || celula === undefined ? '' : celula).trim();
+    if (texto !== '') return false;
+  }
+
+  return true;
+}
+
+/**
+ * Invalida os caches de leitura da planilha configurada.
+ *
+ * @param {*} googleInfo registro google_infos
+ */
+function clearSheetsCache(googleInfo) {
+  const sheetId = googleInfo && googleInfo.get ? googleInfo.get('sheet_id') : null;
+  if (!sheetId) return;
+  storeSet('sheet:' + sheetId + ':rows', null);
+  storeSet('sheet:' + sheetId + ':categorias', null);
+  storeSet('sheet:' + sheetId + ':contas', null);
+}
+
+/**
+ * Garante que a planilha CONFIGURADA tenha as abas do app — criando SÓ o que
+ * falta e NUNCA sobrescrevendo aba com dados.
+ *
+ * Regras:
+ *   - aba que falta                     → cria
+ *   - aba existente com a 1ª linha vazia → escreve só o cabeçalho
+ *                                          (e as categorias padrão em "Categorias")
+ *   - aba com dados                     → NÃO TOCA
+ *   - "Contas"                          → `ensureContasSheet` (idempotente)
+ *
+ * É o que permite ADOTAR uma planilha que o usuário já tem sem destruir nada.
+ * O `prepararAbas` do provision NÃO serve pra isso: ele renomeia a 1ª aba,
+ * apaga as demais e sobrescreve cabeçalho/categorias (é feito pra planilha
+ * recém-criada).
+ *
+ * @param {*} googleInfo registro google_infos
+ * @returns {{ok:boolean, status:number, criadas:Array<string>,
+ *            escritas:Array<string>, abas:Array<string>, error:?string}}
+ */
+function ensureAppTabs(googleInfo) {
+  if (!googleInfo) {
+    return { ok: false, status: 404, criadas: [], escritas: [], abas: [], error: 'Registro do Google não encontrado' };
+  }
+
+  const sheetId = googleInfo.get('sheet_id');
+  if (!sheetId) {
+    return { ok: false, status: 400, criadas: [], escritas: [], abas: [], error: 'Nenhuma planilha configurada' };
+  }
+
+  const antes = listSheetTitlesById(googleInfo, sheetId);
+  if (!antes.ok) {
+    return { ok: false, status: antes.status, criadas: [], escritas: [], abas: [], error: antes.error };
+  }
+
+  const existentes = antes.titles.map(function (t) {
+    return String(t).trim().toLowerCase();
+  });
+
+  const faltando = ABAS_APP.filter(function (titulo) {
+    return existentes.indexOf(titulo.toLowerCase()) === -1;
+  });
+
+  const criadas = [];
+  const escritas = [];
+
+  const falhar = function (status, error) {
+    return { ok: false, status: status, criadas: criadas, escritas: escritas, abas: antes.titles, error: error };
+  };
+
+  // 1) Abas que faltam
+  if (faltando.length > 0) {
+    const add = addSheetTabs(googleInfo, faltando);
+    if (!add.ok) return falhar(add.status, add.error);
+    faltando.forEach(function (titulo) { criadas.push(titulo); });
+  }
+
+  // 2) Lançamentos: cabeçalho só se a 1ª linha estiver vazia
+  const rangeLancamentos = SHEET_NAME_DEFAULT + '!A1:G1';
+  const lancamentos = lerValores(googleInfo, rangeLancamentos);
+  if (!lancamentos.ok) return falhar(lancamentos.status, lancamentos.error);
+
+  if (primeiraLinhaVazia(lancamentos.values)) {
+    const w = escreverValoresRaw(googleInfo, rangeLancamentos, [HEADER_LANCAMENTOS]);
+    if (!w.ok) return falhar(w.status, w.error);
+    escritas.push(SHEET_NAME_DEFAULT);
+  }
+
+  // 3) Categorias: padrão só se a 1ª linha estiver vazia
+  const cat = lerValores(googleInfo, 'Categorias!A1:B1');
+  if (!cat.ok) return falhar(cat.status, cat.error);
+
+  if (primeiraLinhaVazia(cat.values)) {
+    const provision = require(`${__hooks}/_provision-helper.js`);
+    const padrao = provision.CATEGORIAS_PADRAO;
+    const w = escreverValoresRaw(googleInfo, 'Categorias!A1:B' + padrao.length, padrao);
+    if (!w.ok) return falhar(w.status, w.error);
+    escritas.push('Categorias');
+  }
+
+  // 4) Contas (idempotente; cria com o header do domínio)
+  const contas = ensureContasSheet(googleInfo);
+  if (!contas.ok) return falhar(contas.status, contas.error);
+  if (contas.created === true) criadas.push(CONTAS_SHEET_NAME);
+
+  clearSheetsCache(googleInfo);
+
+  const depois = listSheetTitlesById(googleInfo, sheetId);
+
+  return {
+    ok: true,
+    status: 200,
+    criadas: criadas,
+    escritas: escritas,
+    abas: depois.ok ? depois.titles : antes.titles.concat(criadas),
+    error: null
+  };
+}
+
 module.exports = {
   SHEET_NAME_DEFAULT: SHEET_NAME_DEFAULT,
   CONTAS_SHEET_NAME: CONTAS_SHEET_NAME,
+  HEADER_LANCAMENTOS: HEADER_LANCAMENTOS,
+  ABAS_APP: ABAS_APP,
   getGoogleInfo: getGoogleInfo,
   refreshAccessToken: refreshAccessToken,
   callWithRefresh: callWithRefresh,
@@ -583,6 +842,13 @@ module.exports = {
   getCategoriasCompletas: getCategoriasCompletas,
   getContasRows: getContasRows,
   ensureContasSheet: ensureContasSheet,
+  ensureAppTabs: ensureAppTabs,
   listSheetTitles: listSheetTitles,
-  clearContasCache: clearContasCache
+  listSheetTitlesById: listSheetTitlesById,
+  addSheetTabs: addSheetTabs,
+  lerValores: lerValores,
+  escreverValoresRaw: escreverValoresRaw,
+  primeiraLinhaVazia: primeiraLinhaVazia,
+  clearContasCache: clearContasCache,
+  clearSheetsCache: clearSheetsCache
 };

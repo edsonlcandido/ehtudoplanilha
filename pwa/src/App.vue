@@ -3,6 +3,7 @@ import { useRouter, useRoute } from 'vue-router'
 import pb, { SESSAO_INVALIDA_EVENT } from './pocketbase' // Import PocketBase instance
 import { computed, onMounted, onUnmounted } from 'vue'
 import { DASHBOARD_URL } from './config'
+import { startSessionKeepAlive } from './services/session'
 
 const router = useRouter()
 const route = useRoute()
@@ -32,6 +33,8 @@ const onSessaoInvalida = () => {
 
 onMounted(() => {
   window.addEventListener(SESSAO_INVALIDA_EVENT, onSessaoInvalida)
+  // Keep-alive: renova o token do PocketBase antes de expirar (7 dias).
+  startSessionKeepAlive()
 })
 
 onUnmounted(() => {

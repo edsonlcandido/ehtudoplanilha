@@ -71,6 +71,9 @@ ehtudoplanilha/
   próprio `<script>` e importa o que precisa
 - **Páginas**: `index.html`, `login.html`, `registro.html`, `dashboard/index.html`,
   `dashboard/lancamentos.html`, `dashboard/categorias.html`, `dashboard/configuracao.html`
+- **Blog**: `src/blog/` — posts estáticos (um HTML por post) + `src/blog/index.html`
+  (índice). CSS próprio em `src/css/pages/blog.css`. Sai em `dist/blog/`
+  (servido pela rota `/blog/{path...}` do PB — vide §9)
 - **Componentes**: `src/components/*.ts` (modais, listas, cards, toasts, menu)
 - **Serviços**: `src/services/{auth,auth-oauth,google-oauth,sheets,cache,lancamentos}.ts`
 - **CSS**: `src/css/` organizado em `base/`, `components/`, `layout/`, `pages/`
@@ -156,6 +159,8 @@ GOOGLE_REDIRECT_URI=http://localhost:8090/google-oauth-callback
 # Webhooks do n8n (análise de lançamentos) — ver §6.2
 N8N_WEBHOOK_OCR_URL=https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload
 N8N_WEBHOOK_CHAT_URL=https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat
+# canal "API" do agente (sessão de chat) — a URL termina em /responses
+N8N_WEBHOOK_AGENT_URL=https://n8n.exemplo.com/agent-webhook/<agentId>/responses
 ```
 
 ⚠️ O `.env.example` na raiz **só tem `GOOGLE_REDIRECT_URI`** e o resto
@@ -164,7 +169,8 @@ configurada **diretamente no PocketBase Admin UI** (`/_/`), não no `.env`.
 
 ⚠️ **A URL do n8n NÃO pode ser hardcoded no repo** (é público e a URL do
 webhook é credencial). Sem `N8N_WEBHOOK_OCR_URL` / `N8N_WEBHOOK_CHAT_URL`,
-`/analyze-upload` e `/analyze-chat` respondem **503**.
+`/analyze-upload` e `/analyze-chat` respondem **503**; sem
+`N8N_WEBHOOK_AGENT_URL`, `/agent-chat` responde **503**.
 
 ### Comandos (Windows / PowerShell)
 
@@ -307,6 +313,7 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | GET | `/google-oauth-callback` | `google-oauth-callback.pb.js` | Callback OAuth Google |
 | POST | `/google-refresh-token` | `google-refresh-token.pb.js` | Renova access_token |
 | POST | `/provision-sheet` | `provision-sheet.pb.js` | **Cria planilha do zero** no Drive do user (abas `Lançamentos` + `Categorias` + `Contas` hardcoded, header de Lançamentos e categorias padrão). Idempotente — se já tem `sheet_id`, retorna existing. Nome do endpoint é legado. Lógica toda em `pb_hooks/_provision-helper.js`: tenta a **Sheets API** e, se o Google recusar (403), cai no **fallback da Drive API** (mesmo escopo `drive.file`) — vide §7.4. |
+| GET | `/onboarding-status` | `onboarding.pb.js` | O que falta pro user: `hasRefreshToken`, `hasSheetId`, `sheet_id`, `sheet_name`, `precisaConfigurar` — **nunca devolve token** (vide §6.4) |
 | GET | `/list-google-sheets` | `google-endpoints.pb.js` | Lista planilhas do user no Drive |
 | GET | `/get-current-sheet` | `google-endpoints.pb.js` | sheet_id atual do user |
 | POST | `/save-sheet-id` | `google-endpoints.pb.js` | Salva planilha selecionada |
@@ -331,8 +338,10 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | GET | `/get-card-invoices` | `contas.pb.js` | **Faturas dos cartões de crédito** (PRD-014 Fase 2) — deriva das lançamentos + do registro (ver §6.3) |
 | POST | `/analyze-upload` | `analyze.pb.js` | **Análise via n8n (OCR de comprovante)** — monta o contexto e chama o webhook (ver §6.2) |
 | POST | `/analyze-chat` | `analyze.pb.js` | **Análise via n8n (texto natural)** — monta o contexto e chama o webhook (ver §6.2) |
+| GET | `/agent-context` | `analyze.pb.js` | **Contexto completo do agente** — retorna o mesmo contexto usado pelo OCR, incluindo categorias completas |
+| POST | `/agent-chat` | `agent-chat.pb.js` | **Sessão de chat com o agente n8n (canal "API")** — repassa a mensagem com o token anexado e devolve a resposta (ver §6.2) |
 | GET | `/pwa/{path...}` | `pwa-spa-fallback.pb.js` | SPA fallback pro PWA |
-| GET | `/{$}`, rotas literais da raiz, `/dashboard/{path...}` | `static-html-cache.pb.js` | HTMLs do site com `Cache-Control: no-cache` (vide §9) |
+| GET | `/{$}`, rotas literais da raiz, `/dashboard/{path...}`, `/blog/{path...}` | `static-html-cache.pb.js` | HTMLs do site com `Cache-Control: no-cache` (vide §9) |
 
 > **Endpoints legados removidos (2026-12-01):** `/get-financial-summary`
 > e `/get-available-months` (hooks `get-financial-summary.pb.js` e
@@ -357,12 +366,14 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 |---|---|
 | `pb_hooks/_lancamentos-domain.js` | **FONTE ÚNICA** das regras: conversão de data, normalização, classificação, filtros, ordenação, agregações, rótulos de tela (`buildActiveFilters`) e datas-chave sugeridas (`resolveProximoOrcamento` / `resolveOrcamentoMesAtual`). É JS puro (CommonJS) — sem `$app`/`$http` — então roda/testa fora do PB. |
 | `pb_hooks/_contas-domain.js` | Regras do **registro de contas** (aba `Contas`, PRD-014): normalização das linhas, parsing de `tipo`/`dia_fechamento`/`dia_vencimento`/`limite`, comparação de nomes de conta (case-insensitive, **sem acento** — `String.prototype.normalize` NÃO existe no goja, então a dobra é por tabela) e `annotateAccounts` (a regra: **cartão de crédito fica fora do saldo total**). **Fase 2**: as regras de **fatura** (`resolveFatura`, `resolveVencimento`, `statusFatura`, `alocarPagamentos`, `buildFaturas`) — ver §6.3. JS puro, testa fora do PB. |
-| `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. Também lê/cria a aba `Contas` (cache 5min) e cria abas via `batchUpdate addSheet`. |
+| `pb_hooks/_google-sheets-helper.js` | Leitura da planilha + cache curto (30s) em `$app.store()`. Também lê/cria a aba `Contas` (cache 5min) e cria abas via `batchUpdate addSheet`. `callWithRefresh` aceita `request.sheetId` (ler/escrever numa planilha ainda não configurada). |
 | `pb_hooks/_analyze-context.js` | Montagem do CONTEXTO do agente (n8n) a partir da planilha: `csvDescricaoCategoria`, `categorias_unicas`, `contas_unicas`, `orcamentosUnicos`. É `.js` puro, carregado via `require()` DENTRO do handler (top-level de `.pb.js` não é visível no handler — §6 regra 1). |
-| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (51 verificações) |
-| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento, adiantamento). `node tests/contas-domain.test.mjs` (57 verificações) |
+| `pb_hooks/_onboarding-domain.js` | Regras do onboarding (JS puro): formato do `state` do OAuth (`<userId>|<caminho>`), validação de caminho interno (sem open redirect), `ehSheetIdValido` (o id entra na URL da API), `analisarAbas` (quais abas faltam) e `precisaConfigurar`. |
+| `tests/lancamentos-domain.test.mjs` | Teste diferencial: as regras novas precisam bater com as do frontend pré-migração (cópia literal no próprio arquivo). `node tests/lancamentos-domain.test.mjs` (62 verificações) |
+| `tests/contas-domain.test.mjs` | Teste do registro de contas: normalização, matching de nome (case/acento), a regra do cartão fora do total **e as regras de fatura** (composição, vencimento, status, alocação do pagamento, adiantamento). `node tests/contas-domain.test.mjs` (63 verificações) |
 | `tests/n8n-helper.test.mjs` | Teste da resolução da URL do n8n (env var → URL) + guarda contra URL hardcoded no repo. `node tests/n8n-helper.test.mjs` (12 verificações) |
-| `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (28 verificações) |
+| `tests/pb-hooks-escopo.test.mjs` | **Guarda do escopo do JSVM**: falha se um `.pb.js` usar, dentro de função, algo declarado no top-level (§6 regra 1 e §13). `node tests/pb-hooks-escopo.test.mjs` (34 verificações) |
+| `tests/onboarding-domain.test.mjs` | Regras do onboarding: `state` (formato antigo e novo), caminho interno, `sheet_id` válido, análise das abas, `precisaConfigurar`. `node tests/onboarding-domain.test.mjs` (22 verificações) |
 
 ### DTO do lançamento (o que o backend devolve)
 
@@ -401,18 +412,24 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
     estiver marcado os futuros entram na soma; se só "futuros" estiver
     marcado a soma é só dos futuros.
   - **Dashboard**: não tem filtro de tipo → soma tudo, **inclusive os
-    futuros** — igual aos cards por orçamento e ao saldo por conta (mesma
-    base). O "só executados" do legado era a camada de tipo `consolidado`
-    (estado padrão da página de Lançamentos).
-- **Transferência**: categoria "Transferência" → entra nos somatórios como
-  qualquer outro lançamento (pelo sinal do valor: entrada = receita, saída =
-  despesa) e conta no `count` do resumo. **Não** é receita nem despesa
-  "real" (é dinheiro trocando de conta), mas **tem de compor o total**:
-  quando o filtro isola UMA conta, só entra uma das duas pernas da
-  transferência — ignorar a perna deixava o "Total de filtros aplicados"
-  divergindo do saldo da conta e do card por orçamento do dashboard.
-  ⚠️ Isso vale para a página de Lançamentos E para o `resumo` do dashboard
-  (mesma função `summarize`) — as duas telas usam a mesma base.
+    futuros** — mas **sem a categoria "Transferência"** (ver a regra abaixo).
+    O "só executados" do legado era a camada de tipo `consolidado` (estado
+    padrão da página de Lançamentos).
+- **Transferência**: categoria "Transferência" (**com acento** — mesma regra
+  do `isTransferencia`).
+  - **Página de Lançamentos**: entra nos somatórios como qualquer outro
+    lançamento (pelo sinal do valor: entrada = receita, saída = despesa) e
+    conta no `count` do resumo. Não é receita nem despesa "real" (é dinheiro
+    trocando de conta), mas **tem de compor o total**: quando o filtro isola
+    UMA conta, só entra uma das duas pernas — ignorar a perna deixava o
+    "Total de filtros aplicados" divergindo do saldo da conta.
+  - **Resumos do dashboard** (`budgets` e `resumo` de `/get-dashboard-data`):
+    **IGNORADA** — `domain.semTransferencias(entries)` antes de agregar.
+    Somar as duas pernas inflava os dois lados do mês. Um orçamento que só
+    tem transferência **não gera card**. O **saldo por conta** (`accounts`)
+    continua somando: a transferência move o saldo real. `budgetsInInterval`,
+    `meta` e `totalLancamentos` seguem com **todos** os lançamentos.
+  - ⚠️ O painel de detalhes (`/get-dashboard-details`) **não** foi alterado.
 - **Resumo** (`resumo`): ignora lançamentos **sem orçamento** (data-chave)
 - **Intervalo do dashboard**: `hoje-5 .. hoje+35`, calculado a partir do
   `hoje` que o **cliente** manda (o fuso do servidor não pode decidir isso)
@@ -484,6 +501,28 @@ contas[], totalGeral, grafico[], graficoTotal, entradasPorCategoria{} }`
 - Body: `{ "userMessage": "..." }`
 - Query: `limit` (mesmo do de cima)
 
+**`POST /agent-chat`** — sessão de chat com o agente (canal "API" do n8n,
+formato OpenAI Responses). **Não** é o `/analyze-chat`: aquele extrai
+lançamentos, este conversa (a memória da conversa fica no agente).
+- Body: `{ "message": "...", "conversation": "id-opcional" }`
+- O **token do PocketBase** (header `Authorization` da requisição) vai
+  **anexado ao texto** da mensagem, no formato
+  `<mensagem>\n\nAuthorization: <pb-token>` — é assim que o agente chama
+  `GET /agent-context` e lê a planilha do próprio usuário.
+  ⚠️ Com isso o token entra no prompt do LLM e fica no histórico de execução
+  do n8n (decisão do produto — **não** pinnar payload com token).
+- Manda pro canal `{ input, conversation? }` e devolve
+  `{ success, reply, conversationId }`. Do payload do n8n sai **só** o texto
+  do agente + o id da conversa (o cru não é repassado: ele pode ecoar o
+  `input`, que carrega o token).
+- Sem `N8N_WEBHOOK_AGENT_URL` → 503. Timeout de 120s (LLM com tools passa
+  dos 30s padrão do `$http.send`).
+- Arquivos: `pb_hooks/agent-chat.pb.js` (rota) + `pb_hooks/_agent-reply.js`
+  (montagem do `input` e leitura da resposta — `.js` puro, testável fora do PB).
+- Tela: `pwa/src/components/AgentChatPage.vue`, rota `/agent` do PWA.
+  O `ChatFAB` continua intacto (é o lançamento por texto).
+- Testes: `node tests/agent-chat.test.mjs`.
+
 **Payload enviado ao n8n — só o CONTEXTO, nunca a lista crua de lançamentos:**
 
 | Campo | O que é |
@@ -528,6 +567,7 @@ público; a URL do webhook é credencial e não fica versionada):
 |---|---|
 | `N8N_WEBHOOK_OCR_URL` | URL **completa** do fluxo de OCR (ex.: `https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-upload`) |
 | `N8N_WEBHOOK_CHAT_URL` | URL **completa** do fluxo de chat (ex.: `https://n8n.exemplo.com/webhook/v1/planilha-eh-tudo-analise-chat`) |
+| `N8N_WEBHOOK_AGENT_URL` | URL **completa** do canal "API" do agente, com o `/responses` (ex.: `https://n8n.exemplo.com/agent-webhook/<agentId>/responses`) |
 
 **Não existe base compartilhada**: cada fluxo tem a sua URL porque cada
 agente pode rodar num **servidor diferente** (o OCR num host, o chat noutro).
@@ -635,6 +675,13 @@ cobrou.
 >
 > - **não é compra nem despesa** — é o **saldo** da conta: o **valor inicial**
 >   de uma conta nova (ou a correção do emissor registrada pelo usuário);
+> - **na criação da conta** (`src/dashboard/contas.html`): o campo "Saldo
+>   inicial" do modal "Nova Conta" cria esse lançamento automaticamente via
+>   `POST /append-entry` — categoria `Saldo`, descrição `Saldo inicial`,
+>   orçamento `meta.orcamentoMesAtual` e valor **exatamente o informado** (não
+>   é delta). Campo vazio ou `0` = nenhum lançamento. Na **edição** o campo
+>   não aparece (reenviar o valor criaria lançamentos repetidos — para
+>   corrigir o saldo de uma conta que já existe, use o "Ajuste de Saldo");
 > - **no cartão** ela compõe a fatura do ciclo em que foi datada;
 > - **no dashboard** o tipo `SALDO` é ignorado no gráfico por categoria (não
 >   aparece como "gasto") — ver `TIPOS_IGNORADOS_NO_GRAFICO`;
@@ -777,6 +824,48 @@ fatura 05-01-2027      R$ 2.009,15
 - **Frontend** (`src/components/details.ts`): renderiza a lista de faturas;
   o CSS é `src/css/components/details.css` (`.details__card--cartao`,
   `.details__card-fatura`).
+
+---
+
+## 6.4. Onboarding (wizard de primeiros passos)
+
+**Uma página só** (`/onboarding.html`, responsiva, sem menu lateral) que decide o
+passo pelo **estado do servidor** (`/onboarding-status` + `/get-contas`) — não
+por flag no localStorage:
+
+| Passo | Quando | O que faz |
+|---|---|---|
+| 1 | sem `refresh_token` | Autorizar o Google Drive (**não** dá pra pular) |
+| 2 | sem `sheet_id` | Cria a planilha nova do app (categorias já preenchidas) |
+| 3 | sem contas | Nome/tipo da primeira conta + saldo inicial (categoria `Saldo`) |
+| 4 | tudo ok | Resumo + dashboard + guia |
+
+**Login ≠ autorização do Drive**: são dois consentimentos separados. O usuário
+pode se cadastrar com e-mail/senha diferentes da conta Google — o requisito é só
+usar o Google Sheets/Drive como base de dados.
+
+**Redirect pós-auth**: `redirectAfterAuth()` (`src/services/auth.ts`) consulta
+`/onboarding-status`; quem falta algo vai pro wizard, quem já tem tudo vai pro
+dashboard. O callback do OAuth volta pro wizard pelo `state`
+(`<userId>|<caminho>`), validado em `_onboarding-domain.js` (nada de open
+redirect). `configuracao.html` continua existindo pra trocar/desvincular/revogar.
+
+**O app NÃO usa planilha existente do usuário.** Por restrição da API do
+Google, ele sempre cria uma planilha nova no Drive do usuário, com as abas
+`Lançamentos`, `Categorias` (já preenchida com as categorias padrão — o
+usuário pode criar novas) e `Contas`. Quem já tem uma planilha própria copia
+os lançamentos pra planilha nova (guia do blog: "Já tenho uma planilha: como
+trazer seus dados sem perder nada"). Não documentar nem prometer fluxo de
+"adotar/conectar planilha existente".
+
+**Arquivos**: `pb_hooks/onboarding.pb.js` (rotas), `pb_hooks/_onboarding-domain.js`
+(regras puras: `state`, caminho interno, `sheet_id` válido, abas),
+`pb_hooks/_google-sheets-helper.js`,
+`src/onboarding.html` + `src/onboarding.ts` + `src/css/pages/onboarding.css`,
+`src/services/onboarding.ts`, `src/services/saldo-inicial.ts` (compartilhado com
+`src/dashboard/contas.ts`).
+
+**Testes**: `node tests/onboarding-domain.test.mjs` (22).
 
 ---
 
@@ -1127,6 +1216,13 @@ PB, só que com `Cache-Control: no-cache, must-revalidate`:
 - rotas **literais** da raiz: `/login.html`, `/registro.html`,
   `/primeiros-passos.html`, `/prints.html`, `/privacidade.html`, `/termos.html`
 - `/dashboard/{path...}` → páginas do dashboard (subpasta, sem colisão)
+- `/blog/{path...}` → blog (subpasta, sem colisão): índice em `/blog/` e posts em
+  `/blog/<post>.html`
+
+⚠️ **Diretório vs arquivo no blog**: `/blog/` responde **200** com o
+`index.html` (o `http.FileServer` serve o índice da pasta), mas
+`/blog/index.html` responde **301** (redirect canônico do Go pro `./`).
+**Ligar o blog sempre por `/blog/`**, nunca por `/blog/index.html`.
 
 ⚠️ **NUNCA registrar rota catch-all (ex.: `/{path}`) nesse hook.** Ela
 sombreia as rotas do próprio PocketBase: foi exatamente o que quebrou o admin
@@ -1146,6 +1242,15 @@ e voltava 404 ("File not found"). Rotas literais não sombriam nada.
 Ao **adicionar uma página HTML nova na raiz** (entry point do Vite), lembrar
 de registrar a rota literal no `static-html-cache.pb.js` — senão ela volta pelo
 handler padrão do PB (com cache heurístico).
+
+**Blog** (`src/blog/`): os posts são entry points do Vite **também**
+(`src/vite.config.ts` → `rollupOptions.input`, chave **sem barra**, ex.:
+`post_comecar`) e saem em `dist/blog/`. A rota do PB é a de subpasta
+(`/blog/{path...}`), então **um post novo não precisa de rota nova** — mas
+precisa: (a) da entrada no `rollupOptions.input`, (b) do link no
+`src/blog/index.html` e (c) do `../` nos `href`/`src` (o post está um nível
+abaixo da raiz: `../favicon.svg`, `../css/main.css`, `../registro.html`).
+Sem (a) o HTML não entra no build; com `./favicon.svg` o build quebra.
 
 Os assets em `/assets/*` seguem no handler padrão do PB (sem
 `Cache-Control`): a query `?v=timestamp` no HTML já os busta a cada build.
@@ -1172,8 +1277,30 @@ Os assets em `/assets/*` seguem no handler padrão do PB (sem
   do SDK devolverem `undefined`.
 - **Erro de rede (status 0) NUNCA invalida a sessão** — só um 401 explícito
   do PocketBase. Uma queda de internet não pode deslogar o usuário.
-- `authRefresh()` NÃO é usado pra renovar: no PB >= 0.42 ele devolve 401 pra
-  token expirado (não renova) e não limpa o `pocketbase_auth` do storage.
+- **Keep-alive da sessão (renovação do token)**: o token da coleção `users`
+  dura **7 dias** (`604800s` — default do PocketBase) e o app ficava sem
+  renovar nada: passados 7 dias, TODO endpoint que exige auth caía em 401
+  (inclusive o chat do agente, que precisa do token).
+  - `renewSessionIfNeeded()` — `src/services/auth.ts` (dashboard) e
+    `pwa/src/pocketbase.ts` (PWA): usa `isTokenExpired(token, 24h)` do SDK e,
+    se faltar menos de 1 dia, chama `pb.collection('users').authRefresh()`.
+  - **A renovação é PROATIVA** (antes de expirar): o `authRefresh()` do PB
+    >= 0.42 devolve 401 pra token EXPIRADO (não renova) e não limpa o
+    `pocketbase_auth` do storage. Ou seja: ele estende a sessão, mas não
+    "resuscita" sessão morta — nesse caso o usuário entra de novo.
+  - Dispara: ao abrir o app, quando a aba volta pra frente
+    (`visibilitychange`) ou a janela ganha o foco, e a cada 30 min com o app
+    aberto (`pwa/src/services/session.ts` → `startSessionKeepAlive()`).
+  - No interceptor de 401 (PWA) a renovação é tentada ANTES de limpar a
+    sessão: se o token ainda era válido (401 por outro motivo), a sessão
+    sobrevive. Trava de reentrância impede o `authRefresh()` de se chamar em
+    loop (o 401 da própria renovação não renova de novo).
+  - O chat do agente (`pwa/src/components/AgentChatPage.vue`) reenvia a
+    mensagem **uma vez** se o 401Vier e o token conseguir ser renovado.
+- ⚠️ O PocketBase **não emite refresh token** pro login do usuário (ao
+  contrário do Google): o token de sessão é a única credencial. Pra sessão
+  mais longa, a opção é aumentar o `authToken.duration` da coleção `users`
+  no Admin UI do PB.
 - **Debug**: `pb_public/debug-localstorage.html` serve pra inspecionar localStorage
 
 ### Variáveis de ambiente (Vite)
@@ -1277,21 +1404,24 @@ O único var de Vite injetado é `APP_VERSION` (via `define` no
 ## 11. Fluxos principais (resumo)
 
 ### 11.1 Onboarding de user novo
-1. User cria conta em `registro.html` (PB nativo)
-2. User faz login → `verificaTokenValidity()` → ok
-3. User clica "Conectar Google" no dashboard
-4. Frontend gera PKCE + state, redireciona pro Google
-5. Google → `/google-oauth-callback?code=...&state=...`
-6. Hook `google-oauth-callback.pb.js` troca code por tokens, salva em `google_infos`
-7. **Frontend** chama `POST /provision-sheet` (vide §6/§7). O hook:
-   - Se já tem `sheet_id` salvo → retorna `action: existing` (idempotente)
-   - Senão → cria planilha do zero via Sheets API com as abas `Lançamentos`,
-     `Categorias` e `Contas` hardcoded, popula o header de Lançamentos e a
-     lista padrão de categorias, salva `sheet_id` + `sheet_name` em `google_infos`
-   - Se o Google recusar (401/403): renova o token e tenta 1x; se ainda assim
-     falhar, cai no fallback da Drive API (mesmo escopo `drive.file`) e só
-     então devolve a mensagem real do Google no corpo (vide §7.4)
-8. Planilha do user pronta pra receber lançamentos
+1. User cria conta em `registro.html` (PB nativo) → **já fica logado**
+   (`authWithPassword`); se o login automático falhar, cai no login
+2. `redirectAfterAuth()` consulta `/onboarding-status`: falta algo →
+   `/onboarding.html`; tudo ok → dashboard (vide §6.4)
+3. **Passo 1** (sem `refresh_token`): botão "Autorizar o Google Drive" →
+   `GoogleOAuthService.startAuthFlow(userId, '/onboarding.html')` — o `state`
+   vai como `<userId>|<caminho>`
+4. Google → `/google-oauth-callback?code=...&state=...` → o hook troca code por
+   tokens, salva em `google_infos` e redireciona pro caminho do `state`
+5. **Passo 2** (sem `sheet_id`): `POST /provision-sheet` (cria a planilha
+   nova do app do zero, com a aba `Categorias` já preenchida; idempotente —
+   se já tem `sheet_id`, retorna `action: existing`; 401/403 → renova o token
+   e tenta 1x; depois cai no fallback da Drive API e devolve a mensagem real
+   do Google no corpo — vide §7.4). O app não usa planilha existente do
+   usuário: quem já tem uma copia os lançamentos pra planilha nova.
+6. **Passo 3** (sem contas): `POST /post-contas` + lançamento de saldo inicial
+7. **Passo 4**: resumo → dashboard
+8. `configuracao.html` continua sendo o caminho pra trocar/desvincular/revogar
 
 ### 11.2 Adicionar lançamento (fluxo normal)
 1. User preenche form (em `EntryModal.vue` no PWA ou `entry-modal.ts` no dashboard)

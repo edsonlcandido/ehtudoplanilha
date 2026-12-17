@@ -131,8 +131,10 @@ const PB_CUSTOM_ENDPOINTS = [
   '/get-sheet-categories',
   '/get-sheet-categories-complete',
   '/post-categories',
+  '/agent-context',
   '/analyze-upload',
   '/analyze-chat',
+  '/agent-chat',
 ] as const
 
 export type PocketBaseEndpoint = (typeof PB_CUSTOM_ENDPOINTS)[number]

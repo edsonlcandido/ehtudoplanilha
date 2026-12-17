@@ -12,6 +12,7 @@
  * usuário e manda pro n8n só o contexto, não a lista crua de lançamentos.
  *
  * Endpoints:
+ *   - GET /agent-context     Contexto completo da planilha (JWT) -> payload usado pelo OCR
  *   - POST /analyze-upload   OCR de comprovante (imagem) -> webhook .../analise-upload
  *   - POST /analyze-chat     Texto natural              -> webhook .../analise-chat
  *
@@ -55,6 +56,49 @@
  */
 
 /**
+ * GET /agent-context — retorna o contexto completo usado pelo agente.
+ *
+ * Query: limit (int, default 100; 0 = todos).
+ */
+routerAdd('GET', '/agent-context', (c) => {
+  try {
+    const gsheets = require(`${__hooks}/_google-sheets-helper.js`);
+    const ctxHelper = require(`${__hooks}/_analyze-context.js`);
+
+    const auth = c.auth;
+    if (!auth || !auth.id) {
+      return c.json(401, { error: 'Usuário não autenticado' });
+    }
+
+    const googleInfo = gsheets.getGoogleInfo(auth.id);
+    if (!googleInfo) {
+      return c.json(404, { error: 'Informações do Google não encontradas. Execute a autorização OAuth.' });
+    }
+
+    const query = c.requestInfo().query || {};
+    const limit = ctxHelper.parseLimit(query.limit);
+    const payload = ctxHelper.buildUploadAgentPayload(googleInfo, limit);
+    if (!payload.ok) {
+      const status = payload.status >= 400 && payload.status < 600 ? payload.status : 500;
+      return c.json(status, { error: 'Erro ao buscar dados da planilha' });
+    }
+
+    return c.json(200, {
+      csvDescricaoCategoria: payload.csvDescricaoCategoria,
+      categorias_unicas: payload.categorias_unicas,
+      contas_unicas: payload.contas_unicas,
+      orcamentosUnicos: payload.orcamentosUnicos,
+      proximoOrcamento: payload.proximoOrcamento,
+      categories: payload.categories,
+      categoriasCompletas: payload.categoriasCompletas
+    });
+  } catch (e) {
+    console.log('[agent-context] EXCEÇÃO não tratada:', e && e.message, e && e.stack);
+    return c.json(500, { error: 'Erro interno do servidor', detail: e && e.message });
+  }
+}, $apis.requireAuth());
+
+/**
  * POST /analyze-upload — OCR de comprovante.
  *
  * Body: { "upload-uri": "https://...", "record-id": "..." }
@@ -96,32 +140,22 @@ routerAdd('POST', '/analyze-upload', (c) => {
     }
 
     const query = c.requestInfo().query || {};
-    let limit = ctxHelper.DEFAULT_LIMIT;
-    if (query.limit !== undefined) {
-      const parsed = parseInt(query.limit, 10);
-      if (!isNaN(parsed) && parsed >= 0) limit = parsed;
-    }
-
-    const context = ctxHelper.buildAgentContext(googleInfo, limit);
-    if (!context.ok) {
-      const status = context.status >= 400 && context.status < 600 ? context.status : 500;
+    const limit = ctxHelper.parseLimit(query.limit);
+    const contextPayload = ctxHelper.buildUploadAgentPayload(googleInfo, limit);
+    if (!contextPayload.ok) {
+      const status = contextPayload.status >= 400 && contextPayload.status < 600 ? contextPayload.status : 500;
       return c.json(status, { error: 'Erro ao buscar dados da planilha' });
     }
-
-    // Categorias da ABA "Categorias" (com tipo e orçamento) — o agente pode
-    // usar pra validar a categoria escolhida.
-    const catResult = gsheets.getCategoriasCompletas(googleInfo, {});
-    const categoriasCompletas = catResult.ok ? catResult.categorias : [];
 
     const payload = {
       'upload-uri': uploadUri,
       'record-id': recordId,
-      'csvDescricaoCategoria': context.csvDescricaoCategoria,
-      'categorias_unicas': context.categorias_unicas,
-      'contas_unicas': context.contas_unicas,
-      'orcamentosUnicos': context.orcamentosUnicos,
-      'categories': categoriasCompletas.map(function (c) { return c.categoria; }),
-      'categoriasCompletas': categoriasCompletas
+      'csvDescricaoCategoria': contextPayload.csvDescricaoCategoria,
+      'categorias_unicas': contextPayload.categorias_unicas,
+      'contas_unicas': contextPayload.contas_unicas,
+      'orcamentosUnicos': contextPayload.orcamentosUnicos,
+      'categories': contextPayload.categories,
+      'categoriasCompletas': contextPayload.categoriasCompletas
     };
 
     const result = n8n.callWebhook(wf.url, payload);
@@ -179,11 +213,7 @@ routerAdd('POST', '/analyze-chat', (c) => {
     }
 
     const query = c.requestInfo().query || {};
-    let limit = ctxHelper.DEFAULT_LIMIT;
-    if (query.limit !== undefined) {
-      const parsed = parseInt(query.limit, 10);
-      if (!isNaN(parsed) && parsed >= 0) limit = parsed;
-    }
+    const limit = ctxHelper.parseLimit(query.limit);
 
     const context = ctxHelper.buildAgentContext(googleInfo, limit);
     if (!context.ok) {

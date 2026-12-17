@@ -1,6 +1,6 @@
 import './main';
 import { pb } from './main';
-import { checkSession, clearSession, redirectToDashboard } from './services/auth';
+import { checkSession, clearSession, redirectAfterAuth } from './services/auth';
 import { config } from './config/env';
 import { AuthOAuthService } from './services/auth-oauth';
 
@@ -51,7 +51,7 @@ async function init(): Promise<void> {
     const { status } = await checkSession();
 
     if (status === 'valid') {
-      redirectToDashboard();
+      await redirectAfterAuth();
       return;
     }
 
@@ -151,7 +151,7 @@ async function performLogin(email: string, password: string): Promise<void> {
 
     // Aguardar 1 segundo e redirecionar
     setTimeout(() => {
-      redirectToDashboard();
+      void redirectAfterAuth();
     }, 1000);
   } catch (error: any) {
     console.error('[Login] Erro ao fazer login:', error);

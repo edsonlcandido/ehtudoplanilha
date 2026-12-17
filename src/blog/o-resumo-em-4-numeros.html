@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>O resumo em 4 números - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="Receitas, despesas, saldo e quantidade: os quatro números que fecham o mês. E o que fica de fora deles — porque todo resumo precisa dizer o que ele não conta."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>O resumo em 4 números</h1>
+        <p>
+          Todo resumo financeiro é uma escolha: o que entra e o que fica de
+          fora. Neste guia, os quatro números do app e — principalmente — o que
+          eles não contam.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 3 min de leitura</span>
+          <span>📌 Caso de uso: Fechamento do mês</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>Os quatro números</li>
+            <li>Receitas e despesas: o que entra</li>
+            <li>O que fica de fora</li>
+            <li>Por que o total muda com filtro</li>
+            <li>A ressalva honesta</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          "Meu mês fechou com R$ 1.200 de saldo" é uma frase que quase sempre
+          vem com uma ressalva que ninguém lê: porque esse número não inclui a
+          transferência do Nubank, não inclui o que ainda não venceu e conta o
+          cartão de um jeito diferente.
+        </p>
+
+        <p>
+          Resumo bom é resumo que diz o que ele cobre. Este é o do app.
+        </p>
+
+        <h2>1. Os quatro números</h2>
+        <p>
+          O resumo do app tem quatro números, e eles ficam logo abaixo dos
+          filtros, na página de Lançamentos:
+        </p>
+
+        <div class="sheet-structure">
+          <h4>🔢 Os quatro</h4>
+          <ul>
+            <li>Receitas — a soma das entradas do conjunto que você está olhando</li>
+            <li>Despesas — a soma das saídas do mesmo conjunto</li>
+            <li>Saldo — receitas menos despesas</li>
+            <li>Quantidade — quantos lançamentos formam esse conjunto</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>O resumo acompanha o que você está olhando. Se você filtrou por conta,
+                o resumo é daquela conta. Se não filtrou nada, é o total geral.</em>
+          </p>
+        </div>
+
+        <h2>2. Receitas e despesas: o que entra</h2>
+        <p>
+          A regra é o sinal do valor: entrada positiva é receita, saída negativa
+          é despesa. E o conjunto é sempre o que você está vendo — com uma
+          exceção importante.
+        </p>
+
+        <ul>
+          <li>A Transferência não conta como receita nem como despesa: nos resumos
+              do painel ela é ignorada</li>
+          <li>Um lançamento sem data de orçamento não entra no resumo de nenhum
+              período</li>
+          <li>O cartão de crédito não entra no saldo total: é dívida, não dinheiro
+              seu</li>
+        </ul>
+
+        <p>
+          E na lista de lançamentos vale o contrário num ponto: o "total de
+          filtros aplicados" inclui as transferências, porque ali o número que
+          importa é o saldo da conta que você filtrou.
+        </p>
+
+        <h2>3. O que fica de fora</h2>
+        <p>
+          Um resumo honesto tem que declarar as exclusões. No app, são estas:
+        </p>
+
+        <div class="example-box">
+          <h4>🚫 O que o resumo não conta</h4>
+          <ul>
+            <li>Transferências (nos resumos do painel)</li>
+            <li>Cartão de crédito no saldo total</li>
+            <li>Lançamentos sem data de orçamento</li>
+            <li>O que ainda não está na planilha — ou seja, tudo que você não lançou</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>O último item é o mais importante: o app não descobre gastos, ele
+                registra os que você lançou. Nenhum resumo é completo se o registro
+                não é.</em>
+          </p>
+        </div>
+
+        <h2>4. Por que o total muda com filtro</h2>
+        <p>
+          Porque o resumo responde sobre o conjunto que está em tela. Marque só
+          "consolidados" e o número passa a ser o do que já aconteceu. Filtre
+          por categoria e ele vira o total daquela categoria.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> o resumo só aparece quando há filtro ativo. Sem filtro, a lista mostra
+          os lançamentos e o total fica nos cards do painel — aí o resumo é
+          outro, com as regras do painel.
+        </div>
+
+        <p>
+          Essa diferença é o que costuma gerar dúvida: "no painel o total é
+          3.400, na lista é 3.900". Quase sempre é a Transferência (que o painel
+          ignora e a lista conta) ou o tipo de filtro (consolidado x futuro).
+        </p>
+
+        <h2>5. A ressalva honesta</h2>
+        <p>
+          Três coisas que o resumo não faz:
+        </p>
+
+        <ul>
+          <li>Não compara com o seu banco: o app não sabe o que você gastou fora
+              dele, então o saldo é sempre "o que eu lancei"</li>
+          <li>Não guarda histórico de resumos: o número de hoje é o de hoje, com os
+              lançamentos de hoje</li>
+          <li>Não sabe de fuso horário: o "hoje" do app é o dia do seu dispositivo,
+              então um lançamento lançado de madrugada pode cair no dia seguinte</li>
+        </ul>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> o resumo mais confiável é o que fecha com o seu banco. Se não fecha, a
+          diferença está no que você não lançou — e aí o app ajuda a achar,
+          filtrando por conta e por período.
+        </div>
+
+        <div class="post__faq">
+          <details>
+            <summary>Por que meu saldo não bate com o do banco?</summary>
+            <p>
+              Porque o app conta só o que você lançou. Gasto esquecido, compra no
+              cartão de outra pessoa, Pix que você não registrou: nada disso entra
+              na conta.
+            </p>
+          </details>
+          <details>
+            <summary>Transferência entra como receita?</summary>
+            <p>
+              Não. Nos resumos do painel ela é ignorada nos dois lados: não é
+              entrada nem saída. Na lista de lançamentos ela entra, pra que o total
+              da conta filtrada feche.
+            </p>
+          </details>
+          <details>
+            <summary>O número de lançamentos conta o quê?</summary>
+            <p>
+              Os lançamentos do conjunto que você está olhando, depois dos filtros.
+              O total do dinheiro, porém, conta tudo que passou pelos filtros —
+              mesmo o que não coube na tela (a lista mostra até 100 por página).
+            </p>
+          </details>
+          <details>
+            <summary>Por que o total muda quando eu filtro?</summary>
+            <p>
+              Porque o resumo responde sobre o conjunto em tela. Filtrar por conta,
+              por categoria ou marcar só "consolidados" muda esse conjunto — e o
+              resumo acompanha.
+            </p>
+          </details>
+          <details>
+            <summary>Onde eu vejo o resumo do painel?</summary>
+            <p>
+              Nos cards de orçamento, cada um com o total do período. Lá as regras
+              são as do painel (sem transferência no total), que são diferentes das
+              da lista de lançamentos.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Um resumo que fecha</h2>
+          <p>
+            Crie a conta e acompanhe o mês em quatro números, sem surpresa.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="o-painel-que-responde.html">← O painel que responde perguntas</a>
+          <a href="./">Todos os guias →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

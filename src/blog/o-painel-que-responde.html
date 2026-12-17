@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>O painel que responde perguntas - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="Saldo por conta, cards por data de orçamento, gráfico por tipo e as dez categorias que mais pesaram: o painel é feito de recortes da mesma planilha, cada um respondendo uma pergunta."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>O painel que responde perguntas</h1>
+        <p>
+          Painel bonito não serve pra nada. O painel do app é feito de quatro
+          recortes da sua planilha — e cada um deles responde uma pergunta que
+          você sempre faz.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 4 min de leitura</span>
+          <span>📌 Caso de uso: Visão geral do mês</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>Saldo por conta</li>
+            <li>Cards de orçamento</li>
+            <li>Gráfico por tipo</li>
+            <li>Top categorias</li>
+            <li>Meus cards</li>
+            <li>O que o painel não mostra</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          A pergunta "como estão minhas contas?" tem cinco versões: quanto tenho
+          em cada conta, quanto gastei no período, pra onde foi o dinheiro,
+          quais categorias pesaram e o que eu planejo pra esse mês. Uma tela que
+          responde uma delas e silencia nas outras não serve.
+        </p>
+
+        <p>
+          O painel do app é justamente isso: quatro recortes da mesma planilha,
+          cada um com uma pergunta.
+        </p>
+
+        <h2>1. Saldo por conta</h2>
+        <p>
+          O primeiro bloco é o mais direto: quanto tem em cada conta. É a soma
+          dos lançamentos de cada uma, e o total geral vem logo abaixo.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> cartão de crédito aparece com a fatura, não com saldo — e fica fora do
+          total, porque dívida não é dinheiro seu. O app mostra o que você deve,
+          separado do que você tem.
+        </div>
+
+        <h2>2. Cards de orçamento</h2>
+        <p>
+          Cada card é um recorte por data de orçamento: o total daquele período,
+          o que já foi pago e o que ainda está previsto, com o status da fatura
+          do cartão quando for o caso. Clicar no card abre os lançamentos que
+          formam o número.
+        </p>
+
+        <ul>
+          <li>Um card por data de orçamento — duas datas no mesmo mês são dois cards</li>
+          <li>Os cards em destaque são os do período de agora (de cinco dias antes
+              até trinta e cinco depois)</li>
+          <li>O card do cartão mostra a fatura do ciclo, com o que já foi pago e o
+              que falta</li>
+        </ul>
+
+        <h2>3. Gráfico por tipo</h2>
+        <p>
+          O gráfico de rosca mostra as despesas por tipo de categoria: o quanto
+          do seu dinheiro foi PRECISO, QUERO e INVESTIMENTOS, em fatias. É a
+          resposta pra pergunta "quanto do meu mês foi obrigação e quanto foi
+          vontade".
+        </p>
+
+        <div class="sheet-structure">
+          <h4>📊 O que o gráfico conta</h4>
+          <ul>
+            <li>Só despesas: lançamentos negativos</li>
+            <li>RENDA não entra (é entrada), Transferência e Saldo também não (não são
+                gasto)</li>
+            <li>Categoria sem tipo definido aparece como "Sem Tipo"</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>Ele ignora a Transferência porque ela não é gasto: se entrasse, o
+                gráfico mostraria dinheiro que só mudou de lugar como se fosse
+                despesa.</em>
+          </p>
+        </div>
+
+        <h2>4. Top categorias</h2>
+        <p>
+          Dentro de cada card, a lista das categorias que mais pesaram, com o
+          valor e a quantidade de lançamentos. A resposta pra "onde foi o
+          dinheiro" em uma olhada.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> são as dez maiores. Se a sua categoria ficar na décima primeira, ela
+          não aparece na lista — mas o total dela continua no número do card. É
+          uma lista de destaque, não um extrato completo.
+        </div>
+
+        <h2>5. Meus cards</h2>
+        <p>
+          Além dos cards automáticos, existe a área "Meus cards": você monta os
+          cards que quer ver, usando as mesmas opções de filtro da página de
+          Lançamentos — conta, categoria, orçamento, busca, período e tipo.
+        </p>
+
+        <div class="example-box">
+          <h4>🃏 Cards que valem a pena</h4>
+          <ul>
+            <li>"Gasto na Nubank na fatura de 30/10" — conta + data de orçamento</li>
+            <li>"Mercado nos últimos 30 dias" — categoria + período</li>
+            <li>"O que eu disse que ia comprar" — busca + somente futuros</li>
+            <li>"Quanto saiu da carteira em novembro" — conta + período</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>Cada card tem total, subtotais e, ao tocar, os lançamentos que formam
+                o número.</em>
+          </p>
+        </div>
+
+        <h2>6. O que o painel não mostra</h2>
+        <p>
+          Pra não ter surpresa, três ausências:
+        </p>
+
+        <ul>
+          <li>A lista de lançamentos mostra até 100 itens por página — o total,
+              porém, conta com tudo que passou pelos filtros</li>
+          <li>A leitura é guardada por alguns segundos: depois de lançar algo, toque
+              em Atualizar pra ver na hora</li>
+          <li>O gráfico por tipo é de despesas: receitas não aparecem nele</li>
+        </ul>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> se um número do painel parece errado, o caminho é o mesmo do
+          lançamento — abra o card, veja os lançamentos que formam o total e
+          ache o que não devia estar ali.
+        </div>
+
+        <div class="post__faq">
+          <details>
+            <summary>O que é um card?</summary>
+            <p>
+              Um recorte do seu mês por data de orçamento. Ele mostra o total
+              daquele período, o que já foi pago, o que está previsto e — ao toque —
+              os lançamentos que formam o número.
+            </p>
+          </details>
+          <details>
+            <summary>Por que o cartão aparece diferente?</summary>
+            <p>
+              Porque cartão de crédito não tem saldo: ele tem fatura. E como é
+              dívida, ele fica fora do total geral — o app mostra o que você deve,
+              separado do que você tem.
+            </p>
+          </details>
+          <details>
+            <summary>Como leio o gráfico por tipo?</summary>
+            <p>
+              Cada fatia é um tipo de categoria: o quanto do dinheiro foi PRECISO,
+              QUERO e INVESTIMENTOS. Como é um gráfico de despesas, receitas não
+              entram nele.
+            </p>
+          </details>
+          <details>
+            <summary>O que são "Meus cards"?</summary>
+            <p>
+              Cards que você monta com os filtros que quiser (conta, categoria,
+              orçamento, busca, período e tipo). É a área pra montar as perguntas
+              que o painel não antecipa.
+            </p>
+          </details>
+          <details>
+            <summary>O painel atualiza sozinho?</summary>
+            <p>
+              Atualiza quando você recarrega a página ou toca em Atualizar. A
+              leitura fica guardada por alguns segundos, justamente pra navegação
+              não ficar lenta.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Seu mês, em recortes que respondem</h2>
+          <p>
+            Crie a conta e monte os cards que respondem as suas perguntas.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="agente-conversa.html">← Converse com o agente: ele lê a sua planilha</a>
+          <a href="o-resumo-em-4-numeros.html">Próximo: o resumo em 4 números →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

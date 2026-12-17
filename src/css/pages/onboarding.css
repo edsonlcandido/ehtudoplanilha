@@ -1,0 +1,297 @@
+/**
+ * Onboarding (onboarding.html) — wizard de primeiros passos
+ *
+ * Página standalone (sem menu lateral), responsiva.
+ * Cores FLAT: 1 primária (--primary-color) + 1 accent (--success-color).
+ * Sem gradiente, sem glow.
+ */
+
+/* O `hidden` precisa vencer os display: flex/grid dos blocos abaixo. */
+.onboarding [hidden] {
+  display: none !important;
+}
+
+.onboarding {
+  background-color: var(--light-gray);
+  min-height: 100vh;
+  margin: 0;
+}
+
+.onboarding__container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--spacing-xl) var(--spacing-md) var(--spacing-2xl);
+}
+
+/* ========== Cabeçalho ========== */
+
+.onboarding__brand {
+  display: inline-block;
+  color: var(--secondary-color);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+.onboarding__title {
+  margin: var(--spacing-md) 0 var(--spacing-xs);
+  color: var(--secondary-color);
+  font-size: var(--font-size-3xl);
+}
+
+.onboarding__subtitle {
+  margin: 0 0 var(--spacing-lg);
+  color: var(--text-light);
+}
+
+/* ========== Indicador de passos ========== */
+
+.onboarding__steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  padding: 0;
+  margin: 0 0 var(--spacing-lg);
+}
+
+.onboarding__step {
+  flex: 1 1 140px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background-color: var(--white-color);
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.onboarding__step--active {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  font-weight: var(--font-weight-semibold);
+}
+
+.onboarding__step--done {
+  border-color: var(--success-color);
+  color: var(--success-text-dark);
+}
+
+/* ========== Alerta ========== */
+
+.onboarding__alert {
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+  border: 1px solid;
+  border-radius: var(--border-radius);
+}
+
+.onboarding__alert--error {
+  background-color: var(--danger-bg);
+  border-color: var(--danger-color);
+  color: var(--danger-text-dark);
+}
+
+.onboarding__alert--success {
+  background-color: var(--success-bg);
+  border-color: var(--success-color);
+  color: var(--success-text-dark);
+}
+
+.onboarding__alert--info {
+  background-color: var(--info-bg);
+  border-color: var(--info-color);
+  color: var(--info-text-dark);
+}
+
+/* ========== Card do passo ========== */
+
+.onboarding__card {
+  background-color: var(--white-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.onboarding__card h2 {
+  margin: 0 0 var(--spacing-md);
+  color: var(--secondary-color);
+  font-size: var(--font-size-2xl);
+}
+
+.onboarding__card h3 {
+  margin: 0 0 var(--spacing-sm);
+  color: var(--secondary-color);
+  font-size: var(--font-size-lg);
+}
+
+.onboarding__card p {
+  margin: 0 0 var(--spacing-md);
+}
+
+.onboarding__list {
+  margin: 0 0 var(--spacing-md);
+  padding-left: var(--spacing-lg);
+}
+
+.onboarding__list li {
+  margin-bottom: var(--spacing-xs);
+}
+
+.onboarding__note {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-left: 3px solid var(--primary-color);
+  background-color: var(--light-gray-alt);
+  color: var(--text-light);
+  font-size: var(--font-size-sm);
+}
+
+.onboarding__loading {
+  padding: var(--spacing-lg) 0;
+  color: var(--text-light);
+  text-align: center;
+}
+
+/* ========== Ações ========== */
+
+.onboarding__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-lg);
+}
+
+.onboarding__link {
+  color: var(--primary-color);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ========== Lista de planilhas ========== */
+
+.onboarding__sheets {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: 0;
+  margin: var(--spacing-md) 0;
+}
+
+.onboarding__sheet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+}
+
+.onboarding__sheet-name {
+  color: var(--text-color);
+  font-weight: var(--font-weight-semibold);
+}
+
+.onboarding__sheet-meta {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* ========== Inspeção das abas ========== */
+
+.onboarding__inspect {
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid var(--primary-color);
+  border-radius: var(--border-radius);
+  background-color: var(--info-bg-light);
+}
+
+.onboarding__tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  padding: 0;
+  margin: var(--spacing-xs) 0 var(--spacing-md);
+}
+
+.onboarding__tag {
+  padding: 2px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-full);
+  background-color: var(--white-color);
+  font-size: var(--font-size-xs);
+}
+
+/* ========== Formulário da conta ========== */
+
+.onboarding__field {
+  margin-bottom: var(--spacing-md);
+  text-align: left;
+}
+
+.onboarding__field label {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.onboarding__field input,
+.onboarding__field select {
+  width: 100%;
+  padding: 0.625rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-sm);
+  font-size: var(--font-size-base);
+}
+
+.onboarding__field small {
+  display: block;
+  margin-top: var(--spacing-xs);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* ========== Resumo final ========== */
+
+.onboarding__summary {
+  list-style: none;
+  padding: 0;
+  margin: var(--spacing-md) 0;
+}
+
+.onboarding__summary li {
+  padding: var(--spacing-sm) 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.onboarding__summary li:last-child {
+  border-bottom: none;
+}
+
+.onboarding__summary strong {
+  color: var(--secondary-color);
+}
+
+/* ========== Mobile ========== */
+
+@media (max-width: 576px) {
+  .onboarding__container {
+    padding: var(--spacing-lg) var(--spacing-sm) var(--spacing-xl);
+  }
+
+  .onboarding__card {
+    padding: var(--spacing-lg);
+  }
+
+  .onboarding__title {
+    font-size: var(--font-size-2xl);
+  }
+
+  .onboarding__actions .button {
+    width: 100%;
+  }
+}

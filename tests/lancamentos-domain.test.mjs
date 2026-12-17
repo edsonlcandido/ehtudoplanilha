@@ -747,6 +747,18 @@ check('detalhes: top categorias, contas e gráfico por tipo', () => {
   assert.deepEqual(detalhes.entradasPorCategoria['Alimentação'].map((e) => e.rowIndex), [2]);
 });
 
+check('detalhes: top categorias não inclui transferência de saída', () => {
+  const transferencia = normalized.find((e) => e.isTransferencia && e.valor < 0);
+  const alimentacao = normalized.find((e) => e.categoria === 'Alimentação');
+  const detalhes = domain.buildDetails(
+    [transferencia, alimentacao],
+    [SER_OUT_2025],
+    []
+  );
+
+  assert.deepEqual(detalhes.topCategorias.map((c) => c.categoria), ['Alimentação']);
+});
+
 check('detalhes: totalGeral soma todos os valores do orçamento', () => {
   const detalhes = domain.buildDetails(normalized, [SER_OUT_2025], []);
   // -150.5 (mercado) -100 (transferência saída) +100 (transferência entrada) = -150.5
@@ -1044,6 +1056,108 @@ check('contexto do agente: sem amostra, CSV e listas saem da mesma lista', () =>
   const ctx = domain.buildAgentContext(normalized);
   assert.equal(ctx.csvDescricaoCategoria.split('\n').length, normalized.length + 1);
   assert.deepEqual(ctx.contas_unicas, ['Banco', 'Carteira', 'Conta Antiga']);
+});
+
+// ============================================================================
+// DASHBOARD: os resumos ignoram a categoria "Transferência"
+// ============================================================================
+//
+// Regra de 2026-12-11: nos RESUMOS do dashboard (cards por orçamento e
+// `resumo` geral) a transferência não entra — é dinheiro trocando de conta,
+// não receita nem despesa, e somar as duas pernas inflava os dois lados.
+// A página de Lançamentos e o saldo por conta continuam somando a perna.
+
+const linhasDashboard = [
+  [46000.5, 'Conta', 1000, 'Salário', 'Salário', 46000, ''],
+  [46000.5, 'Conta', -200, 'Mercado', 'Alimentação', 46000, ''],
+  [46000.5, 'Conta', -500, 'Transferência para Carteira', 'Transferência', 46000, ''],
+  [46000.5, 'Carteira', 500, 'Transferência de Conta', 'Transferência', 46000, '']
+];
+const comTransferencia = domain.normalizeRows(linhasDashboard);
+const semTransferencia = domain.semTransferencias(comTransferencia);
+
+check('semTransferencias tira só a categoria Transferência e não mexe no original', () => {
+  const base = domain.normalizeRows([
+    [46000.5, 'Conta', -100, 'a', 'Transferência', 46000, ''],
+    [46000.5, 'Conta', 100, 'b', 'transferência', 46000, ''],
+    [46000.5, 'Conta', 50, 'c', '  TRANSFERÊNCIA  ', 46000, ''],
+    [46000.5, 'Conta', -20, 'd', 'Alimentação', 46000, ''],
+    [46000.5, 'Conta', 10, 'e', '', 46000, '']
+  ]);
+  const filtrado = domain.semTransferencias(base);
+  assert.equal(base.length, 5);
+  assert.deepEqual(filtrado.map((e) => e.descricao), ['d', 'e']);
+});
+
+check('semTransferencias usa a MESMA regra do isTransferencia do DTO', () => {
+  const base = domain.normalizeRows([
+    [46000.5, 'Conta', -100, 'a', 'Transferência', 46000, ''],
+    [46000.5, 'Conta', 100, 'b', 'transferência', 46000, '']
+  ]);
+  assert.equal(base.every((e) => e.isTransferencia === true), true);
+  assert.equal(domain.semTransferencias(base).length, 0);
+});
+
+check('semTransferencias lida com entrada sem a flag (montada na mão)', () => {
+  const base = [
+    { valor: -100, orcamentoSerial: 46000, categoria: 'Transferência' },
+    { valor: -20, orcamentoSerial: 46000, categoria: 'Alimentação' },
+    { valor: 5, orcamentoSerial: 46000 }
+  ];
+  assert.deepEqual(domain.semTransferencias(base).map((e) => e.valor), [-20, 5]);
+  assert.deepEqual(domain.semTransferencias(null), []);
+});
+
+check('resumo do dashboard: transferência não entra em receitas nem despesas', () => {
+  const com = domain.summarize(comTransferencia);
+  const sem = domain.summarize(semTransferencia);
+
+  // com as duas pernas: 1000 + 500 de receita, -200 - 500 de despesa
+  assert.equal(com.receitas, 1500);
+  assert.equal(com.despesas, -700);
+  assert.equal(com.count, 4);
+
+  // sem: só o que é receita/despesa de verdade
+  assert.equal(sem.receitas, 1000);
+  assert.equal(sem.despesas, -200);
+  assert.equal(sem.saldo, 800);
+  assert.equal(sem.count, 2);
+});
+
+check('cards por orçamento: sum/incomes/expenses/count sem transferência', () => {
+  const cards = domain.aggregateByBudget(semTransferencia);
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0].incomes, 1000);
+  assert.equal(cards[0].expenses, -200);
+  assert.equal(cards[0].sum, 800);
+  assert.equal(cards[0].count, 2);
+});
+
+check('orçamento só com transferência não gera card no dashboard', () => {
+  const so = domain.normalizeRows([
+    [46001.5, 'Conta', -500, 'a', 'Transferência', 46001, ''],
+    [46001.5, 'Carteira', 500, 'b', 'Transferência', 46001, '']
+  ]);
+  assert.equal(domain.aggregateByBudget(so).length, 1);
+  assert.equal(domain.aggregateByBudget(domain.semTransferencias(so)).length, 0);
+});
+
+check('saldo por conta continua somando a transferência', () => {
+  const porConta = domain.aggregateByAccount(comTransferencia);
+  const conta = porConta.find((c) => c.conta === 'Conta');
+  const carteira = porConta.find((c) => c.conta === 'Carteira');
+  // Conta: 1000 - 200 - 500 = 300 | Carteira: +500
+  assert.equal(conta.total, 300);
+  assert.equal(carteira.total, 500);
+});
+
+check('get-dashboard-data: resumos filtram transferência, saldo por conta não', () => {
+  const fs = require('node:fs');
+  const hook = fs.readFileSync(path.join(__dirname, '../pb_hooks/get-dashboard-data.pb.js'), 'utf8');
+  assert.match(hook, /const entriesResumo = domain\.semTransferencias\(entries\)/);
+  assert.match(hook, /domain\.aggregateByBudget\(entriesResumo\)/);
+  assert.match(hook, /resumo: domain\.summarize\(entriesResumo\)/);
+  assert.match(hook, /domain\.aggregateByAccount\(entries\)/);
 });
 
 console.log(`\n${passed} verificações passaram.\n`);

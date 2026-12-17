@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <title>Primeiros passos - Planilha Eh Tudo</title>
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/pages/onboarding.css">
+</head>
+
+<body class="onboarding">
+    <main class="onboarding__container">
+        <header>
+            <a href="/" class="onboarding__brand">Planilha Eh Tudo</a>
+            <h1 class="onboarding__title">Vamos configurar sua conta</h1>
+            <p class="onboarding__subtitle">São 3 passos e leva menos de 2 minutos.</p>
+
+            <ol class="onboarding__steps" id="stepsIndicator">
+                <li class="onboarding__step" data-step="1">1. Google Drive</li>
+                <li class="onboarding__step" data-step="2">2. Planilha</li>
+                <li class="onboarding__step" data-step="3">3. Conta</li>
+                <li class="onboarding__step" data-step="4">4. Pronto</li>
+            </ol>
+        </header>
+
+        <div id="onboardingAlert" class="onboarding__alert" hidden></div>
+
+        <!-- Estado de carregamento -->
+        <section class="onboarding__card" id="step0">
+            <p class="onboarding__loading" id="loadingTexto">Carregando…</p>
+        </section>
+
+        <!-- Passo 1: autorizar o Google Drive -->
+        <section class="onboarding__card" id="step1" hidden>
+            <h2>1. Autorize o Google Drive</h2>
+            <p>Seus lançamentos ficam numa planilha do <strong>seu</strong> Google Drive. Para o app criar e ler essa planilha, ele precisa da sua permissão.</p>
+
+            <ul class="onboarding__list">
+                <li>O app só vê os arquivos que ele mesmo criou ou que você abriu com ele — nada mais do seu Drive.</li>
+                <li>Você pode revogar o acesso quando quiser, em Configuração.</li>
+                <li>O login no app e esta autorização são consentimentos separados: o e-mail e a senha do app podem ser diferentes da sua conta Google.</li>
+            </ul>
+
+            <div class="onboarding__actions">
+                <button type="button" class="button primary" id="btnAuthorize">Autorizar o Google Drive</button>
+            </div>
+        </section>
+
+        <!-- Passo 2: planilha -->
+        <section class="onboarding__card" id="step2" hidden>
+            <h2>2. Escolha a planilha</h2>
+            <p>Seus dados ficam numa planilha do seu Google Drive. Use uma que já existe ou deixe o app criar uma nova.</p>
+
+            <div id="sheetsLoading" class="onboarding__loading">Buscando suas planilhas…</div>
+
+            <div id="sheetsEmpty" hidden>
+                <p><strong>Nenhuma planilha encontrada.</strong></p>
+                <p class="onboarding__note">
+                    O app só consegue ver as planilhas que ele criou ou que você abriu com ele.
+                    Se você já tem uma planilha de controle financeiro, crie uma nova aqui e depois importe os dados — ou abra a sua com o app para que ela apareça nesta lista.
+                </p>
+                <div class="onboarding__actions">
+                    <button type="button" class="button primary" id="btnCreateSheetEmpty">Criar minha planilha</button>
+                </div>
+            </div>
+
+            <div id="sheetsError" hidden>
+                <p id="sheetsErrorTexto"></p>
+                <div class="onboarding__actions">
+                    <button type="button" class="button" id="btnRetrySheets">Tentar de novo</button>
+                </div>
+            </div>
+
+            <div id="sheetsList" hidden>
+                <p>Planilhas que o app pode usar:</p>
+                <ul class="onboarding__sheets" id="sheetsListItems"></ul>
+                <p class="onboarding__note">
+                    O app só mostra planilhas que ele criou ou que você abriu com ele. Nada que já existe é apagado ou sobrescrito.
+                </p>
+            </div>
+
+            <div id="sheetInspect" class="onboarding__inspect" hidden></div>
+
+            <div class="onboarding__actions">
+                <button type="button" class="button" id="btnCreateSheet">Criar uma planilha nova</button>
+                <a href="/dashboard/configuracao.html" class="onboarding__link">Configurar depois</a>
+            </div>
+        </section>
+
+        <!-- Passo 3: primeira conta -->
+        <section class="onboarding__card" id="step3" hidden>
+            <h2>3. Cadastre sua primeira conta</h2>
+            <p>A conta é onde o dinheiro fica (ex.: Carteira, Nubank, Itaú). O saldo inicial vira um lançamento na planilha.</p>
+
+            <form id="contaForm" novalidate>
+                <div class="onboarding__field">
+                    <label for="contaNome">Nome da conta</label>
+                    <input type="text" id="contaNome" name="contaNome" placeholder="Ex.: Carteira" required autocomplete="off">
+                </div>
+
+                <div class="onboarding__field">
+                    <label for="contaTipo">Tipo</label>
+                    <select id="contaTipo" name="contaTipo">
+                        <option value="CONTA">Conta (o saldo entra no total)</option>
+                        <option value="CARTAO">Cartão de crédito (o saldo é dívida)</option>
+                    </select>
+                    <small>Dia de fechamento, vencimento e limite do cartão você ajusta depois, em Contas.</small>
+                </div>
+
+                <div class="onboarding__field">
+                    <label for="contaSaldoInicial">Saldo inicial (R$)</label>
+                    <input type="text" inputmode="decimal" id="contaSaldoInicial" name="contaSaldoInicial" placeholder="Ex.: 1500 ou -350" autocomplete="off">
+                    <small>Opcional. Pode ser negativo. Deixe em branco para lançar depois.</small>
+                </div>
+
+                <div class="onboarding__actions">
+                    <button type="submit" class="button primary" id="btnSaveConta">Salvar e continuar</button>
+                    <a href="/dashboard/index.html" class="onboarding__link">Pular</a>
+                </div>
+            </form>
+        </section>
+
+        <!-- Passo 4: pronto -->
+        <section class="onboarding__card" id="step4" hidden>
+            <h2>Tudo pronto!</h2>
+            <p>Sua base está configurada. Agora é só lançar.</p>
+
+            <ul class="onboarding__summary" id="summaryList"></ul>
+
+            <div class="onboarding__actions">
+                <a href="/dashboard/index.html" class="button primary">Ir para o dashboard</a>
+                <a href="/primeiros-passos.html" class="onboarding__link">Ver o guia de primeiros passos</a>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/onboarding.ts"></script>
+</body>
+
+</html>

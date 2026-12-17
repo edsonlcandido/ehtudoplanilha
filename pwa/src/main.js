@@ -4,10 +4,12 @@ import './style.css'
 import App from './App.vue'
 import LoginPage from './components/LoginPage.vue'
 import HomePage from './components/HomePage.vue' // We will create this next
+import AgentChatPage from './components/AgentChatPage.vue'
 import pb from './pocketbase' // Import PocketBase instance
 
 const routes = [
   { path: '/', component: HomePage, meta: { requiresAuth: true } },
+  { path: '/agent', component: AgentChatPage, meta: { requiresAuth: true } },
   { path: '/login', component: LoginPage },
 ]
 

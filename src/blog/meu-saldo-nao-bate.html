@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meu saldo não bate - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="O saldo de uma conta é a soma dos lançamentos dela — então uma conta nova começa em zero. Saldo inicial e ajuste de saldo resolvem isso: são dois jeitos diferentes de acertar a conta."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>Meu saldo não bate</h1>
+        <p>
+          O saldo que o app mostra não é o saldo do banco: é a soma do que você
+          lançou. Isso tem uma vantagem (você decide o que entra) e uma
+          obrigação (a conta começa zerada).
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 3 min de leitura</span>
+          <span>📌 Caso de uso: Ajustar o saldo de uma conta</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>De onde vem o saldo de uma conta</li>
+            <li>Saldo inicial: quando você cria a conta</li>
+            <li>Ajuste de saldo: quando a conta já existe</li>
+            <li>Quando o saldo parece errado</li>
+            <li>A ressalva honesta</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          Você abre o app e vê "Carteira: R$ 0,00". Mas no banco tem R$ 340. A
+          conclusão natural é que o app está errado — e, por uns minutos, é.
+        </p>
+
+        <p>
+          O saldo do app é a soma dos lançamentos da conta. Como uma conta que
+          você acabou de cadastrar não tem lançamento nenhum, ela começa em
+          zero. Acertar isso é rápido.
+        </p>
+
+        <h2>1. De onde vem o saldo de uma conta</h2>
+        <p>
+          O app não consulta o seu banco. O saldo de cada conta é calculado a
+          partir dos lançamentos que você registrou: entradas somam, saídas
+          subtraem. Nada mais entra na conta.
+        </p>
+
+        <div class="sheet-structure">
+          <h4>🧮 A conta do saldo</h4>
+          <ul>
+            <li>Começa em zero no momento em que a conta é cadastrada</li>
+            <li>Cada lançamento soma (entrada) ou subtrai (saída) o valor</li>
+            <li>Lançamento futuro também conta — o dinheiro está comprometido</li>
+            <li>O total geral do painel soma as contas normais</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>Ou seja: o saldo é uma consequência dos lançamentos. Sem lançamento,
+                sem saldo.</em>
+          </p>
+        </div>
+
+        <h2>2. Saldo inicial: quando você cria a conta</h2>
+        <p>
+          Na tela de contas, o formulário de nova conta tem um campo de saldo
+          inicial. Se você informar o valor, o app registra um lançamento na
+          planilha — na categoria Saldo — com a data de hoje e a data de
+          orçamento do mês. A partir daí, a conta já nasce certa.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> o mesmo campo aparece no assistente de primeiros passos. Se você pula
+          o assistente e cadastra a conta depois, dá pra informar o saldo
+          inicial nessa hora.
+        </div>
+
+        <h2>3. Ajuste de saldo: quando a conta já existe</h2>
+        <p>
+          Quando a conta já está cadastrada e o valor não bate, existe o botão
+          de ajuste de saldo. Ele mede o que você tem agora e o que você quer
+          que tenha, e grava a diferença como um lançamento.
+        </p>
+
+        <div class="example-box">
+          <h4>🔧 Exemplo: o app diz R$ 120, o banco diz R$ 340</h4>
+          <ul>
+            <li>Saldo atual: <strong>120,00</strong></li>
+            <li>Saldo desejado: <strong>340,00</strong></li>
+            <li>O app grava a diferença: <strong>+220,00</strong></li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>O ajuste é um lançamento comum (categoria "Outras"), então ele aparece
+                na lista e conta como entrada. Ele não é um botão mágico: é um
+                lançamento que você pode ver e editar.</em>
+          </p>
+        </div>
+
+        <h2>4. Quando o saldo parece errado</h2>
+        <p>
+          As quatro causas mais comuns:
+        </p>
+
+        <ul>
+          <li>Falta o saldo inicial: a conta foi cadastrada sem o valor e nunca teve
+              ajuste</li>
+          <li>Tem lançamento futuro: ele entra no saldo da conta, mas ainda não foi
+              pago</li>
+          <li>Tem transferência: ela move o saldo entre contas — se você Procurou só
+              uma das pernas, o número parece errado</li>
+          <li>Você contou o cartão: cartão de crédito não tem saldo, ele tem fatura</li>
+        </ul>
+
+        <p>
+          A forma mais rápida de conferir é abrir a conta e somar os lançamentos
+          na mão uma vez. Depois de acertada, ela raramente erra.
+        </p>
+
+        <h2>5. A ressalva honesta</h2>
+        <p>
+          Três limites que valem saber:
+        </p>
+
+        <ul>
+          <li>O app não desconta nada do banco: ele não sabe o que está no Nubank,
+              ele sabe o que você lançou</li>
+          <li>O saldo inicial é um lançamento comum com a categoria Saldo — ele
+              entra no histórico e nos gráficos como qualquer outro</li>
+          <li>No cartão, o saldo inicial é diferente: ele compõe a fatura do ciclo
+              em que foi datado, em vez de virar um saldo</li>
+        </ul>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> acerte o saldo uma vez, quando cadastrar a conta, e o resto é
+          lançamento normal. Ajuste de saldo é para quando algo escapou — não
+          para o dia a dia.
+        </div>
+
+        <div class="post__faq">
+          <details>
+            <summary>Como corrijo o saldo de uma conta?</summary>
+            <p>
+              Se a conta ainda não existe, informe o saldo inicial ao cadastrá-la.
+              Se já existe, use o botão de ajuste de saldo: ele grava a diferença
+              como um lançamento que você pode ver e editar.
+            </p>
+          </details>
+          <details>
+            <summary>Saldo inicial e ajuste são a mesma coisa?</summary>
+            <p>
+              São parecidos, mas não iguais: o saldo inicial é o ponto de partida
+              (categoria Saldo, só na criação da conta) e o ajuste é a diferença
+              entre o que o app mostra e o que você quer (categoria "Outras"), pra
+              conta que já existe.
+            </p>
+          </details>
+          <details>
+            <summary>Por que o cartão não tem saldo?</summary>
+            <p>
+              Porque o saldo do cartão não é seu dinheiro — é dívida. Por isso ele
+              não entra no total geral: o app mostra a fatura (quanto você deve) em
+              vez de um saldo.
+            </p>
+          </details>
+          <details>
+            <summary>O ajuste aparece no resumo do mês?</summary>
+            <p>
+              Sim, como qualquer lançamento: ele conta como entrada. Se foi um
+              acerto de valor real, isso é o que você quer. Se foi só um conserto de
+              contabilidade, vale saber que ele aparece.
+            </p>
+          </details>
+          <details>
+            <summary>Tem como o app descobrir o saldo sozinho?</summary>
+            <p>
+              Não. O app não se conecta ao seu banco — ele trabalha com o que você
+              registra. Por isso o saldo inicial é o passo que faz a conta nascer
+              certa.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Comece com a conta certa</h2>
+          <p>
+            Cadastre a conta com o saldo inicial e o painel já abre em paz.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="cartao-de-credito.html">← Cartão de crédito: a fatura se monta sozinha</a>
+          <a href="onde-gastei.html">Próximo: onde eu gastei em novembro →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

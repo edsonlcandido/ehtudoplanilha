@@ -7,7 +7,7 @@
     <title>Guia de Primeiros Passos - Planilha Eh Tudo</title>
     <meta
       name="description"
-      content="Aprenda a usar o Planilha Eh Tudo em poucos minutos. Guia completo sobre as abas LANCAMENTOS e CATEGORIAS."
+      content="Aprenda a usar o Planilha Eh Tudo em poucos minutos. Guia completo sobre as abas LANCAMENTOS, CATEGORIAS e CONTAS."
     />
     <link rel="stylesheet" href="./css/main.css" />
     <link rel="stylesheet" href="./css/pages/landing.css" />
@@ -61,8 +61,9 @@
           <div class="step-content">
             <p>
               O Planilha Eh Tudo é uma <strong>camada inteligente sobre o Google Sheets</strong>. 
-              Quando você se cadastra, criamos automaticamente uma planilha modelo no seu Google Drive. 
-              Tudo que você faz no app é salvo diretamente nessa planilha:
+              Quando você se cadastra, criamos automaticamente uma planilha nova no seu Google Drive, 
+              já configurada para a plataforma: as abas que o app usa, com as colunas certas e as 
+              categorias iniciais. Tudo que você faz no app é salvo diretamente nessa planilha:
             </p>
 
             <div class="sheet-structure">
@@ -76,7 +77,7 @@
             </div>
 
             <p style="margin-top: 1.5rem;">
-              A planilha criada automaticamente tem duas abas principais que organizam suas finanças:
+              A planilha criada automaticamente tem três abas que organizam suas finanças:
             </p>
 
             <div class="sheet-structure">
@@ -111,7 +112,12 @@
                   nos cards de orçamento mensal ou em datas chaves dos próximos
                   30 dias (opcional)
                 </li>
-                <li><code>observações</code> - Detalhes extras (opcional)</li>
+                <li>
+                  <code>observação</code> - Suas anotações do lançamento
+                  (opcional): "paguei no Pix com a Ana", "promoção de 50%",
+                  "renegociado". O app até acha o lançamento por esse texto na
+                  busca.
+                </li>
               </ul>
             </div>
 
@@ -176,10 +182,79 @@
               </p>
             </div>
 
+            <div class="sheet-structure">
+              <h4>🏦 Aba CONTAS</h4>
+              <p>
+                É o <strong>registro de contas</strong>: quem são as contas e os
+                cartões que você usa. O app lê essa aba pra montar o saldo de
+                cada conta e a fatura dos cartões de crédito.
+              </p>
+              <div class="category-columns">
+                <p>
+                  <code>conta</code> – o nome da conta, exatamente como você
+                  escreve na coluna <code>conta</code> dos lançamentos (ex:
+                  "Cartão Itaú", "Carteira").
+                </p>
+                <p>
+                  <code>tipo</code> – <strong>CONTA</strong> (o saldo compõe o
+                  total) ou <strong>CARTAO</strong> (o saldo é dívida e fica fora
+                  do total).
+                </p>
+                <p>
+                  <code>dia_fechamento</code> / <code>dia_vencimento</code> – o
+                  dia em que a fatura do cartão fecha e o dia em que ela vence.
+                  É com eles que o app monta a fatura sozinha.
+                </p>
+                <p>
+                  <code>limite</code> – o limite do cartão, pra acompanhar quanto
+                  ainda tem disponível.
+                </p>
+              </div>
+              <p>
+                Você cadastra isso pela tela <strong>Contas</strong> do app
+                (Dashboard → Contas). O nome é livre: o app casa a conta do
+                registro com a coluna <code>conta</code> dos lançamentos
+                ignorando maiúsculas e acentos.
+              </p>
+            </div>
+
+            <div class="example-box">
+              <h4>⚠️ Onde o app funciona</h4>
+              <p>
+                O app funciona <strong>só na planilha configurada para a
+                plataforma</strong> — a que criamos pra você (ou a sua, se você
+                já tinha uma e o app criou nela só as abas que faltavam). É o
+                que garante que o app leia e escreva sempre no mesmo lugar:
+              </p>
+              <ul>
+                <li>
+                  <strong>LANCAMENTOS</strong> — os lançamentos (colunas A a G:
+                  data, conta, valor, descrição, categoria, orçamento,
+                  observação)
+                </li>
+                <li>
+                  <strong>CATEGORIAS</strong> — sua lista de categorias
+                  (categoria, tipo, limite)
+                </li>
+                <li>
+                  <strong>CONTAS</strong> — o registro de contas e cartões
+                  (conta, tipo, dia de fechamento, dia de vencimento, limite)
+                </li>
+              </ul>
+              <p style="margin-top: 0.5rem">
+                <em
+                  >Se você renomear essas abas ou mudar a ordem dessas colunas,
+                  o app para de ler os dados. Fora disso, a planilha é sua: pode
+                  adicionar abas, colunas e anotações à vontade.</em
+                >
+              </p>
+            </div>
+
             <div class="tip-box">
               <strong>💡 Dica:</strong> A planilha é totalmente sua! Você pode
               adicionar mais abas, criar fórmulas, fazer dashboards
-              personalizados. Nosso app apenas escreve na aba LANCAMENTOS.
+              personalizados. Nosso app escreve na aba LANCAMENTOS e mantém o
+              registro de contas na aba CONTAS.
             </div>
           </div>
         </div>
@@ -208,6 +283,7 @@
               <ul>
                 <li><strong>Cards de orçamento mensal:</strong> Veja seus gastos agrupados por data de orçamento (ex: "30/11/2025 - R$ 479,20")</li>
                 <li><strong>Saldo de todas as contas:</strong> Quanto você tem em cada cartão/conta em tempo real</li>
+                <li><strong>Fatura dos cartões:</strong> O total da fatura que fecha no dia de fechamento, com quanto já foi pago e quanto falta</li>
                 <li><strong>Gráfico de despesas por tipo:</strong> Visualize proporções de QUERO vs PRECISO vs INVESTIMENTOS</li>
                 <li><strong>Top categorias:</strong> As categorias onde você mais gasta, com totais e percentuais</li>
                 <li><strong>Detalhes ao tocar:</strong> Clique em uma conta ou categoria para ver todos os lançamentos filtrados</li>
@@ -332,6 +408,38 @@
               </p>
             </div>
 
+            <h4 style="margin-top: 2rem;">🏦 Cadastre suas contas e cartões</h4>
+            <p>
+              Antes de lançar, cadastre no app <strong>de onde sai o dinheiro</strong>.
+              É esse registro que faz o dashboard mostrar o saldo de cada conta e
+              que faz a fatura do cartão se montar sozinha.
+            </p>
+
+            <div class="sheet-structure">
+              <ol>
+                <li>No Dashboard, abra <strong>Contas</strong></li>
+                <li>Clique em <strong>Nova Conta</strong></li>
+                <li>Digite o nome (ex: "Cartão Itaú", "Carteira")</li>
+                <li>Escolha o tipo: <strong>Conta</strong> ou <strong>Cartão de crédito</strong></li>
+                <li>
+                  Se for cartão, informe o <strong>dia de fechamento</strong>, o
+                  <strong>dia de vencimento</strong> e o <strong>limite</strong>
+                </li>
+                <li>
+                  Informe o <strong>saldo inicial</strong> (opcional) — ele vira um
+                  lançamento na planilha, pra o saldo já começar certo
+                </li>
+                <li>Salve</li>
+              </ol>
+              <p style="margin-top: 0.5rem">
+                <em
+                  >No cartão de crédito, o app monta a fatura a partir do dia de
+                  fechamento: as compras do período viram uma fatura com total, o
+                  que já foi pago (transferências) e o que falta pagar.</em
+                >
+              </p>
+            </div>
+
             <h4 style="margin-top: 2rem;">⚡ Recursos que agilizam seu dia a dia</h4>
             <ul>
               <li>
@@ -348,6 +456,11 @@
               <li>
                 🔄 <strong>Transferências automáticas:</strong> Movimente
                 dinheiro entre contas - o app cria os dois lançamentos automaticamente
+              </li>
+              <li>
+                💳 <strong>Fatura do cartão de crédito:</strong> Fecha no dia de
+                fechamento, vence no dia de vencimento — e o app monta a fatura
+                sozinha, com total, pago e restante
               </li>
               <li>
                 ✏️ <strong>Edição e exclusão rápida:</strong> Corrija ou apague lançamentos direto na lista, sem procurar células
@@ -376,7 +489,8 @@
           <div class="step-content">
             <p>
               O app atende 90% das necessidades do dia a dia. Mas quando você quiser análises mais complexas, 
-              edições em massa ou criar dashboards personalizados, basta abrir sua planilha no Google Sheets!
+              edições em massa, dashboards personalizados — ou simplesmente <strong>anotar alguma coisa</strong> — 
+              basta abrir sua planilha no Google Sheets!
             </p>
 
             <h4>Quando usar a planilha diretamente:</h4>
@@ -409,6 +523,11 @@
                   <td>Fazer transferência entre contas</td>
                   <td><strong>App</strong></td>
                   <td>Cria os dois lançamentos automaticamente</td>
+                </tr>
+                <tr>
+                  <td>Ver a fatura do cartão de crédito</td>
+                  <td><strong>App</strong></td>
+                  <td>Fatura montada pelo dia de fechamento, com total, pago e restante</td>
                 </tr>
                 <tr>
                   <td>Editar vários lançamentos de uma vez</td>
@@ -461,10 +580,47 @@
               <code>=SUMIF(B:B, "Cartão Itaú", C:C)</code>
             </div>
 
+            <h4 style="margin-top: 2rem;">📝 Traga suas anotações</h4>
+            <p>
+              Como é uma planilha, cabe tudo que você quiser guardar junto dos
+              números — e nada do que você escrever é apagado pelo app:
+            </p>
+
+            <div class="sheet-structure">
+              <ul>
+                <li>
+                  <strong>Por lançamento:</strong> a coluna <code>observação</code>
+                  é o seu caderninho — escreva ali (no app ou direto no Sheets)
+                  e o app até encontra o lançamento por esse texto na busca
+                </li>
+                <li>
+                  <strong>Colunas extras:</strong> adicione "pago?", "Tags",
+                  "projeto"… ao lado das colunas do app; o app simplesmente
+                  ignora as colunas que não são dele
+                </li>
+                <li>
+                  <strong>Abas suas:</strong> METAS, DASHBOARD, LISTAS, NOTAS — o
+                  app não encosta nelas
+                </li>
+                <li>
+                  <strong>Compartilhe:</strong> a planilha pode ser dividida com
+                  parceiro ou família, com as permissões do Google
+                </li>
+              </ul>
+              <p style="margin-top: 0.5rem">
+                <em
+                  >Uma ressalva: as abas CATEGORIAS e CONTAS são reescritas quando
+                  você salva pelo app. Suas anotações devem ficar na coluna
+                  observação, em colunas extras ou em abas suas.</em
+                >
+              </p>
+            </div>
+
             <div class="tip-box">
               <strong>💡 Lembre-se:</strong> A planilha é 100% sua. Você pode
               modificar tudo, exceto a estrutura das colunas da aba LANCAMENTOS
-              (para o app continuar funcionando). Mas pode adicionar colunas
+              e o nome das abas que o app lê (LANCAMENTOS, CATEGORIAS e CONTAS)
+              — para o app continuar funcionando. Mas pode adicionar colunas
               extras sem problema!
             </div>
           </div>
@@ -565,6 +721,7 @@
             <li>
               <a href="primeiros-passos.html">Guia de Primeiros Passos</a>
             </li>
+            <li><a href="blog/">Blog</a></li>
             <li><a href="privacidade.html">Política de Privacidade</a></li>
             <li><a href="termos.html">Termos de Uso</a></li>
             <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>

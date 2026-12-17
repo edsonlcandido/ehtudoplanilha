@@ -3,7 +3,7 @@
  * Gerencia o formulário de criação de nova conta
  */
 
-import { checkSession, clearSession, hasStoredSession, redirectToDashboard, redirectToLogin } from './services/auth';
+import { checkSession, clearSession, hasStoredSession, redirectAfterAuth, redirectToLogin } from './services/auth';
 import { AuthOAuthService } from './services/auth-oauth';
 import { config } from './config/env';
 
@@ -207,13 +207,23 @@ async function performRegister(elements: RegisterElements): Promise<void> {
       passwordConfirm: data.passwordConfirm,
     });
 
-    // Sucesso - mostra mensagem e redireciona
-    showSuccess(elements, 'Conta criada com sucesso! Redirecionando...');
-    
-    // Aguarda 1.5 segundos antes de redirecionar
-    setTimeout(() => {
-      redirectToLogin();
-    }, 1500);
+    // Já deixa o usuário LOGADO: o onboarding começa aqui, sem passar pelo
+    // login de novo. Se o login automático falhar (ex.: a coleção exige
+    // e-mail verificado pra autenticar), cai no fluxo antigo.
+    try {
+      await window.pb.collection('users').authWithPassword(data.email, data.password);
+      showSuccess(elements, 'Conta criada com sucesso! Redirecionando...');
+      await redirectAfterAuth();
+      return;
+    } catch (erroLogin) {
+      console.warn('[Registro] Conta criada, mas o login automático falhou:', erroLogin);
+      showSuccess(elements, 'Conta criada com sucesso! Faça login para continuar.');
+
+      // Aguarda 1.5 segundos antes de redirecionar
+      setTimeout(() => {
+        redirectToLogin();
+      }, 1500);
+    }
   } catch (error: any) {
     console.error('Erro ao registrar:', error);
     
@@ -317,7 +327,7 @@ async function init(): Promise<void> {
     const { status } = await checkSession();
 
     if (status === 'valid') {
-      redirectToDashboard();
+      await redirectAfterAuth();
       return;
     }
 
