@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Já tenho uma planilha: como conectar sem perder nada - Planilha Eh Tudo</title>
+    <title>Já tenho uma planilha: como trazer seus dados sem perder nada - Planilha Eh Tudo</title>
     <meta
       name="description"
-      content="Dá pra usar o app com uma planilha que já é sua: ele mostra quais abas faltam, cria só o que está faltando e não toca em nada que já tem dado dentro."
+      content="O app cria uma planilha nova pra você — e seus dados antigos vão junto: copie seus lançamentos pra planilha nova, adapte as colunas e confira o saldo, sem perder nada."
     />
     <link rel="stylesheet" href="../css/main.css" />
     <link rel="stylesheet" href="../css/pages/guia.css" />
@@ -34,11 +34,11 @@
 
     <header class="post__hero">
       <div class="container">
-        <h1>Já tenho uma planilha: como conectar sem perder nada</h1>
+        <h1>Já tenho uma planilha: como trazer seus dados sem perder nada</h1>
         <p>
-          Tem gente com a planilha da família montada há anos. Trocar isso por
-          um app significa começar do zero — ou pior, descobrir que o app
-          sobrescreveu a aba que você tinha. Este é o caminho sem trauma.
+          Tem gente com a planilha da família montada há anos. A boa notícia:
+          você não precisa começar do zero. O app cria uma planilha nova pra
+          você, e o caminho é copiar os seus dados pra ela.
         </p>
       </div>
     </header>
@@ -54,162 +54,131 @@
         <div class="post__toc">
           <h2>Neste guia</h2>
           <ol>
-            <li>O contrato do app</li>
-            <li>Ver o que falta</li>
-            <li>Criar só o que falta</li>
-            <li>O que acontece com o que já existe</li>
-            <li>A ressalva honesta</li>
+            <li>Por que uma planilha nova</li>
+            <li>O formato que o app espera</li>
+            <li>Copiar os lançamentos</li>
+            <li>Categorias e contas</li>
+            <li>Conferir o saldo</li>
           </ol>
         </div>
 
         <h2>O problema</h2>
         <p>
           Muita gente já tem a planilha da família montada: contas, lançamentos,
-          categorias, fórmulas que só quem fez entende. Começar do zero é chato;
-          abrir o app e descobrir que ele sobrescreveu a aba que você tinha é
-          pior.
+          categorias, fórmulas que só quem fez entende. Começar do zero é chato —
+          e ninguém quer perder anos de histórico pra testar um app.
         </p>
 
+        <h2>1. Por que uma planilha nova</h2>
         <p>
-          Este guia é sobre o caminho sem trauma: como o app olha a sua
-          planilha, o que ele precisa que exista, e o que ele faz — e não faz —
-          com o que já está lá.
+          Por restrição da API do Google, o app não conecta diretamente numa
+          planilha que já existe no seu Drive. Em vez disso, ele cria uma
+          planilha nova, já com as abas e colunas no formato certo — e é pra
+          essa planilha que você copia os seus dados.
+        </p>
+        <p>
+          A sua planilha antiga continua intacta, do jeitinho que está. Ela vira
+          o seu arquivo histórico; a nova é onde o app trabalha.
         </p>
 
-        <h2>1. O contrato do app</h2>
+        <h2>2. O formato que o app espera</h2>
         <p>
-          O app não lê qualquer planilha: ele lê uma estrutura específica. Se a
-          sua tem essas três abas, com essas colunas, ela serve.
+          A planilha criada pelo app tem três abas. É esse formato que os seus
+          dados copiados precisam seguir:
         </p>
 
         <div class="sheet-structure">
-          <h4>📋 O que o app espera</h4>
+          <h4>📋 As três abas da planilha nova</h4>
           <ul>
-            <li>Aba LANCAMENTOS — colunas data, conta, valor, descrição, categoria,
+            <li>Aba Lançamentos — colunas data, conta, valor, descrição, categoria,
                 orçamento, observação</li>
-            <li>Aba CATEGORIAS — colunas categoria e tipo (Renda, Preciso, Quero...)</li>
-            <li>Aba CONTAS — colunas conta, tipo, dia_fechamento, dia_vencimento,
+            <li>Aba Categorias — colunas categoria e tipo (Renda, Preciso, Quero...)</li>
+            <li>Aba Contas — colunas conta, tipo, dia_fechamento, dia_vencimento,
                 limite</li>
           </ul>
           <p style="margin-top: 0.5rem">
-            <em>Os nomes das abas e das colunas precisam ser esses — é o que o app
-                procura. Se a sua planilha usa "Valor (R$)" em vez de "valor", o app
-                não vai encontrar.</em>
+            <em>Valor negativo é saída, positivo é entrada. É essa convenção que
+                faz os resumos e os saldos baterem.</em>
           </p>
         </div>
 
-        <h2>2. Ver o que falta</h2>
+        <h2>3. Copiar os lançamentos</h2>
         <p>
-          No assistente de primeiros passos (e depois em Configuração), o app
-          lista as planilhas disponíveis e coloca um botão "Ver abas" em cada
-          uma. Ele abre a planilha, confere as três abas e diz o que encontrou:
-        </p>
-
-        <div class="sheet-structure">
-          <h4>🔎 O que aparece na inspeção</h4>
-          <ul>
-            <li>"Ela já tem as abas que o app usa (Lançamentos, Categorias e Contas)."</li>
-            <li>"Faltam: Categorias, Contas. O app vai CRIAR só o que falta — o que já
-                existe não é apagado nem sobrescrito."</li>
-          </ul>
-          <p style="margin-top: 0.5rem">
-            <em>Ou seja: antes de qualquer escrita, você vê o diagnóstico. Nada
-                acontece por trás.</em>
-          </p>
-        </div>
-
-        <h2>3. Criar só o que falta</h2>
-        <p>
-          Confirmando, o app cria apenas as abas que faltaram e segue em frente.
-          Se a sua planilha já tinha uma aba LANCAMENTOS com dois anos de
-          lançamentos, essa aba não é tocada: o app não reescreve, não limpa,
-          não reorganiza.
+          Com as duas planilhas abertas lado a lado, copie os lançamentos da
+          antiga pra aba Lançamentos da nova, alinhando cada coluna: data com
+          data, valor com valor, e assim por diante. Se a sua planilha antiga
+          separa entrada e saída em colunas diferentes, junte numa coluna só de
+          valor, com sinal negativo nas saídas.
         </p>
 
         <div class="example-box">
-          <h4>📁 Exemplo: planilha com só LANCAMENTOS</h4>
+          <h4>📁 Dicas pra cópia dar certo</h4>
           <ul>
-            <li>LANCAMENTOS — já existe, com os seus dados → intocada</li>
-            <li>CATEGORIAS — não existe → criada, com a lista de categorias iniciais</li>
-            <li>CONTAS — não existe → criada, vazia, pra você cadastrar</li>
+            <li>Cole só os valores, sem fórmulas — o app lê os números, não as contas</li>
+            <li>Mantenha o cabeçalho da planilha nova como está</li>
+            <li>Não tem coluna de orçamento na antiga? Use o último dia do mês de
+                cada lançamento</li>
+            <li>Você não precisa trazer tudo: trazer os últimos meses já dá
+                histórico suficiente pra começar</li>
           </ul>
-          <p style="margin-top: 0.5rem">
-            <em>Se a aba CATEGORIAS existisse e tivesse as suas categorias, ela também
-                seria preservada na hora de adotar — só entra a regra do próximo
-                tópico.</em>
-          </p>
         </div>
 
-        <h2>4. O que acontece com o que já existe</h2>
+        <h2>4. Categorias e contas</h2>
         <p>
-          Duas ressalvas honestas sobre a sua planilha:
+          A aba Categorias já vem preenchida com as categorias padrão do app,
+          cada uma com seu tipo (Renda, Preciso, Quero...). Se os lançamentos
+          copiados usam categorias suas, é só criar as que faltam — pelo app ou
+          direto na aba. E as
+          contas usadas nos lançamentos devem estar cadastradas na aba Contas —
+          é esse cadastro que diz pro app, por exemplo, que uma conta é cartão
+          de crédito e qual é o dia de fechamento da fatura.
         </p>
 
-        <ul>
-          <li>A aba LANCAMENTOS é sua: o app só acrescenta linhas e edita as que
-              você pedir. Nunca apaga coluna nem reordena</li>
-          <li>As abas CATEGORIAS e CONTAS são reescritas quando você salva pelo app:
-              elas são a lista de categorias e o registro de contas do app</li>
-        </ul>
-
+        <h2>5. Conferir o saldo</h2>
         <p>
-          Ou seja: adote a planilha, mas não coloque nada importante nas abas
-          que o app administra. Suas anotações cabem perfeitamente na coluna de
-          observação do LANCAMENTOS — e dá pra buscar por elas.
-        </p>
-
-        <h2>5. A ressalva honesta</h2>
-        <p>
-          O app ainda não sabe mapear colunas: não existe um "meu campo se chama
-          assim, use esse". Se a sua planilha tem nomes diferentes do contrato,
-          o caminho hoje é renomear as colunas (ou as abas) para os nomes que o
-          app espera. É um trabalho de uma vez — e é uma evolução que a gente
-          quer fazer.
+          Depois de copiar, confira o saldo de cada conta no app com o saldo que
+          você conhece. Se não bater, quase sempre é uma destas três coisas:
+          lançamento que ficou pra trás na cópia, sinal trocado (saída como
+          positivo) ou o saldo inicial da conta, que na planilha nova entra como
+          um lançamento de categoria Saldo.
         </p>
 
         <div class="tip-box">
-          <strong>💡 Dica:</strong> se a sua planilha tem histórico e você não quer renomear nada, a saída
-          mais rápida é criar uma planilha nova pelo app e trazer os seus
-          lançamentos antigos. A planilha nova é criada vazia, só com o
-          cabeçalho.
+          <strong>💡 Dica:</strong> a partir daí, a planilha nova é sua pra
+          customizar — suas próprias abas, fórmulas e dashboards podem morar nela,
+          ao lado das abas que o app usa.
         </div>
 
         <div class="post__faq">
           <details>
-            <summary>O app vai sobrescrever minha planilha?</summary>
+            <summary>Por que não conectar direto na minha planilha?</summary>
             <p>
-              Só as abas que ele administra: CATEGORIAS e CONTAS. A aba LANCAMENTOS
-              — onde ficam os seus lançamentos — nunca é reescrita pelo app.
+              Por restrição da API do Google: o app só escreve em planilhas que
+              ele mesmo criou. Por isso o caminho é copiar os dados pra planilha
+              nova que ele cria pra você.
             </p>
           </details>
           <details>
-            <summary>E se minha aba CATEGORIAS já tiver as minhas categorias?</summary>
+            <summary>Perco meus lançamentos antigos?</summary>
             <p>
-              Ela é preservada na hora de adotar. Mas a partir daí, salvar pelo app
-              reescreve essa aba com a lista de categorias do app. Vale guardar suas
-              anotações em outro lugar.
+              Não. Eles continuam na sua planilha antiga, intacta — e os que você
+              copiar passam a viver também na nova, onde o app lê e lança.
             </p>
           </details>
           <details>
-            <summary>Preciso ter conta Google com a planilha?</summary>
+            <summary>Preciso copiar o histórico inteiro?</summary>
             <p>
-              A planilha precisa estar numa conta do Google Drive que você autorizou
-              no app — pode ser a mesma do seu e-mail pessoal ou outra, do tipo
-              "finanças da casa".
+              Não. Traga o período que fizer sentido pra você — os últimos meses
+              costumam bastar pra enxergar o padrão de gastos. O resto fica
+              guardado na planilha antiga.
             </p>
           </details>
           <details>
-            <summary>Perco meus lançamentos ao adotar?</summary>
+            <summary>E as minhas fórmulas e dashboards?</summary>
             <p>
-              Não. Lançamentos antigos e novos convivem na mesma aba; o app só
-              acrescenta linhas novas.
-            </p>
-          </details>
-          <details>
-            <summary>E se minha planilha não tiver as abas com esses nomes?</summary>
-            <p>
-              A inspeção avisa o que falta. Hoje o app não converte nomes: é preciso
-              criar as abas com os nomes do contrato (ou renomear as que você tem).
+              Você pode recriá-los na planilha nova, em abas suas. Só não altere
+              os nomes das abas e colunas que o app usa — é por eles que ele
+              encontra os dados.
             </p>
           </details>
         </div>
@@ -217,8 +186,8 @@
         <div class="post__cta">
           <h2>Sua planilha, suas regras</h2>
           <p>
-            Dá pra adotar a planilha que você já tem — sem perder nada e sem
-            começar do zero.
+            Crie sua conta, deixe o app montar a planilha nova e traga seus dados
+            — sem perder nada e sem começar do zero.
           </p>
           <a href="../registro.html" class="button primary large"
             >Criar minha conta grátis</a
