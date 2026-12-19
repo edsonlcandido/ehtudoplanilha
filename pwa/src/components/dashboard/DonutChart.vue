@@ -29,16 +29,24 @@ const CORES = [
 
 const cor = (index: number) => CORES[index % CORES.length]
 
+/**
+ * Geometria da rosca (mesma do app web).
+ *
+ * ⚠️ O raio do círculo central é `radius - strokeWidth` (55): se ele for
+ * igual ao `radius` (85), o branco cobre os setores e o gráfico some.
+ */
+const SIZE = 200
+const STROKE_WIDTH = 30
+const RADIUS = (SIZE - STROKE_WIDTH) / 2
+const INNER_RADIUS = RADIUS - STROKE_WIDTH
+const CENTER = SIZE / 2
+
 const totalDespesas = computed(() =>
   props.data.reduce((acc, item) => acc + item.valor, 0)
 )
 
 /** Cada fatia é um setor do círculo (começa no topo, -90°). */
 const segmentos = computed(() => {
-  const size = 200
-  const strokeWidth = 30
-  const radius = (size - strokeWidth) / 2
-  const center = size / 2
   const total = totalDespesas.value
 
   if (total === 0) return []
@@ -46,7 +54,7 @@ const segmentos = computed(() => {
   let currentAngle = -90
 
   return props.data.map((item, index) => {
-    const angle = ((item.valor / total) * 100) / 100 * 360
+    const angle = (item.valor / total) * 360
     const startAngle = currentAngle
     const endAngle = currentAngle + angle
     currentAngle = endAngle
@@ -54,10 +62,10 @@ const segmentos = computed(() => {
     const startRad = (startAngle * Math.PI) / 180
     const endRad = (endAngle * Math.PI) / 180
 
-    const x1 = center + radius * Math.cos(startRad)
-    const y1 = center + radius * Math.sin(startRad)
-    const x2 = center + radius * Math.cos(endRad)
-    const y2 = center + radius * Math.sin(endRad)
+    const x1 = CENTER + RADIUS * Math.cos(startRad)
+    const y1 = CENTER + RADIUS * Math.sin(startRad)
+    const x2 = CENTER + RADIUS * Math.cos(endRad)
+    const y2 = CENTER + RADIUS * Math.sin(endRad)
 
     const largeArcFlag = angle > 180 ? 1 : 0
 
@@ -67,18 +75,18 @@ const segmentos = computed(() => {
       percentual: item.percentual,
       cor: cor(index),
       path: [
-        `M ${center} ${center}`,
+        `M ${CENTER} ${CENTER}`,
         `L ${x1} ${y1}`,
-        `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+        `A ${RADIUS} ${RADIUS} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
         'Z',
       ].join(' '),
     }
   })
 })
 
-const centerX = 100
-const centerY = 100
-const innerRadius = 85
+const centerX = CENTER
+const centerY = CENTER
+const innerRadius = INNER_RADIUS
 </script>
 
 <template>
@@ -111,7 +119,6 @@ const innerRadius = 85
             <circle :cx="centerX" :cy="centerY" :r="innerRadius" fill="white" />
           </svg>
         </div>
-
         <div class="chart__legend">
           <div v-for="segmento in segmentos" :key="`leg-${segmento.tipo}`" class="chart__legend-item">
             <div class="chart__legend-color" :style="{ backgroundColor: segmento.cor }"></div>
