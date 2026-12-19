@@ -13,14 +13,12 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import {
-  DASHBOARD_LANCAMENTOS_URL,
   DASHBOARD_CATEGORIAS_URL,
   DASHBOARD_CONTAS_URL,
 } from '../config'
 
 const route = useRoute()
 
-const lancamentosUrl = DASHBOARD_LANCAMENTOS_URL
 const categoriasUrl = DASHBOARD_CATEGORIAS_URL
 const contasUrl = DASHBOARD_CONTAS_URL
 
@@ -35,10 +33,10 @@ const isAtivo = (caminho: string) => route.path === caminho
       <span class="nav-text">Dashboard</span>
     </router-link>
 
-    <a :href="lancamentosUrl" class="nav-link" title="Lançamentos">
+    <router-link to="/lancamentos" class="nav-link" :class="{ active: isAtivo('/lancamentos') }" title="Lançamentos">
       <span class="nav-icon">📋</span>
       <span class="nav-text">Lançamentos</span>
-    </a>
+    </router-link>
 
     <a :href="categoriasUrl" class="nav-link" title="Categorias">
       <span class="nav-icon">🏷️</span>

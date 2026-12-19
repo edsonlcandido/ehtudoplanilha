@@ -85,6 +85,12 @@ export interface DashboardSheetEntry {
   isDespesa: boolean
 }
 
+/**
+ * Alias: a tela de Lançamentos usa o mesmo DTO de lançamento do dashboard
+ * (mesmo contrato do backend).
+ */
+export type SheetEntry = DashboardSheetEntry
+
 /** Resposta de `/get-sheet-entries`. */
 export interface SheetEntriesResponse {
   success?: boolean

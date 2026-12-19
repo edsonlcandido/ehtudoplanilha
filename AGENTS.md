@@ -110,6 +110,16 @@ gráfico de rosca "Gastos por tipo", top 10 categorias + lançamentos da
 categoria, "Meus cards" (personalização do dispositivo) e ajuste de saldo.
 O botão "+" abre o `EntryModal.vue` que o PWA já usava.
 
+**Rodada 2 (feito, branch `feat/migrar-lancamentos-pwa`):** a tela de
+Lançamentos (`/pwa/lancamentos`), em Vue: busca (com debounce), ordenação,
+camada de tipo (consolidado/futuro), painel de filtros (bottom sheet),
+resumo dos filtros aplicados (pills + total), lista em cards com
+editar/copiar/excluir e os modais de edição e de confirmação de exclusão.
+O CRUD de lançamentos ficou em `pwa/src/services/lancamentos.ts`
+(`/get-sheet-entries`, `/append-entry`, `/edit-sheet-entry`,
+`/delete-sheet-entry`); os helpers de formatação, em
+`pwa/src/utils/format.ts`.
+
 ⚠️ **A bottom nav virou componente** (`pwa/src/components/BottomNav.vue`) e é
 renderizada pelo `App.vue` — é ela que faz a navegação entre as telas do PWA.
 
