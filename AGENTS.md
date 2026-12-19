@@ -85,19 +85,49 @@ ehtudoplanilha/
 - **Foco**: **instalar no celular** (manifest + share target API pra aparecer
   no menu de share de imagens)
 - **Entry**: `pwa/src/main.js` (cria app, router, injeta PB)
-- **Roteamento**: SPA com `vue-router` (`/` e `/login`)
-- **Pages**: `pwa/src/components/{HomePage,LoginPage,EntryModal,UploadArea,ChatFAB,CartaoItem}.vue`
+- **Roteamento**: SPA com `vue-router` (`/`, `/login`, `/agent`, `/dashboard`)
+- **Pages**: `pwa/src/components/{HomePage,LoginPage,EntryModal,UploadArea,ChatFAB,CartaoItem,BottomNav}.vue`
+  + `pwa/src/pages/DashboardPage.vue` (tela do Dashboard migrada do app web)
+- **Componentes do dashboard**: `pwa/src/components/dashboard/` —
+  `BalanceSection`, `BudgetCard`, `DonutChart`, `TopCategories`,
+  `CustomCardsSection`, `BalanceAdjustModal`
+- **Camada de dados do dashboard**: `pwa/src/services/dashboard.ts` (fala com
+  `/get-dashboard-data`, `/get-dashboard-details`, `/get-sheet-entries` e
+  `/append-entry`) + DTOs em `pwa/src/types/dashboard.ts`
 - **State**: composables (`pwa/src/composables/useAppendEntry.ts`)
 - **Config**: `pwa/vite.config.js` define `base: '/pwa/'` e `outDir: 'pwa'`
 - **Build**: `pwa/pwa/` → copiado para `pb_public/pwa/` pelo Dockerfile
-- **Dev**: roda em `:5174` (porta fixa), proxy `/api` e os 22 custom
+- **Dev**: roda em `:5174` (porta fixa), proxy `/api` e os 26 custom
   endpoints do PB → PB em `:8090` (vide `vite.config.js`)
+
+#### Migração das telas do dashboard para dentro do PWA
+
+**Rodada 1 (feito, branch `feat/migrar-dashboard-pwa`):** a tela do Dashboard
+passou a ser servida pelo PWA (`/pwa/dashboard`), em Vue, reaproveitando o
+backend (as regras continuam em `pb_hooks/`). O que foi portada:
+saldo e contas (com faturas do cartão), cards de orçamento (seleção/details),
+gráfico de rosca "Gastos por tipo", top 10 categorias + lançamentos da
+categoria, "Meus cards" (personalização do dispositivo) e ajuste de saldo.
+O botão "+" abre o `EntryModal.vue` que o PWA já usava.
+
+⚠️ **A bottom nav virou componente** (`pwa/src/components/BottomNav.vue`) e é
+renderizada pelo `App.vue` — é ela que faz a navegação entre as telas do PWA.
+
+**Ainda NÃO migrados (continuam no app web, linkados pela bottom nav):**
+Lançamentos, Categorias e Contas (e os modais extras do FAB: lançamento
+futuro, transferência e ajuste de saldo pelo menu — o PWA só tem o
+lançamento de receita/despesa). As próximas etapas são uma tela por vez.
 
 ### Por que dois apps?
 
 - **Dashboard** (`src/`): uso no PC, mais denso, planilha + análise visual
 - **PWA** (`pwa/`): uso no celular, focado em **lançar rápido** e **compartilhar
   comprovante/imagem** direto do app de share do Android/iOS
+
+> **Convergindo**: as telas do dashboard estão sendo **migradas para dentro do
+> PWA** (Vue), uma por etapa — o app web continua existindo e é o destino das
+> telas ainda não migradas. Vide a subseção "Migração das telas do dashboard
+> para dentro do PWA" em §2.
 
 ---
 
@@ -327,8 +357,8 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | POST | `/edit-sheet-entry` | `edit-sheet-entry.pb.js` | Edita lançamento |
 | POST | `/delete-sheet-entry` | `delete-sheet-entry.pb.js` | Deleta lançamento |
 | GET | `/get-sheet-entries` | `get-sheet-entries.pb.js` | Lançamentos **já filtrados/ordenados/normalizados** (ver §6.1) |
-| GET | `/get-dashboard-data` | `get-dashboard-data.pb.js` | Agregados do dashboard (cards, contas, orçamentos em destaque) |
-| GET | `/get-dashboard-details` | `get-dashboard-details.pb.js` | Detalhes (top 10 categorias, gráfico por tipo) dos orçamentos selecionados |
+| GET | `/get-dashboard-data` | `get-dashboard-data.pb.js` | Agregados do dashboard (cards, contas, orçamentos em destaque) — consumido pelo app web **e pelo PWA** (`/pwa/dashboard`) |
+| GET | `/get-dashboard-details` | `get-dashboard-details.pb.js` | Detalhes (top 10 categorias, gráfico por tipo) dos orçamentos selecionados — consumido pelo app web **e pelo PWA** (`/pwa/dashboard`) |
 | GET | `/get-sheet-categories` | `get-sheet-categories.pb.js` | Lista categorias (legado — **só o PWA** consome) |
 | GET | `/get-sheet-categories-complete` | `get-sheet-categories-complete.pb.js` | Categorias com tipo + orcamento |
 | POST | `/post-categories` | `post-categories.pb.js` | Sobrescreve aba Categorias |

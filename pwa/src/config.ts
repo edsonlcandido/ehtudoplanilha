@@ -128,6 +128,8 @@ const PB_CUSTOM_ENDPOINTS = [
   '/edit-sheet-entry',
   '/delete-sheet-entry',
   '/get-sheet-entries',
+  '/get-dashboard-data',
+  '/get-dashboard-details',
   '/get-sheet-categories',
   '/get-sheet-categories-complete',
   '/post-categories',
