@@ -8,6 +8,7 @@ import AgentChatPage from './components/AgentChatPage.vue'
 import DashboardPage from './pages/DashboardPage.vue'
 import LancamentosPage from './pages/LancamentosPage.vue'
 import CategoriasPage from './pages/CategoriasPage.vue'
+import ContasPage from './pages/ContasPage.vue'
 import pb from './pocketbase' // Import PocketBase instance
 
 const routes = [
@@ -19,6 +20,8 @@ const routes = [
   { path: '/lancamentos', component: LancamentosPage, meta: { requiresAuth: true } },
   // Categorias migrado do app web para dentro do PWA (rodada 3)
   { path: '/categorias', component: CategoriasPage, meta: { requiresAuth: true } },
+  // Contas migrado do app web para dentro do PWA (rodada 4)
+  { path: '/contas', component: ContasPage, meta: { requiresAuth: true } },
   { path: '/login', component: LoginPage },
 ]
 

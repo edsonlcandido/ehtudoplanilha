@@ -17,7 +17,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'add'): void
   (e: 'edit', index: number): void
   (e: 'delete', index: number): void
   (e: 'reorder', from: number, to: number): void
@@ -104,13 +103,6 @@ const badgeLabel = (tipo: string): string => {
           🗑️
         </button>
       </div>
-    </li>
-
-    <li class="categorias__item">
-      <button type="button" class="categorias__add" @click="emit('add')">
-        <span class="categorias__add-icon" aria-hidden="true">➕</span>
-        <span>Nova Categoria</span>
-      </button>
     </li>
   </ul>
 </template>
@@ -224,29 +216,5 @@ const badgeLabel = (tipo: string): string => {
 
 .categoria__action--delete {
   color: var(--color-accent);
-}
-
-.categorias__item {
-  list-style: none;
-}
-
-.categorias__add {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.85rem;
-  border-radius: 8px;
-  border: 1px dashed var(--color-border);
-  background: var(--color-card-background);
-  color: var(--color-primary);
-  font-size: 0.95rem;
-  font-weight: 500;
-}
-
-.categorias__add-icon {
-  font-size: 1rem;
-  line-height: 1;
 }
 </style>

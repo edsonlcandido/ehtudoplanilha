@@ -86,9 +86,9 @@ ehtudoplanilha/
   no menu de share de imagens)
 - **Entry**: `pwa/src/main.js` (cria app, router, injeta PB)
 - **Roteamento**: SPA com `vue-router` (`/`, `/login`, `/agent`, `/dashboard`,
-  `/lancamentos`, `/categorias`)
+  `/lancamentos`, `/categorias`, `/contas`)
 - **Pages**: `pwa/src/components/{HomePage,LoginPage,EntryModal,UploadArea,ChatFAB,CartaoItem,BottomNav}.vue`
-  + `pwa/src/pages/{DashboardPage,LancamentosPage,CategoriasPage}.vue`
+  + `pwa/src/pages/{DashboardPage,LancamentosPage,CategoriasPage,ContasPage}.vue`
   (telas do app web migradas para dentro do PWA)
 - **Componentes do dashboard**: `pwa/src/components/dashboard/` —
   `BalanceSection`, `BudgetCard`, `DonutChart`, `TopCategories`,
@@ -99,7 +99,7 @@ ehtudoplanilha/
 - **State**: composables (`pwa/src/composables/useAppendEntry.ts`)
 - **Config**: `pwa/vite.config.js` define `base: '/pwa/'` e `outDir: 'pwa'`
 - **Build**: `pwa/pwa/` → copiado para `pb_public/pwa/` pelo Dockerfile
-- **Dev**: roda em `:5174` (porta fixa), proxy `/api` e os 26 custom
+- **Dev**: roda em `:5174` (porta fixa), proxy `/api` e os 30 custom
   endpoints do PB → PB em `:8090` (vide `vite.config.js`)
 
 #### Migração das telas do dashboard para dentro do PWA
@@ -132,13 +132,28 @@ e `/post-categories`) e os DTOs em `pwa/src/types/categorias.ts`.
 ⚠️ O `POST /post-categories` **sobrescreve a aba inteira** — por isso a tela
 sempre envia a lista completa (é assim que o app web funciona também).
 
+**Rodada 4 (feito, branch `feat/migrar-lancamentos-pwa`):** a tela de Contas
+(`/pwa/contas`), em Vue: registro de contas (criar/editar/excluir), cartões
+de crédito (dia de fechamento/vencimento/limite), "Saldo inicial" (que vira
+um lançamento) e a seção de **faturas** (status, valor, compras da fatura e
+o botão "Pagar fatura"). O "Pagar fatura" monta a **transferência** (dois
+lançamentos, categoria `Transferência`, com a nota `fatura DD-MM-AAAA`) que
+quita a fatura — o usuário só escolhe a conta de origem. A camada de dados
+ficou em `pwa/src/services/contas.ts` (`/get-contas`, `/post-contas`,
+`/ensure-contas-tab`, `/get-card-invoices`) e os DTOs em
+`pwa/src/types/contas.ts`. As regras (cartão fora do saldo, derivação da
+fatura, status) continuam NO BACKEND.
+
 ⚠️ **A bottom nav virou componente** (`pwa/src/components/BottomNav.vue`) e é
 renderizada pelo `App.vue` — é ela que faz a navegação entre as telas do PWA.
 
-**Ainda NÃO migrados (continuam no app web, linkados pela bottom nav):**
-Contas (e os modais extras do FAB: lançamento futuro, transferência e ajuste
-de saldo pelo menu — o PWA só tem o lançamento de receita/despesa). A
-próxima etapa é a tela de Contas.
+**Migração CONCLUÍDA:** as quatro telas do dashboard (Dashboard, Lançamentos,
+Categorias e Contas) já vivem dentro do PWA.
+
+**Ainda NÃO migrados:** os modais extras do FAB (lançamento futuro,
+transferência e ajuste de saldo pelo menu — o PWA só tem o lançamento de
+receita/despesa). A "transferência" só aparece na tela de Contas, no botão
+"Pagar fatura".
 
 ### Por que dois apps?
 

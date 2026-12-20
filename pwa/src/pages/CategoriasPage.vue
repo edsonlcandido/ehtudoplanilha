@@ -227,9 +227,6 @@ onMounted(() => {
         >
           {{ carregando ? '⏳ Carregando...' : '🔄 Atualizar' }}
         </button>
-        <button class="categorias-page__add" type="button" @click="abrirNova">
-          ➕ Nova Categoria
-        </button>
       </div>
     </header>
 
@@ -251,7 +248,6 @@ onMounted(() => {
     <CategoryList
       v-else
       :categorias="categorias"
-      @add="abrirNova"
       @edit="abrirEdicao"
       @delete="abrirExclusao"
       @reorder="reordenar"
@@ -318,12 +314,6 @@ onMounted(() => {
   background: var(--color-card-background);
   color: var(--color-text-dark);
   font-size: 0.9rem;
-}
-
-.categorias-page__add {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
 }
 
 .categorias-page__refresh:disabled {
