@@ -6,20 +6,17 @@
  *
  * - **Dashboard** → rota interna do PWA (`/dashboard`): a tela do dashboard
  *   já foi migrada pra Vue e vive dentro do app.
- * - **Lançamentos / Categorias / Contas** → continuam no app web (são as
- *   próximas etapas da migração).
+ * - **Lançamentos / Categorias** → rotas internas do PWA (`/lancamentos`,
+ *   `/categorias`): migrados nas rodadas 2 e 3.
+ * - **Contas** → continua no app web (próxima etapa da migração).
  * - **Celular** → a home do PWA (compartilhamento de comprovante).
  */
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import {
-  DASHBOARD_CATEGORIAS_URL,
-  DASHBOARD_CONTAS_URL,
-} from '../config'
+import { DASHBOARD_CONTAS_URL } from '../config'
 
 const route = useRoute()
 
-const categoriasUrl = DASHBOARD_CATEGORIAS_URL
 const contasUrl = DASHBOARD_CONTAS_URL
 
 /** Item ativo = a tela que está aberta agora. */
@@ -38,10 +35,10 @@ const isAtivo = (caminho: string) => route.path === caminho
       <span class="nav-text">Lançamentos</span>
     </router-link>
 
-    <a :href="categoriasUrl" class="nav-link" title="Categorias">
+    <router-link to="/categorias" class="nav-link" :class="{ active: isAtivo('/categorias') }" title="Categorias">
       <span class="nav-icon">🏷️</span>
       <span class="nav-text">Categorias</span>
-    </a>
+    </router-link>
 
     <a :href="contasUrl" class="nav-link" title="Contas">
       <span class="nav-icon">🏦</span>

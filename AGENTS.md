@@ -85,9 +85,11 @@ ehtudoplanilha/
 - **Foco**: **instalar no celular** (manifest + share target API pra aparecer
   no menu de share de imagens)
 - **Entry**: `pwa/src/main.js` (cria app, router, injeta PB)
-- **Roteamento**: SPA com `vue-router` (`/`, `/login`, `/agent`, `/dashboard`)
+- **Roteamento**: SPA com `vue-router` (`/`, `/login`, `/agent`, `/dashboard`,
+  `/lancamentos`, `/categorias`)
 - **Pages**: `pwa/src/components/{HomePage,LoginPage,EntryModal,UploadArea,ChatFAB,CartaoItem,BottomNav}.vue`
-  + `pwa/src/pages/DashboardPage.vue` (tela do Dashboard migrada do app web)
+  + `pwa/src/pages/{DashboardPage,LancamentosPage,CategoriasPage}.vue`
+  (telas do app web migradas para dentro do PWA)
 - **Componentes do dashboard**: `pwa/src/components/dashboard/` —
   `BalanceSection`, `BudgetCard`, `DonutChart`, `TopCategories`,
   `CustomCardsSection`, `BalanceAdjustModal`
@@ -120,13 +122,23 @@ O CRUD de lançamentos ficou em `pwa/src/services/lancamentos.ts`
 `/delete-sheet-entry`); os helpers de formatação, em
 `pwa/src/utils/format.ts`.
 
+**Rodada 3 (feito, branch `feat/migrar-lancamentos-pwa`):** a tela de
+Categorias (`/pwa/categorias`), em Vue: lista de categorias com badge de
+tipo (Receita/Despesa), criar/editar/excluir e **arrastar para reordenar**.
+O arrasto é por **Pointer Events** (`pwa/src/composables/useSortable.ts`) —
+o drag-and-drop nativo do HTML5 não funciona em touch. A camada de dados
+ficou em `pwa/src/services/categorias.ts` (`/get-sheet-categories-complete`
+e `/post-categories`) e os DTOs em `pwa/src/types/categorias.ts`.
+⚠️ O `POST /post-categories` **sobrescreve a aba inteira** — por isso a tela
+sempre envia a lista completa (é assim que o app web funciona também).
+
 ⚠️ **A bottom nav virou componente** (`pwa/src/components/BottomNav.vue`) e é
 renderizada pelo `App.vue` — é ela que faz a navegação entre as telas do PWA.
 
 **Ainda NÃO migrados (continuam no app web, linkados pela bottom nav):**
-Lançamentos, Categorias e Contas (e os modais extras do FAB: lançamento
-futuro, transferência e ajuste de saldo pelo menu — o PWA só tem o
-lançamento de receita/despesa). As próximas etapas são uma tela por vez.
+Contas (e os modais extras do FAB: lançamento futuro, transferência e ajuste
+de saldo pelo menu — o PWA só tem o lançamento de receita/despesa). A
+próxima etapa é a tela de Contas.
 
 ### Por que dois apps?
 

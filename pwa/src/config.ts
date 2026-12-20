@@ -75,13 +75,6 @@ export const DASHBOARD_LANCAMENTOS_URL: string = isDev
   : '/dashboard/lancamentos.html'
 
 /**
- * URL da página de Categorias do dashboard.
- */
-export const DASHBOARD_CATEGORIAS_URL: string = isDev
-  ? 'http://localhost:5173/dashboard/categorias.html'
-  : '/dashboard/categorias.html'
-
-/**
  * URL da página de Contas do dashboard (registro de contas + faturas do
  * cartão de crédito — PRD-014).
  */
