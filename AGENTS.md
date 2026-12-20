@@ -144,16 +144,27 @@ ficou em `pwa/src/services/contas.ts` (`/get-contas`, `/post-contas`,
 `pwa/src/types/contas.ts`. As regras (cartão fora do saldo, derivação da
 fatura, status) continuam NO BACKEND.
 
+**Rodada 5 (feito, branch `feat/migrar-lancamentos-pwa`):** o **menu do FAB**
+do Dashboard (`/pwa/dashboard`) ganhou as 4 opções do app web
+(`src/components/fab-menu.ts`):
+
+- 💲 **Receita/despesa** — o `EntryModal.vue` que o PWA já tinha;
+- 📅 **Lançamento futuro** — `components/dashboard/FutureEntryModal.vue`;
+  grava com **data e conta VAZIAS** (é isso que o backend marca como
+  "futuro") e o orçamento já vem com `meta.proximoOrcamento`;
+- ⇄ **Transferência** — `components/dashboard/TransferEntryModal.vue`; são
+  DOIS lançamentos (categoria `Transferência`, nota na descrição das duas
+  pernas) e origem ≠ destino;
+- ⚖️ **Ajuste de saldo** — o `BalanceAdjustModal.vue` (que já existia desde
+  a rodada 1) passou a aceitar ser aberto **sem conta pré-definida**: o
+  menu mostra um select de contas e o saldo atual acompanha a escolha.
+
 ⚠️ **A bottom nav virou componente** (`pwa/src/components/BottomNav.vue`) e é
 renderizada pelo `App.vue` — é ela que faz a navegação entre as telas do PWA.
 
 **Migração CONCLUÍDA:** as quatro telas do dashboard (Dashboard, Lançamentos,
-Categorias e Contas) já vivem dentro do PWA.
-
-**Ainda NÃO migrados:** os modais extras do FAB (lançamento futuro,
-transferência e ajuste de saldo pelo menu — o PWA só tem o lançamento de
-receita/despesa). A "transferência" só aparece na tela de Contas, no botão
-"Pagar fatura".
+Categorias e Contas) já vivem dentro do PWA — e o menu do FAB tem as mesmas
+4 opções do app web.
 
 ### Por que dois apps?
 

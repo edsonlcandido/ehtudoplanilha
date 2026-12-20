@@ -20,16 +20,35 @@ const CATEGORIA_AJUSTE = 'Outras'
 
 const props = defineProps<{
   show: boolean
+  /**
+   * Conta a ajustar. Vazio = o modal foi aberto pelo menu do FAB (aí o
+   * usuário escolhe a conta dentro do modal).
+   */
   conta: string
   saldoAtual: number
   /** data-chave do mês corrente ("YYYY-MM-DD") */
   orcamentoMesAtual: string
+  /** contas do dashboard (nome + saldo), pra escolher quando vem do FAB */
+  contas?: { conta: string; total: number }[]
 }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'saved'): void
 }>()
+
+/** Conta escolhida dentro do modal (usada quando não vem pré-definida). */
+const contaSelecionada = ref('')
+
+/** true = o modal foi aberto pelo FAB (sem conta pré-definida). */
+const semContaPredefinida = computed(() => !props.conta)
+
+/** Saldo da conta que está sendo ajustada. */
+const saldoDaConta = computed(() => {
+  if (props.conta) return props.saldoAtual
+  const achada = props.contas?.find((item) => item.conta === contaSelecionada.value)
+  return achada?.total ?? 0
+})
 
 /**
  * Novo saldo informado.
@@ -45,6 +64,7 @@ watch(
   () => props.show,
   (visivel) => {
     if (visivel) {
+      contaSelecionada.value = props.conta || props.contas?.[0]?.conta || ''
       novoSaldo.value = ''
       erro.value = null
       salvando.value = false
@@ -57,7 +77,7 @@ const delta = computed(() => {
   if (bruto === '' || bruto === null || bruto === undefined) return null
   const alvo = Number(bruto)
   if (Number.isNaN(alvo)) return null
-  return Number((alvo - props.saldoAtual).toFixed(2))
+  return Number((alvo - saldoDaConta.value).toFixed(2))
 })
 
 const descricao = computed(() => {
@@ -76,7 +96,7 @@ const fechar = () => {
 const salvar = async () => {
   erro.value = null
 
-  if (!props.conta) {
+  if (!contaSelecionada.value) {
     erro.value = 'Selecione a conta que será ajustada.'
     return
   }
@@ -87,7 +107,7 @@ const salvar = async () => {
   }
 
   if (delta.value === 0) {
-    erro.value = `O saldo de ${props.conta} já é ${formatarMoeda(props.saldoAtual)}. Nenhum ajuste é necessário.`
+    erro.value = `O saldo de ${contaSelecionada.value} já é ${formatarMoeda(saldoDaConta.value)}. Nenhum ajuste é necessário.`
     return
   }
 
@@ -96,7 +116,7 @@ const salvar = async () => {
   try {
     await appendEntry({
       data: agoraDataHora(),
-      conta: props.conta,
+      conta: contaSelecionada.value,
       valor: delta.value,
       descricao: descricao.value,
       categoria: CATEGORIA_AJUSTE,
@@ -122,11 +142,20 @@ const salvar = async () => {
         <h3 class="modal__title">Ajuste de saldo</h3>
 
         <div class="modal__current">
-          <span>Saldo atual de {{ conta }}</span>
-          <strong>{{ formatarMoeda(saldoAtual) }}</strong>
+          <span>Saldo atual de {{ contaSelecionada || '—' }}</span>
+          <strong>{{ formatarMoeda(saldoDaConta) }}</strong>
         </div>
 
         <form class="modal__form" @submit.prevent="salvar">
+          <div v-if="semContaPredefinida" class="form-group">
+            <label for="balanceAdjustConta">Conta</label>
+            <select id="balanceAdjustConta" v-model="contaSelecionada" class="form-control">
+              <option v-for="item in contas || []" :key="item.conta" :value="item.conta">
+                {{ item.conta }}
+              </option>
+            </select>
+          </div>
+
           <div class="form-group">
             <label for="balanceAdjustTarget">Novo saldo</label>
             <input

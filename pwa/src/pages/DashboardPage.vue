@@ -8,8 +8,8 @@
  *   - `/get-dashboard-details`  → top 10 categorias, gráfico por tipo,
  *                                 lançamentos por categoria
  *
- * O que NÃO entra nesta rodada (continua no app web, entra depois):
- * lançamento futuro, transferência e o menu completo do FAB.
+ * O menu do FAB (rodada 5) tem as 4 opções do app web: receita/despesa,
+ * lançamento futuro, transferência e ajuste de saldo.
  */
 import { ref, computed, onMounted } from 'vue'
 import type { CartaoData } from '../types'
@@ -26,6 +26,9 @@ import DonutChart from '../components/dashboard/DonutChart.vue'
 import TopCategories from '../components/dashboard/TopCategories.vue'
 import CustomCardsSection from '../components/dashboard/CustomCardsSection.vue'
 import BalanceAdjustModal from '../components/dashboard/BalanceAdjustModal.vue'
+import FabMenu, { type FabAction } from '../components/dashboard/FabMenu.vue'
+import FutureEntryModal from '../components/dashboard/FutureEntryModal.vue'
+import TransferEntryModal from '../components/dashboard/TransferEntryModal.vue'
 import EntryModal from '../components/EntryModal.vue'
 
 const isLoading = ref(true)
@@ -147,6 +150,36 @@ const onAjusteSalvo = async () => {
   await atualizar()
 }
 
+/** Lançamento futuro (sem data e sem conta). */
+const showFutureModal = ref(false)
+
+/** Transferência entre contas. */
+const showTransferModal = ref(false)
+
+/**
+ * Menu do FAB: abre a opção escolhida.
+ *
+ * O "ajuste de saldo" pelo menu NÃO vem com conta pré-definida — o modal
+ * deixa o usuário escolher (a conta também pode ser escolhida pelo card da
+ * conta, na seção "Saldo e contas").
+ */
+const abrirFab = (action: FabAction) => {
+  switch (action) {
+    case 'entry':
+      abrirLancamento()
+      break
+    case 'future':
+      showFutureModal.value = true
+      break
+    case 'transfer':
+      showTransferModal.value = true
+      break
+    case 'balance':
+      abrirAjuste('')
+      break
+  }
+}
+
 onMounted(() => {
   carregar()
 })
@@ -211,17 +244,10 @@ onMounted(() => {
               @toggle="alternarOrcamento"
             />
 
-            <button
-              id="openEntryModal"
-              class="dashboard__fab"
-              type="button"
-              aria-label="Adicionar lançamento"
-              @click="abrirLancamento"
-            >
-              +
-            </button>
+            <!-- Menu do FAB (rodada 5): receita/despesa, lançamento futuro,
+                 transferência e ajuste de saldo -->
+            <FabMenu @select="abrirFab" />
           </div>
-
           <div class="dashboard__col dashboard__col--right">
             <DonutChart :data="details?.grafico || []" />
 
@@ -250,8 +276,25 @@ onMounted(() => {
       :conta="contaAjustada"
       :saldo-atual="saldoAjustado"
       :orcamento-mes-atual="data?.meta?.orcamentoMesAtual || ''"
+      :contas="accounts"
       @close="showAdjustModal = false"
       @saved="onAjusteSalvo"
+    />
+
+    <!-- Lançamento futuro (sem data e sem conta) -->
+    <FutureEntryModal
+      :show="showFutureModal"
+      :meta="data?.meta || null"
+      @close="showFutureModal = false"
+      @saved="onLancamentoSalvo"
+    />
+
+    <!-- Transferência entre contas -->
+    <TransferEntryModal
+      :show="showTransferModal"
+      :meta="data?.meta || null"
+      @close="showTransferModal = false"
+      @saved="onLancamentoSalvo"
     />
   </div>
 </template>
@@ -370,24 +413,6 @@ onMounted(() => {
   border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 1rem;
-}
-
-.dashboard__fab {
-  position: fixed;
-  right: 1.25rem;
-  bottom: 90px;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 1.75rem;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 10px rgba(59, 130, 246, 0.35);
-  z-index: 900;
 }
 
 @media (max-width: 768px) {
