@@ -1,0 +1,253 @@
+/**
+ * Blog (src/blog/) — índice e posts
+ *
+ * Reusa as classes do guia (guia.css: .step-section, .sheet-structure,
+ * .example-box, .tip-box, .comparison-table) e acrescenta o que é do blog.
+ *
+ * Cores FLAT: 1 primária (--primary-color) + 1 accent (--success-color).
+ * Sem gradiente, sem glow.
+ */
+
+/* ========== Índice ========== */
+
+.blog {
+  background-color: var(--light-gray);
+}
+
+.blog__hero {
+  background-color: var(--secondary-color);
+  color: var(--white-color);
+  padding: var(--spacing-2xl) var(--spacing-md);
+}
+
+.blog__hero h1 {
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--font-size-3xl);
+  color: var(--white-color);
+}
+
+.blog__hero p {
+  margin: 0;
+  max-width: 720px;
+  color: #d5d8dc;
+}
+
+.blog__trilha {
+  margin-bottom: var(--spacing-2xl);
+}
+
+.blog__trilha h2 {
+  margin: 0 0 var(--spacing-md);
+  color: var(--secondary-color);
+  font-size: var(--font-size-2xl);
+}
+
+.blog__trilha > p {
+  color: var(--text-light);
+  margin-bottom: var(--spacing-lg);
+}
+
+.blog__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--spacing-lg);
+}
+
+.blog__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg);
+  background-color: var(--white-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+}
+
+.blog__card h3 {
+  margin: 0;
+  color: var(--secondary-color);
+  font-size: var(--font-size-lg);
+}
+
+.blog__card p {
+  margin: 0;
+  color: var(--text-light);
+  font-size: var(--font-size-sm);
+}
+
+.blog__card a {
+  margin-top: auto;
+  color: var(--primary-color);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.blog__card a:hover {
+  text-decoration: underline;
+}
+
+.blog__tag {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border: 1px solid var(--primary-color);
+  border-radius: var(--border-radius-full);
+  color: var(--primary-color);
+  font-size: var(--font-size-xs);
+}
+
+/* ========== Post ========== */
+
+.post {
+  background-color: var(--light-gray);
+}
+
+.post__hero {
+  background-color: var(--secondary-color);
+  color: var(--white-color);
+  padding: var(--spacing-2xl) var(--spacing-md);
+}
+
+.post__hero h1 {
+  margin: 0 0 var(--spacing-sm);
+  color: var(--white-color);
+  font-size: var(--font-size-3xl);
+  max-width: 800px;
+}
+
+.post__hero p {
+  margin: 0;
+  max-width: 720px;
+  color: #d5d8dc;
+}
+
+.post__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin: 0 0 var(--spacing-lg);
+}
+
+.post__meta span {
+  padding: 2px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-full);
+  background-color: var(--white-color);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.post__toc {
+  padding: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
+  background-color: var(--white-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+}
+
+.post__toc h2 {
+  margin: 0 0 var(--spacing-sm);
+  color: var(--secondary-color);
+  font-size: var(--font-size-lg);
+  text-align: left;
+}
+
+.post__toc ol {
+  margin: 0;
+  padding-left: var(--spacing-lg);
+  color: var(--text-light);
+}
+
+.post__faq details {
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+  background-color: var(--white-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+}
+
+.post__faq summary {
+  cursor: pointer;
+  color: var(--secondary-color);
+  font-weight: var(--font-weight-semibold);
+}
+
+.post__faq details p {
+  margin: var(--spacing-sm) 0 0;
+  color: var(--text-light);
+}
+
+.post__nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-2xl);
+}
+
+.post__nav a {
+  color: var(--primary-color);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.post__nav a:hover {
+  text-decoration: underline;
+}
+
+.post__cta {
+  padding: var(--spacing-xl);
+  margin-top: var(--spacing-2xl);
+  text-align: center;
+  background-color: var(--white-color);
+  border: 2px solid var(--primary-color);
+  border-radius: var(--border-radius);
+}
+
+.post__cta h2 {
+  margin: 0 0 var(--spacing-sm);
+  color: var(--secondary-color);
+  font-size: var(--font-size-2xl);
+}
+
+.post__cta p {
+  margin: 0 0 var(--spacing-lg);
+  color: var(--text-light);
+}
+
+/* ========== Corpo do post ========== */
+/*
+ * O site centraliza por padrão (.section h2 e .section > .container > p).
+ * No post a leitura é longa — fica à esquerda, como o conteúdo do guia,
+ * e com a largura de linha confortável (780px).
+ */
+.post .section > .container > h2 {
+  text-align: left;
+  font-size: var(--font-size-2xl);
+  margin: var(--spacing-xl) 0 var(--spacing-md);
+}
+
+.post .section > .container > p {
+  text-align: left;
+  max-width: 780px;
+  margin: 0 0 var(--spacing-md);
+  font-size: var(--font-size-base);
+}
+
+.post .section > .container > ul,
+.post .section > .container > ol {
+  max-width: 780px;
+  margin-bottom: var(--spacing-md);
+}
+
+/* ========== Mobile ========== */
+
+@media (max-width: 768px) {
+  .post__hero h1,
+  .blog__hero h1 {
+    font-size: var(--font-size-2xl);
+  }
+
+  .post__nav {
+    flex-direction: column;
+  }
+}

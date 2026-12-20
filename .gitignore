@@ -13,3 +13,4 @@ pwa/node_modules/
 pwa/pwa/
 pwa/dist/
 .playwright-mcp/
+tmp-shots/

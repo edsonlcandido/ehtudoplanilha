@@ -5,6 +5,7 @@
 
 import { pb } from '../main';
 import { config } from '../config/env';
+import { redirectAfterAuth } from './auth';
 
 /**
  * Interface para dados do usuário OAuth
@@ -202,8 +203,8 @@ export class AuthOAuthService {
       localStorage.removeItem('oauth_code_verifier');
       localStorage.removeItem('oauth_return_path');
       
-      // Redireciona para o dashboard
-      window.location.href = '/dashboard/';
+      // Redireciona pro wizard (se ainda falta configurar) ou pro dashboard
+      await redirectAfterAuth();
       return true;
       
     } catch (error: any) {

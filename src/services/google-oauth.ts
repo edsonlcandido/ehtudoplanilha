@@ -19,6 +19,25 @@ export interface OAuthEnvVariables {
 }
 
 /**
+ * Monta o `state` do OAuth: `<userId>` ou `<userId>|<caminho interno>`.
+ *
+ * O `state` volta no callback e é lido pelo backend
+ * (`pb_hooks/_onboarding-domain.js`), que valida o caminho e cai em
+ * `/dashboard/configuracao.html` se não for interno. Aqui a checagem é só
+ * pra não mandar lixo.
+ */
+function montarState(userId: string, next?: string): string {
+  const caminho = (next || '').trim();
+  const interno =
+    caminho.startsWith('/') &&
+    !caminho.startsWith('//') &&
+    !caminho.includes('..') &&
+    !caminho.includes('\\');
+
+  return interno ? `${userId}|${caminho}` : userId;
+}
+
+/**
  * Serviço para autenticação OAuth com Google
  */
 export class GoogleOAuthService {
@@ -46,8 +65,13 @@ export class GoogleOAuthService {
 
   /**
    * Constrói a URL de autorização do Google OAuth
+   *
+   * @param userId id do usuário (volta no `state` do callback)
+   * @param next caminho interno pra onde voltar depois da autorização
+   *             (ex.: `/onboarding.html`). Sem ele, o backend volta pra
+   *             página de configuração.
    */
-  static async buildAuthUrl(userId: string): Promise<string> {
+  static async buildAuthUrl(userId: string, next?: string): Promise<string> {
     console.log('[GoogleOAuth] Obtendo variáveis de ambiente...');
     const envVars = await this.getEnvVariables();
     
@@ -68,7 +92,8 @@ export class GoogleOAuthService {
       scope: envVars.scopes,
       access_type: 'offline',
       prompt: 'consent',
-      state: userId, // Passa o user_id como state para recuperar no callback
+      // Passa o user_id (e o destino) como state para recuperar no callback
+      state: montarState(userId, next),
     });
 
     const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
@@ -80,10 +105,13 @@ export class GoogleOAuthService {
   /**
    * Inicia o fluxo de autorização OAuth
    * Redireciona o usuário para a página de consentimento do Google
+   *
+   * @param userId id do usuário
+   * @param next caminho interno pra onde voltar (ex.: `/onboarding.html`)
    */
-  static async startAuthFlow(userId: string): Promise<void> {
+  static async startAuthFlow(userId: string, next?: string): Promise<void> {
     try {
-      const authUrl = await this.buildAuthUrl(userId);
+      const authUrl = await this.buildAuthUrl(userId, next);
       window.location.href = authUrl;
     } catch (error) {
       console.error('[GoogleOAuth] Erro ao iniciar fluxo OAuth:', error);

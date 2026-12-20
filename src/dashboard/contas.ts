@@ -17,6 +17,7 @@ import { verifyTokenValidity } from '../services/auth';
 import { renderUserMenu } from '../components/user-menu';
 import { showSuccessToast, showErrorToast } from '../components/toast';
 import { ContasService } from '../services/contas';
+import { criarLancamentoSaldoInicial } from '../services/saldo-inicial';
 import { initTransferEntryModal, openTransferEntryModal } from '../components/transfer-entry-modal';
 import type { Conta, TipoConta, CardInvoice, Fatura } from '../types';
 
@@ -39,6 +40,14 @@ interface ContasState {
   isLoadingFaturas: boolean;
   /** erro da última carga de faturas (a seção mostra o aviso em vez de sumir) */
   faturasErro: string | null;
+  /**
+   * true enquanto o submit do modal está em andamento.
+   *
+   * O modal fecha antes de salvar, mas um Enter repetido ainda poderia
+   * disparar o form de novo — e isso criaria um SEGUNDO lançamento de saldo
+   * inicial na planilha.
+   */
+  isSubmittingConta: boolean;
 }
 
 const state: ContasState = {
@@ -51,7 +60,8 @@ const state: ContasState = {
   faturas: [],
   contasSemRegistro: [],
   isLoadingFaturas: false,
-  faturasErro: null
+  faturasErro: null,
+  isSubmittingConta: false
 };
 
 // ============================================================================
@@ -105,6 +115,54 @@ function formatarMoeda(valor: number): string {
     style: 'currency',
     currency: 'BRL'
   }).format(valor || 0);
+}
+
+// ============================================================================
+// Saldo inicial da conta (só na CRIAÇÃO)
+// ============================================================================
+
+/**
+ * Resultado da leitura do campo "Saldo inicial".
+ *
+ * - `{ ok: true, valor: null }` → campo vazio: cria a conta sem lançamento;
+ * - `{ ok: true, valor }` → valor informado (0 = não cria lançamento);
+ * - `{ ok: false }` → valor inválido: o toast de erro já foi exibido.
+ */
+type LeituraSaldoInicial =
+  | { ok: true; valor: number | null }
+  | { ok: false };
+
+/**
+ * Mostra o campo "Saldo inicial" só na CRIAÇÃO da conta.
+ *
+ * Na edição ele fica escondido: o saldo inicial é um LANÇAMENTO na planilha,
+ * e reenviar o valor a cada edição criaria lançamentos repetidos. Para
+ * corrigir o saldo de uma conta que já existe, o caminho é o "Ajuste de
+ * Saldo" do dashboard.
+ */
+function updateSaldoInicialField(): void {
+  const field = document.getElementById('saldoInicialField');
+  if (!field) return;
+
+  field.style.display = state.editIndex === -1 ? 'flex' : 'none';
+}
+
+/**
+ * Lê o saldo inicial informado no modal.
+ */
+function lerSaldoInicialDoForm(): LeituraSaldoInicial {
+  const input = document.getElementById('contaSaldoInicial') as HTMLInputElement | null;
+  const raw = (input?.value || '').trim();
+
+  if (!raw) return { ok: true, valor: null };
+
+  const valor = Number(raw.replace(',', '.'));
+  if (!Number.isFinite(valor)) {
+    showErrorToast('O saldo inicial deve ser um número (ex.: 1500 ou -1500)');
+    return { ok: false };
+  }
+
+  return { ok: true, valor };
 }
 
 // ============================================================================
@@ -634,6 +692,7 @@ function openAddModal(): void {
   const diaFechamento = document.getElementById('contaDiaFechamento') as HTMLInputElement;
   const diaVencimento = document.getElementById('contaDiaVencimento') as HTMLInputElement;
   const limite = document.getElementById('contaLimite') as HTMLInputElement;
+  const saldoInicial = document.getElementById('contaSaldoInicial') as HTMLInputElement;
 
   if (title) title.textContent = 'Nova Conta';
   if (nameInput) nameInput.value = '';
@@ -642,8 +701,10 @@ function openAddModal(): void {
   if (diaFechamento) diaFechamento.value = '';
   if (diaVencimento) diaVencimento.value = '';
   if (limite) limite.value = '';
+  if (saldoInicial) saldoInicial.value = '';
 
   updateCartaoFields();
+  updateSaldoInicialField();
 
   if (modal) modal.classList.add('conta-modal--visible');
   if (nameInput) nameInput.focus();
@@ -663,6 +724,7 @@ function openEditModal(index: number): void {
   const diaFechamento = document.getElementById('contaDiaFechamento') as HTMLInputElement;
   const diaVencimento = document.getElementById('contaDiaVencimento') as HTMLInputElement;
   const limite = document.getElementById('contaLimite') as HTMLInputElement;
+  const saldoInicial = document.getElementById('contaSaldoInicial') as HTMLInputElement;
 
   if (title) title.textContent = 'Editar Conta';
   if (nameInput) nameInput.value = conta.conta;
@@ -671,8 +733,11 @@ function openEditModal(index: number): void {
   if (diaFechamento) diaFechamento.value = conta.diaFechamento ? String(conta.diaFechamento) : '';
   if (diaVencimento) diaVencimento.value = conta.diaVencimento ? String(conta.diaVencimento) : '';
   if (limite) limite.value = conta.limite > 0 ? String(conta.limite) : '';
+  // Saldo inicial é só da criação: aqui o campo fica escondido e limpo
+  if (saldoInicial) saldoInicial.value = '';
 
   updateCartaoFields();
+  updateSaldoInicialField();
 
   if (modal) modal.classList.add('conta-modal--visible');
   if (nameInput) nameInput.focus();
@@ -757,11 +822,24 @@ function readContaFromForm(): Partial<Conta> | null {
 }
 
 async function saveContaFromModal(): Promise<void> {
+  // O modal fecha antes de salvar, mas um Enter repetido ainda poderia
+  // disparar o form de novo — e isso criaria um SEGUNDO lançamento de saldo
+  // inicial na planilha.
+  if (state.isSubmittingConta) return;
+
   const indexInput = document.getElementById('contaEditIndex') as HTMLInputElement;
   const index = parseInt(indexInput?.value || '-1', 10);
 
   const conta = readContaFromForm();
   if (!conta) return;
+
+  // Saldo inicial: só na CRIAÇÃO (na edição o campo nem aparece)
+  let saldoInicial: number | null = null;
+  if (index === -1) {
+    const leitura = lerSaldoInicialDoForm();
+    if (!leitura.ok) return;
+    saldoInicial = leitura.valor;
+  }
 
   const completa: Conta = {
     conta: conta.conta || '',
@@ -781,11 +859,36 @@ async function saveContaFromModal(): Promise<void> {
   closeContaModal();
   renderContas();
 
-  const success = await saveContas();
-  if (success) {
-    showSuccessToast(index === -1 ? 'Conta adicionada com sucesso' : 'Conta atualizada com sucesso');
-    // O registro mudou (tipo/dia de fechamento) → as faturas mudam junto
+  state.isSubmittingConta = true;
+  try {
+    const success = await saveContas();
+    if (!success) return;
+
+    // Lançamento de saldo inicial: valor zero não muda nada, então não cria.
+    const temSaldo = saldoInicial !== null && saldoInicial !== 0;
+    let saldoLancado = false;
+    if (temSaldo && saldoInicial !== null) {
+      const resultado = await criarLancamentoSaldoInicial(completa.conta, saldoInicial);
+      saldoLancado = resultado.ok;
+      if (!resultado.ok) {
+        showErrorToast(`Não foi possível lançar o saldo inicial: ${resultado.erro || 'erro desconhecido'}`);
+      }
+    }
+
+    if (index === -1 && temSaldo && !saldoLancado) {
+      // O erro do lançamento já foi mostrado no toast
+      showSuccessToast('Conta adicionada, mas o saldo inicial não foi lançado');
+    } else if (index === -1 && temSaldo && saldoInicial !== null) {
+      showSuccessToast(`Conta adicionada com saldo inicial de ${formatarMoeda(saldoInicial)}`);
+    } else {
+      showSuccessToast(index === -1 ? 'Conta adicionada com sucesso' : 'Conta atualizada com sucesso');
+    }
+
+    // O registro mudou (tipo/dia de fechamento) e o saldo inicial é um
+    // lançamento novo → as faturas mudam junto
     loadFaturas(true);
+  } finally {
+    state.isSubmittingConta = false;
   }
 }
 

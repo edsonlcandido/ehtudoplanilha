@@ -191,8 +191,10 @@ const toggleValorSign = () => {
 watch(() => props.cartao, (newCartao) => {
   if (newCartao) {
     formData.value = { ...newCartao, valor: Math.abs(newCartao.valor) }
-    // Set the sign based on the original valor
-    valorSign.value = newCartao.valor < 0 ? '-' : '+'
+    // Set the sign based on the original valor.
+    // Valor 0 = lançamento novo (nenhum sinal definido): começa como despesa
+    // ('-'), que é o padrão do app web.
+    valorSign.value = newCartao.valor < 0 ? '-' : newCartao.valor > 0 ? '+' : '-'
   }
 }, { immediate: true })
 

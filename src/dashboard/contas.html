@@ -146,6 +146,18 @@
                     </small>
                 </div>
 
+                <!-- Saldo inicial: só na CRIAÇÃO (some na edição) -->
+                <div id="saldoInicialField" class="conta-modal__field">
+                    <label for="contaSaldoInicial" class="conta-modal__label">Saldo inicial (R$)</label>
+                    <input type="number" id="contaSaldoInicial" class="conta-modal__input"
+                           step="0.01" placeholder="1500">
+                    <small class="conta-modal__hint">
+                        Opcional. Se informado, o app cria um lançamento na planilha com esse
+                        valor na categoria <strong>Saldo</strong>. Use negativo para saldo
+                        devedor (ex.: -1500). No cartão, o valor entra na fatura do ciclo.
+                    </small>
+                </div>
+
                 <!-- Campos de fatura (usados pelas faturas — PRD-014 Fase 2) -->
                 <div id="cartaoFields" class="conta-modal__cartao-fields" style="display: none;">
                     <div class="conta-modal__grid">

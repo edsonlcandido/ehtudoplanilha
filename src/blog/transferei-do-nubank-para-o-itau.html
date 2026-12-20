@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transferi do Nubank para o Itaú - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="Transferência entre contas não é receita nem despesa: ela some dos resumos do painel, mas move o saldo de verdade — e é assim que você quita a fatura do cartão."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>Transferi do Nubank para o Itaú</h1>
+        <p>
+          Transferir R$ 500 do Nubank para o Itaú não é gasto: é o mesmo
+          dinheiro em outro lugar. Se o app contasse isso como saída, todo mês
+          fecharia errado.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 3 min de leitura</span>
+          <span>📌 Caso de uso: Mudou de conta, ou quer pagar a fatura</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>Transferência não é gasto</li>
+            <li>Como registrar</li>
+            <li>Por que ela não aparece nos resumos</li>
+            <li>Transferência como pagamento de fatura</li>
+            <li>A ressalva honesta</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          Todo app de finanças tem um momento em que a conta "sai" e a conta
+          "entra". Se ele somar as duas pernas como se fossem gasto e receita, o
+          mês infla: você transferiu 500 e o app "gastou" 500 e "ganhou" 500.
+        </p>
+
+        <p>
+          No Planilha Eh Tudo, transferência é uma categoria com regra própria —
+          porque dinheiro mudando de lugar é a coisa mais comum que existe numa
+          conta de verdade.
+        </p>
+
+        <h2>1. Transferência não é gasto</h2>
+        <p>
+          A regra é simples: uma transferência entra e sai da mesma forma. Você
+          registra as duas pernas, com a categoria Transferência, e o app
+          entende que é o mesmo dinheiro indo de um lado pro outro.
+        </p>
+
+        <div class="example-box">
+          <h4>🔄 Exemplo: transferindo 500 do Nubank para o Itaú</h4>
+          <ul>
+            <li>Valor <strong>-500,00</strong> — conta Nubank, categoria Transferência</li>
+            <li>Valor <strong>+500,00</strong> — conta Itaú, categoria Transferência</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>As duas pernas entram na mesma data de orçamento. Se as datas forem
+                diferentes, o app trata como transferências diferentes — o que também
+                está certo.</em>
+          </p>
+        </div>
+
+        <h2>2. Como registrar</h2>
+
+        <ol>
+          <li>Abra o lançamento e preencha o valor negativo, a conta de origem e a
+              categoria Transferência</li>
+          <li>Repita pra conta de destino, com o valor positivo e a mesma data de
+              orçamento</li>
+          <li>Se preferir, use o botão de transferência do app, que já monta as duas
+              pernas</li>
+        </ol>
+
+        <p>
+          A categoria Transferência já vem na lista padrão — é só usá-la. E a
+          data de orçamento precisa ser a mesma nas duas pernas, senão a
+          transferência fica "partida".
+        </p>
+
+        <h2>3. Por que ela não aparece nos resumos</h2>
+        <p>
+          Aqui está a diferença que importa: nos resumos do painel (receitas,
+          despesas e saldo dos cards), a Transferência é ignorada. Ela não é
+          entrada nem saída de dinheiro — é o mesmo dinheiro em outro lugar.
+        </p>
+
+        <div class="sheet-structure">
+          <h4>📊 Onde a transferência aparece e onde não aparece</h4>
+          <ul>
+            <li>Nos cards de orçamento e no resumo do painel → não entra</li>
+            <li>No saldo por conta → entra (e é por isso que o saldo do Itaú sobe)</li>
+            <li>Na lista de lançamentos e no total de filtros → entra, e é de
+                propósito</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>O último item costuma confundir: na lista de lançamentos, o total que
+                você vê ("Total de filtros aplicados") inclui as transferências,
+                porque ali o número que importa é o saldo da conta filtrada. Se a
+                transferência não contasse, o saldo da conta não fecharia.</em>
+          </p>
+        </div>
+
+        <h2>4. Transferência como pagamento de fatura</h2>
+        <p>
+          É o mesmo mecanismo: pagar a fatura do cartão é uma transferência da
+          conta de origem para o cartão. O app reconhece essa transferência como
+          pagamento de fatura — o valor pago sobe e o restante desce.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> se o cartão não tem dia de fechamento e vencimento cadastrados, o app
+          não sabe o que é fatura e não dá pra marcar o pagamento por aí.
+          Cadastre o cartão primeiro.
+        </div>
+
+        <p>
+          E, pelo mesmo motivo, pagar a fatura não "estraga" o resumo do mês:
+          não é despesa, é dinheiro trocando de lugar.
+        </p>
+
+        <h2>5. A ressalva honesta</h2>
+        <p>
+          Duas coisas que valem saber:
+        </p>
+
+        <ul>
+          <li>A transferência não é checada: nada impede você marcar uma
+              transferência que não aconteceu. O app registra o que você diz — o
+              controle continua sendo seu</li>
+          <li>Transferência entre contas que você não cadastrou (uma conta que só
+              aparece nos lançamentos) não tem saldo pra comparar — vale cadastrar a
+              conta no registro pra ver o saldo dela</li>
+        </ul>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> pra saber se a transferência bate, olhe o saldo por conta no painel.
+          Se o total geral não faz sentido mas os saldos por conta batem,
+          provavelmente tem transferência no meio.
+        </div>
+
+        <div class="post__faq">
+          <details>
+            <summary>Transferência conta como despesa?</summary>
+            <p>
+              Nos resumos do painel, não. Ela é ignorada nos cards de orçamento e no
+              resumo de receitas e despesas, porque não é entrada nem saída de
+              dinheiro.
+            </p>
+          </details>
+          <details>
+            <summary>E o saldo das contas?</summary>
+            <p>
+              Aí entra: a transferência move o saldo de verdade. É por isso que o
+              saldo do Nubank cai e o do Itaú sobe no mesmo valor.
+            </p>
+          </details>
+          <details>
+            <summary>Como pago a fatura do cartão?</summary>
+            <p>
+              Com uma transferência da conta de origem para o cartão, com a
+              categoria Transferência. O app entende que aquela fatura foi quitada.
+            </p>
+          </details>
+          <details>
+            <summary>Preciso cadastrar as duas contas?</summary>
+            <p>
+              Pra ver o saldo delas no painel, sim. Se a conta não estiver no
+              registro de contas, o lançamento existe, mas ela não aparece com
+              saldo.
+            </p>
+          </details>
+          <details>
+            <summary>Posso usar outra categoria?</summary>
+            <p>
+              Pode, mas aí o app trata como gasto comum e o resumo do mês infla. A
+              categoria Transferência existe justamente pra esse caso.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Deixe a transferência ser transferência</h2>
+          <p>
+            Registre as duas pernas com a categoria certa e o seu mês volta a
+            fechar.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="a-fatura-vence-dia-10.html">← A fatura vence dia 10</a>
+          <a href="cartao-de-credito.html">Próximo: a fatura do cartão se monta sozinha →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

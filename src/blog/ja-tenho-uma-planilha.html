@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Já tenho uma planilha: como trazer seus dados sem perder nada - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="O app cria uma planilha nova pra você — e seus dados antigos vão junto: copie seus lançamentos pra planilha nova, adapte as colunas e confira o saldo, sem perder nada."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>Já tenho uma planilha: como trazer seus dados sem perder nada</h1>
+        <p>
+          Tem gente com a planilha da família montada há anos. A boa notícia:
+          você não precisa começar do zero. O app cria uma planilha nova pra
+          você, e o caminho é copiar os seus dados pra ela.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 4 min de leitura</span>
+          <span>📌 Caso de uso: Quem já controla as contas no Sheets</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>Por que uma planilha nova</li>
+            <li>O formato que o app espera</li>
+            <li>Copiar os lançamentos</li>
+            <li>Categorias e contas</li>
+            <li>Conferir o saldo</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          Muita gente já tem a planilha da família montada: contas, lançamentos,
+          categorias, fórmulas que só quem fez entende. Começar do zero é chato —
+          e ninguém quer perder anos de histórico pra testar um app.
+        </p>
+
+        <h2>1. Por que uma planilha nova</h2>
+        <p>
+          Por restrição da API do Google, o app não conecta diretamente numa
+          planilha que já existe no seu Drive. Em vez disso, ele cria uma
+          planilha nova, já com as abas e colunas no formato certo — e é pra
+          essa planilha que você copia os seus dados.
+        </p>
+        <p>
+          A sua planilha antiga continua intacta, do jeitinho que está. Ela vira
+          o seu arquivo histórico; a nova é onde o app trabalha.
+        </p>
+
+        <h2>2. O formato que o app espera</h2>
+        <p>
+          A planilha criada pelo app tem três abas. É esse formato que os seus
+          dados copiados precisam seguir:
+        </p>
+
+        <div class="sheet-structure">
+          <h4>📋 As três abas da planilha nova</h4>
+          <ul>
+            <li>Aba Lançamentos — colunas data, conta, valor, descrição, categoria,
+                orçamento, observação</li>
+            <li>Aba Categorias — colunas categoria e tipo (Renda, Preciso, Quero...)</li>
+            <li>Aba Contas — colunas conta, tipo, dia_fechamento, dia_vencimento,
+                limite</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>Valor negativo é saída, positivo é entrada. É essa convenção que
+                faz os resumos e os saldos baterem.</em>
+          </p>
+        </div>
+
+        <h2>3. Copiar os lançamentos</h2>
+        <p>
+          Com as duas planilhas abertas lado a lado, copie os lançamentos da
+          antiga pra aba Lançamentos da nova, alinhando cada coluna: data com
+          data, valor com valor, e assim por diante. Se a sua planilha antiga
+          separa entrada e saída em colunas diferentes, junte numa coluna só de
+          valor, com sinal negativo nas saídas.
+        </p>
+
+        <div class="example-box">
+          <h4>📁 Dicas pra cópia dar certo</h4>
+          <ul>
+            <li>Cole só os valores, sem fórmulas — o app lê os números, não as contas</li>
+            <li>Mantenha o cabeçalho da planilha nova como está</li>
+            <li>Não tem coluna de orçamento na antiga? Use o último dia do mês de
+                cada lançamento</li>
+            <li>Você não precisa trazer tudo: trazer os últimos meses já dá
+                histórico suficiente pra começar</li>
+          </ul>
+        </div>
+
+        <h2>4. Categorias e contas</h2>
+        <p>
+          A aba Categorias já vem preenchida com as categorias padrão do app,
+          cada uma com seu tipo (Renda, Preciso, Quero...). Se os lançamentos
+          copiados usam categorias suas, é só criar as que faltam — pelo app ou
+          direto na aba. E as
+          contas usadas nos lançamentos devem estar cadastradas na aba Contas —
+          é esse cadastro que diz pro app, por exemplo, que uma conta é cartão
+          de crédito e qual é o dia de fechamento da fatura.
+        </p>
+
+        <h2>5. Conferir o saldo</h2>
+        <p>
+          Depois de copiar, confira o saldo de cada conta no app com o saldo que
+          você conhece. Se não bater, quase sempre é uma destas três coisas:
+          lançamento que ficou pra trás na cópia, sinal trocado (saída como
+          positivo) ou o saldo inicial da conta, que na planilha nova entra como
+          um lançamento de categoria Saldo.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> a partir daí, a planilha nova é sua pra
+          customizar — suas próprias abas, fórmulas e dashboards podem morar nela,
+          ao lado das abas que o app usa.
+        </div>
+
+        <div class="post__faq">
+          <details>
+            <summary>Por que não conectar direto na minha planilha?</summary>
+            <p>
+              Por restrição da API do Google: o app só escreve em planilhas que
+              ele mesmo criou. Por isso o caminho é copiar os dados pra planilha
+              nova que ele cria pra você.
+            </p>
+          </details>
+          <details>
+            <summary>Perco meus lançamentos antigos?</summary>
+            <p>
+              Não. Eles continuam na sua planilha antiga, intacta — e os que você
+              copiar passam a viver também na nova, onde o app lê e lança.
+            </p>
+          </details>
+          <details>
+            <summary>Preciso copiar o histórico inteiro?</summary>
+            <p>
+              Não. Traga o período que fizer sentido pra você — os últimos meses
+              costumam bastar pra enxergar o padrão de gastos. O resto fica
+              guardado na planilha antiga.
+            </p>
+          </details>
+          <details>
+            <summary>E as minhas fórmulas e dashboards?</summary>
+            <p>
+              Você pode recriá-los na planilha nova, em abas suas. Só não altere
+              os nomes das abas e colunas que o app usa — é por eles que ele
+              encontra os dados.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Sua planilha, suas regras</h2>
+          <p>
+            Crie sua conta, deixe o app montar a planilha nova e traga seus dados
+            — sem perder nada e sem começar do zero.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="seus-dados-continuam-seus.html">← Seus dados continuam sendo seus</a>
+          <a href="as-categorias.html">Próximo: as categorias que organizam o ano →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

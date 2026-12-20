@@ -3,36 +3,62 @@
 /**
  * Hook para lidar com o callback do Google OAuth
  * Recebe o código de autorização e troca por tokens de acesso
+ *
+ * `state` (enviado pelo frontend no início do fluxo):
+ *   - `<userId>`                 → formato antigo; volta pra página de configuração
+ *   - `<userId>|<caminho>`       → volta pro caminho informado (ex.: `/onboarding.html`)
+ *
+ * O caminho é VALIDADO em `_onboarding-domain.js`: só passa se for interno ao
+ * site (nada de open redirect); qualquer outra coisa cai em `/dashboard/configuracao.html`.
+ *
+ * ⚠️ NADA sensível é logado aqui (code, client_secret, access/refresh token):
+ * o log do container é lido por quem tem acesso ao painel.
  */
 
 routerAdd("GET", "/google-oauth-callback", (c) => {
-  const code = c.requestInfo().query["code"];
-  const state = c.requestInfo().query["state"]; // pode conter o user_id
-  const error = c.requestInfo().query["error"];
+  // Regras do `state` (userId + destino) e do redirect: helper .js puro,
+  // carregado DENTRO do handler (AGENTS.md §6).
+  const onboarding = require(`${__hooks}/_onboarding-domain.js`);
+
+  const query = c.requestInfo().query || {};
+  const code = query["code"];
+  const error = query["error"];
+
+  // `state` = `<userId>` (formato antigo) ou `<userId>|<caminho interno>`.
+  // O destino é VALIDADO: qualquer coisa que não seja caminho do site cai no
+  // padrão (evita open redirect).
+  const state = onboarding.parseOAuthState(query["state"]);
+  const userId = state.userId;
+
+  const falhar = (motivo) => c.redirect(302, onboarding.montarRedirect(state.next, { error: motivo }));
 
   // Verificar se houve erro na autorização
   if (error) {
-    console.log("Erro na autorização Google:", error)
-    return c.redirect(302, "/dashboard/configuracao.html?error=" + encodeURIComponent(error))
+    console.log("[oauth] Erro na autorização Google:", error)
+    return falhar(String(error))
   }
 
   // Verificar se o código foi fornecido
   if (!code) {
-    console.log("Código de autorização não fornecido")
-    return c.redirect(302, "/dashboard/configuracao.html?error=" + encodeURIComponent("Código de autorização não fornecido"))
+    console.log("[oauth] Código de autorização não fornecido")
+    return falhar("Código de autorização não fornecido")
+  }
+
+  if (!userId) {
+    console.log("[oauth] State sem user_id")
+    return falhar("Autorização inválida. Tente novamente.")
   }
 
   try {
-    // Configurações OAuth (estas devem vir de variáveis de ambiente em produção)
-    const clientId = $os.getenv("GOOGLE_CLIENT_ID") || "SEU_CLIENT_ID.apps.googleusercontent.com"
-    const clientSecret = $os.getenv("GOOGLE_CLIENT_SECRET") || "SEU_CLIENT_SECRET"
-    const redirectUri = $os.getenv("GOOGLE_REDIRECT_URI") || "http://localhost:8090/google-oauth-callback"
+    // Configurações OAuth (variáveis de ambiente — NUNCA logar o secret)
+    const clientId = $os.getenv("GOOGLE_CLIENT_ID")
+    const clientSecret = $os.getenv("GOOGLE_CLIENT_SECRET")
+    const redirectUri = $os.getenv("GOOGLE_REDIRECT_URI")
 
-    console.log("Iniciando troca de código por tokens...")
-    console.log("Código recebido:", code);
-    console.log("Client ID:", clientId);
-    console.log("Client Secret:", clientSecret);
-    console.log("Redirect URI:", redirectUri);  
+    if (!clientId || !clientSecret || !redirectUri) {
+      console.log("[oauth] GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI não configurados")
+      return falhar("Integração com o Google não configurada no servidor")
+    }
 
     // Preparar dados para trocar código por tokens
     const tokenRequestBody = [
@@ -42,7 +68,6 @@ routerAdd("GET", "/google-oauth-callback", (c) => {
       `redirect_uri=${encodeURIComponent(redirectUri)}`,
       `grant_type=authorization_code`
     ].join('&')
-    console.log("Dados da requisição de token:", tokenRequestBody);
     
     // Fazer requisição para o endpoint de token do Google
     const tokenResponse = $http.send({
@@ -55,8 +80,9 @@ routerAdd("GET", "/google-oauth-callback", (c) => {
     })
 
     if (tokenResponse.statusCode !== 200) {
-      console.log("Erro ao trocar código por tokens:", tokenResponse.json)
-      return c.redirect(302, "/dashboard/configuracao.html?error=" + encodeURIComponent("Falha ao obter tokens do Google"))
+      const motivoGoogle = tokenResponse.json && (tokenResponse.json.error_description || tokenResponse.json.error)
+      console.log("[oauth] Erro ao trocar código por tokens:", tokenResponse.statusCode, motivoGoogle || "")
+      return falhar("Falha ao obter tokens do Google")
     }
 
     const tokenData = tokenResponse.json
@@ -64,20 +90,20 @@ routerAdd("GET", "/google-oauth-callback", (c) => {
     // Extrair tokens da resposta
     const accessToken = tokenData.access_token
     const refreshToken = tokenData.refresh_token
-    const expiresIn = tokenData.expires_in
     const scope = tokenData.scope
-    const tokenType = tokenData.token_type
 
-    // Log para debug (remover em produção)
-    console.log("Tokens recebidos do Google:")
-    console.log("Access Token:", accessToken)
-    console.log("Refresh Token:", refreshToken)
-    console.log("Expires In:", expiresIn)
-    console.log("Scope:", scope)
+    // ⚠️ NUNCA logar access_token / refresh_token / client_secret (o log do
+    // container é lido por qualquer um com acesso ao painel).
+    console.log("[oauth] Tokens obtidos. Escopo concedido:", scope || "(vazio)")
 
-    // Obter o usuário atual (assumindo que o state contém o user_id ou usar autenticação)
-    let userId = state
-    console.log("userId:", userId)
+    // O `state` vem do navegador: só aceita se o usuário EXISTIR (evita criar
+    // google_infos órfão com um user_id inventado).
+    try {
+      $app.findRecordById("users", userId)
+    } catch (e) {
+      console.log("[oauth] user_id do state não existe:", userId)
+      return falhar("Usuário não encontrado. Faça login e tente novamente.")
+    }
 
     // Buscar ou criar registro na coleção google_infos
     const googleInfosCollection = $app.findCollectionByNameOrId("google_infos")
@@ -95,6 +121,11 @@ routerAdd("GET", "/google-oauth-callback", (c) => {
       googleInfo = null
     }
 
+    if (!accessToken) {
+      console.log("[oauth] Resposta do Google sem access_token")
+      return falhar("Falha ao obter tokens do Google")
+    }
+
     if (googleInfo) {
       // Atualizar registro existente
       googleInfo.set("access_token", accessToken)
@@ -103,7 +134,7 @@ routerAdd("GET", "/google-oauth-callback", (c) => {
       }
       $app.save(googleInfo)
 
-      console.log("Tokens atualizados para usuário:", userId)
+      console.log("[oauth] Tokens atualizados para o usuário", userId)
     } else {
       // Criar novo registro
       const newGoogleInfo = new Record(googleInfosCollection)
@@ -114,14 +145,15 @@ routerAdd("GET", "/google-oauth-callback", (c) => {
       }
       $app.save(newGoogleInfo)
 
-      console.log("Novos tokens salvos para usuário:", userId)
+      console.log("[oauth] Novos tokens salvos para o usuário", userId)
     }
 
-    // Redirecionar para a página de configuração com sucesso
-    return c.redirect(302, "/dashboard/configuracao.html?success=true");
+    // Volta pra página que iniciou o fluxo (wizard de onboarding ou
+    // configuração) — o destino veio do `state` e já foi validado.
+    return c.redirect(302, onboarding.montarRedirect(state.next, { success: "true" }));
 
   } catch (error) {
-    console.log("Erro interno no processamento OAuth:", error)
-    return c.redirect(302, "/dashboard/configuracao.html?error=" + encodeURIComponent("Erro interno do servidor"))
+    console.log("[oauth] Erro interno no processamento:", error && error.message)
+    return falhar("Erro interno do servidor")
   }
 })

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orçamento é uma data, não um mês - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="No app, orçamento é a data que agrupa os lançamentos num card. Duas datas no mesmo mês são dois orçamentos diferentes — e é isso que deixa o painel mostrar a conta certa."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>Orçamento é uma data, não um mês</h1>
+        <p>
+          Se o orçamento fosse um mês, o card do dashboard mostraria o mês
+          inteiro — e você não conseguiria responder "quanto eu gastei até
+          agora?". Por isso o app agrupa por data.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 3 min de leitura</span>
+          <span>📌 Caso de uso: Entender o modelo do painel</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>O que o app chama de orçamento</li>
+            <li>Por que data e não mês</li>
+            <li>Como o app escolhe a data</li>
+            <li>A janela do painel</li>
+            <li>A ressalva honesta</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          "Meu orçamento de novembro" parece uma ideia boa até você precisar da
+          conta de meio mês. Se o mês é a unidade, o card mostra tudo junto: o
+          que já saiu, o que está previsto e o que ainda nem aconteceu. Aí o
+          card não responde nada.
+        </p>
+
+        <p>
+          No Planilha Eh Tudo, orçamento é uma data — a data que você dá ao
+          lançamento pra dizer a qual card ele pertence.
+        </p>
+
+        <h2>1. O que o app chama de orçamento</h2>
+        <p>
+          Toda linha da aba Lançamentos tem uma data de orçamento, separada da
+          data do lançamento. A data do lançamento diz QUANDO o dinheiro saiu; a
+          data de orçamento diz a QUAL card o lançamento pertence.
+        </p>
+
+        <div class="sheet-structure">
+          <h4>📅 As duas datas</h4>
+          <ul>
+            <li>Data — quando o dinheiro saiu (é o que aparece na lista e nos filtros
+                de período)</li>
+            <li>Orçamento — a data que agrupa o lançamento no card do painel</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>Normalmente as duas são iguais ou próximas. Elas se separam quando
+                você planeja um gasto: o lançamento fica sem data, mas com a data de
+                orçamento do período em que ele cai.</em>
+          </p>
+        </div>
+
+        <h2>2. Por que data e não mês</h2>
+        <p>
+          Porque data responde pergunta de mês melhor do que mês. Com orçamento
+          em datas, você pode ter dois cards no mesmo mês — um pro que já saiu e
+          outro pro que está previsto — e cada um mostra a sua conta.
+        </p>
+
+        <div class="example-box">
+          <h4>📊 Exemplo: novembro com duas datas de orçamento</h4>
+          <ul>
+            <li>30/10 — o que você já tinha lançado até o dia 30 de outubro</li>
+            <li>15/11 — o que entrou depois, no mesmo mês do calendário</li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em>São dois cards, dois totais, duas respostas. Se fosse por mês, os dois
+                seriam somados e o card de novembro não diria nada.</em>
+          </p>
+        </div>
+
+        <h2>3. Como o app escolhe a data</h2>
+        <p>
+          Você não precisa pensar nisso: o app sugere a data de orçamento no
+          formulário de lançamento. A regra é simples —
+        </p>
+
+        <ol>
+          <li>a primeira data de orçamento que ainda vai acontecer (a partir de
+              hoje)</li>
+          <li>se não houver nenhuma, a última que já existe</li>
+          <li>se nunca existiu nenhuma, o primeiro dia do mês de hoje</li>
+        </ol>
+
+        <p>
+          E dá pra mudar à mão — o campo de orçamento é um campo de data comum.
+          Se você quiser agrupar tudo o que pertence a um mês num card só, é só
+          usar o dia 1º.
+        </p>
+
+        <h2>4. A janela do painel</h2>
+        <p>
+          O painel destaca os cards do período em que você está — de cinco dias
+          antes até trinta e cinco dias depois de hoje. É uma janela de quarenta
+          dias, que cobre o mês que está virando e o começo do próximo.
+        </p>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> os cards fora dessa janela continuam visíveis no painel, só não são os
+          destaques. Um card de dois meses atrás não é o que você precisa agora.
+        </div>
+
+        <p>
+          E quando você clica num card, ele abre os detalhes: o total, as contas
+          que formam o card, as dez categorias que mais pesaram e o gráfico por
+          tipo.
+        </p>
+
+        <h2>5. A ressalva honesta</h2>
+        <p>
+          Um detalhe que costuma surpreender: o filtro de orçamento mostra
+          sempre a data completa ("30/11/2026"), e não o mês. É o que evita a
+          confusão de "30/11 e 15/11 são novembro, então por que são dois
+          cards?".
+        </p>
+
+        <ul>
+          <li>Duas datas no mesmo mês são dois orçamentos — cada uma com o seu card</li>
+          <li>Filtrar por orçamento não muda a visualização do lançamento, só o
+              conjunto que entra na conta</li>
+          <li>Um lançamento sem data de orçamento não entra no resumo de nenhum
+              período</li>
+        </ul>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> antes de reclamar do card, olhe a data de orçamento do lançamento.
+          Quase sempre o card está certo — o que confunde é o lançamento estar
+          em outra data.
+        </div>
+
+        <div class="post__faq">
+          <details>
+            <summary>Por que data e não mês?</summary>
+            <p>
+              Porque data responde a pergunta do meio do mês. Com datas, você pode
+              ter dois cards no mesmo mês — um do que já saiu e outro do que está
+              previsto — e cada um mostra a sua conta.
+            </p>
+          </details>
+          <details>
+            <summary>Quantos cards eu vou ver?</summary>
+            <p>
+              O painel destaca os do período de hoje até 35 dias à frente (com cinco
+              dias de folga atrás). Os cards fora dessa janela continuam lá, só não
+              são os destaques.
+            </p>
+          </details>
+          <details>
+            <summary>O que é a janela de quarenta dias?</summary>
+            <p>
+              É o período que o painel usa pra escolher os cards em destaque: de
+              cinco dias antes até trinta e cinco dias depois de hoje. Serve pra
+              cobrir o mês que está virando e o começo do próximo.
+            </p>
+          </details>
+          <details>
+            <summary>Como filtro por orçamento?</summary>
+            <p>
+              No filtro de orçamento da página de Lançamentos, escolhendo a data. A
+              lista e o resumo passam a considerar só os lançamentos daquela data.
+            </p>
+          </details>
+          <details>
+            <summary>Duas datas no mesmo mês viram o mesmo card?</summary>
+            <p>
+              Não. Cada data de orçamento é um card próprio — mesmo que as duas
+              caiam em novembro. É por isso que a tela mostra a data completa e não
+              o mês.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Um card por vez, com a conta certa</h2>
+          <p>
+            Cadastre o app e veja os seus lançamentos agrupados por data, do jeito
+            que faz sentido pra você.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="onde-gastei.html">← Onde eu gastei em novembro</a>
+          <a href="agente-conversa.html">Próximo: converse com o agente →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

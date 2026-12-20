@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Onde eu gastei em novembro - Planilha Eh Tudo</title>
+    <meta
+      name="description"
+      content="Filtre por conta, categoria, data de orçamento ou período, busque por qualquer palavra (inclusive suas anotações) e monte cards com as respostas que você quer ver."
+    />
+    <link rel="stylesheet" href="../css/main.css" />
+    <link rel="stylesheet" href="../css/pages/guia.css" />
+    <link rel="stylesheet" href="../css/pages/blog.css" />
+  </head>
+
+  <body class="post">
+    <nav>
+      <a href="/" class="brand">
+        <span>Planilha Eh Tudo</span>
+      </a>
+
+      <!-- responsive-->
+      <input id="bmenub" type="checkbox" class="show" />
+      <label for="bmenub" class="burger pseudo button">menu</label>
+
+      <div
+        class="menu user-menu"
+        id="menu-user"
+        role="menubar"
+        aria-label="Menu do usuário"
+      ></div>
+    </nav>
+
+    <header class="post__hero">
+      <div class="container">
+        <h1>Onde eu gastei em novembro</h1>
+        <p>
+          A pergunta de todo fim de mês: "quanto gastei, com o quê e em
+          qual conta?". Na planilha isso vira filtro, filtro e fórmula. No
+          app, vira uma busca, alguns filtros e os cards que você decide
+          montar.
+        </p>
+      </div>
+    </header>
+
+    <main class="section section-light">
+      <div class="container">
+        <div class="post__meta">
+          <span>⏱️ 4 min de leitura</span>
+          <span>📌 Caso de uso: fechar o mês, responder perguntas</span>
+          <span>🟢 Nível: fácil</span>
+        </div>
+
+        <div class="post__toc">
+          <h2>Neste guia</h2>
+          <ol>
+            <li>Buscar por qualquer palavra</li>
+            <li>Filtrar: conta, categoria, data e período</li>
+            <li>Os filtros aplicados (as "pills")</li>
+            <li>Meus cards: as respostas que você quer ver</li>
+            <li>O resumo do que você está olhando</li>
+          </ol>
+        </div>
+
+        <h2>O problema</h2>
+        <p>
+          "Onde foi meu dinheiro?" tem umas cinco versões: só na Nubank, só em
+          mercado, só na fatura que fecha dia 10, só no que ainda não
+          venceu, só nos últimos 30 dias. Na planilha, cada uma delas vira
+          uma fórmula diferente (e uma projeção nova). No app, são filtros.
+        </p>
+
+        <h2>1. Buscar por qualquer palavra</h2>
+        <p>
+          Na página de <strong>Lançamentos</strong>, o campo de busca olha
+          descrição, categoria, conta <em>e a observação</em>. Ou seja: se você
+          escreveu "com a Ana" na observação de uma compra de março, ela
+          aparece quando você busca "Ana".
+        </p>
+
+        <div class="example-box">
+          <h4>🔎 Buscas que funcionam</h4>
+          <ul>
+            <li><strong>"mercado"</strong> — todas as compras de mercado</li>
+            <li>
+              <strong>"Renegociado"</strong> — tudo o que você anotou como
+              renegociado
+            </li>
+            <li>
+              <strong>"Cartão Itaú"</strong> — tudo que saiu daquele cartão
+            </li>
+          </ul>
+        </div>
+
+        <h2>2. Filtrar: conta, categoria, data e período</h2>
+        <p>
+          Os filtros usam os mesmos nomes que aparecem nos seus lançamentos:
+        </p>
+
+        <div class="sheet-structure">
+          <ul>
+            <li>
+              <strong>Conta</strong> — "Cartão Itaú", "Carteira"…
+            </li>
+            <li><strong>Categoria</strong> — as que você usa de verdade</li>
+            <li>
+              <strong>Orçamento</strong> — a data que agrupa os lançamentos
+              (ex.: 30/11/2026)
+            </li>
+            <li>
+              <strong>Período</strong> — intervalo de datas (lançamento futuro, sem data, não entra nesse filtro)
+            </li>
+            <li>
+              <strong>Tipo</strong> — o que já aconteceu (consolidado) e o que
+              ainda está previsto (futuro)
+            </li>
+          </ul>
+        </div>
+
+        <div class="tip-box">
+          <strong>💡 Dica:</strong> o filtro de tipo é o que separa "gastos
+          de verdade" do que é só plano. Marcando só "consolidado", o resumo
+          abaixo da lista muda: são os gastos que já aconteceram.
+        </div>
+
+        <h2>3. Os filtros aplicados (as "pills")</h2>
+        <p>
+          Depois de filtrar, o app mostra embaixo do resumo quais filtros
+          estão ativos — com o rótulo escrito por extenso ("Orçamento: 30/11/2026",
+          "Conta: Cartão Itaú"). Isso evita o clássico "achei que estava
+          filtrado, mas não tava". E o resumo logo acima responde: quanto
+          entrou, quanto saiu e qual o saldo <strong>daquele conjunto</strong>.
+        </p>
+
+        <h2>4. Meus cards: as respostas que você quer ver</h2>
+        <p>
+          O dashboard tem uma área chamada <strong>Meus cards</strong>: você
+          monta os cards que quer ver, usando <strong>as mesmas opções de
+          filtro</strong> da página de Lançamentos (conta, categoria, orçamento,
+          busca, período e tipo).
+        </p>
+
+        <div class="sheet-structure">
+          <h4>💡 Cartões que valem a pena</h4>
+          <ul>
+            <li>
+              <strong>"Gasto na Nubank na fatura de 30/10"</strong> — conta +
+              data de orçamento
+            </li>
+            <li>
+              <strong>"Mercado nos últimos 30 dias"</strong> — categoria +
+              período
+            </li>
+            <li>
+              <strong>"O que eu disse que ia comprar"</strong> — busca +
+              somente futuros
+            </li>
+            <li>
+              <strong>"Quanto saiu da carteira em novembro"</strong> — conta +
+              período
+            </li>
+          </ul>
+          <p style="margin-top: 0.5rem">
+            <em
+              >O card nasce com o mesmo visual dos cards de conta: total,
+              subtotais e, ao tocar, os lançamentos que compõem o número.</em
+            >
+          </p>
+        </div>
+
+        <h2>5. O resumo do que você está olhando</h2>
+        <p>
+          Todo filtro tem um resumo próprio: receitas, despesas, saldo e
+          quantos lançamentos compõem aquilo. Com isso dá pra responder
+          "quanto gastei em transporte?" sem sair da tela — e, se quiser ir
+          fundo, o card te leva direto para os lançamentos que formam o
+          total.
+        </p>
+
+        <div class="sheet-structure">
+          <h4>📌 Duas coisas que surpreendem (e são normais)</h4>
+          <ul>
+            <li>
+              A lista mostra até <strong>100 lançamentos</strong> por vez — é o
+              limite de cada página. São os filtros que cortam a lista (e o
+              resumo conta com tudo que passou por eles, não só com os 100 da
+              tela)
+            </li>
+            <li>
+              As leituras ficam em cache por alguns segundos (para a navegação
+              ser rápida). Depois de lançar algo, toque em
+              <strong>Atualizar</strong> pra ver na hora
+            </li>
+          </ul>
+        </div>
+
+        <h2>O que ficou na sua planilha</h2>
+        <p>
+          Nada muda na planilha: os filtros e os cards são só leitura e recorte
+          do que já está na aba Lançamentos. Ou seja, o mesmo dado responde a
+          perguntas diferentes conforme o recorte — e você pode continuar
+          filtrando no Sheets, se quiser ir mais fundo.
+        </p>
+
+        <h2>Perguntas frequentes</h2>
+        <div class="post__faq">
+          <details>
+            <summary>Posso comparar dois meses?</summary>
+            <p>
+              Sim, mas o caminho natural é o período: filtre de 01/11 a 30/11,
+              veja o total, e depois filtre de 01/12 a 31/12. Se quiser
+              lado a lado com histórico, o app te manda pra planilha — lá
+              você faz a fórmula de comparação em uma vez.
+            </p>
+          </details>
+          <details>
+            <summary>Por que o total não bate com o que eu gastei?</summary>
+            <p>
+              Três motivos comuns: transferência entra e sai (não é gasto),
+              cartão de crédito não entra no saldo total (é dívida), e
+              lançamento sem data não entra no resumo do período. Os filtros
+              aplicados no topo da tela mostram exatamente qual conjunto você
+              está olhando.
+            </p>
+          </details>
+          <details>
+            <summary>Os cards do dashboard atualizam sozinhos?</summary>
+            <p>
+              Atualizam quando você recarrega a página ou toca em Atualizar. A
+              leitura é cacheada por alguns segundos, justamente para a
+              navegação não ficar lenta.
+            </p>
+          </details>
+          <details>
+            <summary>Dá pra achar um lançamento por uma anotação minha?</summary>
+            <p>
+              Dá. A busca olha também a coluna de observação — é o lugar
+              para guardar suas anotações ("paguei no Pix", "promoção", "com a
+              Ana") e reencontrar o lançamento depois.
+            </p>
+          </details>
+        </div>
+
+        <div class="post__cta">
+          <h2>Monte seus cards</h2>
+          <p>
+            Da próxima vez que a pergunta for "onde foi meu dinheiro?", a
+            resposta fica a um card de distância.
+          </p>
+          <a href="../registro.html" class="button primary large"
+            >Criar minha conta grátis</a
+          >
+        </div>
+
+        <div class="post__nav">
+          <a href="meu-saldo-nao-bate.html">← Meu saldo não bate</a>
+          <a href="orcamento-e-uma-data.html">Próximo: orçamento é uma data, não um mês →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-nav" role="navigation" aria-label="Links institucionais">
+          <ul class="footer-links">
+            <li><a href="./">Blog</a></li>
+            <li>
+              <a href="../primeiros-passos.html">Guia de Primeiros Passos</a>
+            </li>
+            <li><a href="../privacidade.html">Política de Privacidade</a></li>
+            <li><a href="../termos.html">Termos de Uso</a></li>
+            <li><a href="mailto:planilha@ehtudo.app">Contato</a></li>
+          </ul>
+        </div>
+        <p>&copy; 2026 Planilha Eh Tudo. Flexibilidade com velocidade.</p>
+        <p>
+          <small
+            >Produzido por
+            <a href="https://www.ehtudo.app">Eh!Tudo.app</a></small
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/index.ts"></script>
+  </body>
+</html>

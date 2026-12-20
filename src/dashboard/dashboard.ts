@@ -84,7 +84,10 @@ async function init(): Promise<void> {
   const configStatus = await checkConfiguration();
 
   if (!configStatus.isValid) {
-    showConfigurationRequired();
+    // Falta autorizar o Drive e/ou vincular a planilha: o wizard resolve em
+    // poucos passos. A tela de Configuração continua existindo pra trocar,
+    // desvincular ou revogar depois.
+    window.location.href = '/onboarding.html';
     return;
   }
 
@@ -126,41 +129,6 @@ async function checkConfiguration(): Promise<{ isValid: boolean }> {
   return {
     isValid: status.hasRefreshToken && status.hasSheetId
   };
-}
-
-/**
- * Mostra mensagem de configuração necessária
- */
-function showConfigurationRequired(): void {
-  const configBtn = document.getElementById('configIntegrationBtn');
-  if (configBtn) configBtn.style.display = '';
-
-  const summaryCards = document.getElementById('summaryCards');
-  if (summaryCards) summaryCards.style.display = 'none';
-
-  const rightCol = document.querySelector('.dashboard__col--right.details') as HTMLElement;
-  if (rightCol) rightCol.style.display = 'none';
-
-  const addBtn = document.getElementById('openEntryModal');
-  if (addBtn) addBtn.style.display = 'none';
-
-  const header = document.querySelector('.dashboard__header');
-  if (header && !document.getElementById('configMessage')) {
-    const p = document.createElement('p');
-    p.id = 'configMessage';
-    p.style.marginTop = '1rem';
-    p.textContent = 'Integração com Google não configurada. Clique em "Configurar Integração" para continuar.';
-    header.appendChild(p);
-
-    // Adiciona botão de configuração
-    const button = document.createElement('a');
-    button.href = '/dashboard/configuracao.html';
-    button.className = 'button primary';
-    button.style.marginTop = '1rem';
-    button.style.display = 'inline-block';
-    button.textContent = '⚙️ Configurar Integração';
-    header.appendChild(button);
-  }
 }
 
 /**

@@ -75,26 +75,10 @@ export const DASHBOARD_LANCAMENTOS_URL: string = isDev
   : '/dashboard/lancamentos.html'
 
 /**
- * URL da página de Categorias do dashboard.
- */
-export const DASHBOARD_CATEGORIAS_URL: string = isDev
-  ? 'http://localhost:5173/dashboard/categorias.html'
-  : '/dashboard/categorias.html'
-
-/**
- * URL da página de Contas do dashboard (registro de contas + faturas do
- * cartão de crédito — PRD-014).
- */
-export const DASHBOARD_CONTAS_URL: string = isDev
-  ? 'http://localhost:5173/dashboard/contas.html'
-  : '/dashboard/contas.html'
-
-/**
  * URL do PWA (compartilhar entre apps: "abrir no celular").
  * - Dev: `http://localhost:5174/pwa/`
  * - Prod: relativo (`/pwa/`)
- */
-export const DASHBOARD_CELULAR_URL: string = isDev
+ */export const DASHBOARD_CELULAR_URL: string = isDev
   ? 'http://localhost:5174/pwa/'
   : '/pwa/'
 
@@ -128,11 +112,19 @@ const PB_CUSTOM_ENDPOINTS = [
   '/edit-sheet-entry',
   '/delete-sheet-entry',
   '/get-sheet-entries',
+  '/get-dashboard-data',
+  '/get-dashboard-details',
   '/get-sheet-categories',
   '/get-sheet-categories-complete',
   '/post-categories',
+  '/get-contas',
+  '/post-contas',
+  '/ensure-contas-tab',
+  '/get-card-invoices',
+  '/agent-context',
   '/analyze-upload',
   '/analyze-chat',
+  '/agent-chat',
 ] as const
 
 export type PocketBaseEndpoint = (typeof PB_CUSTOM_ENDPOINTS)[number]

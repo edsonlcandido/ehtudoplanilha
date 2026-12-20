@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import HelloWorld from './HelloWorld.vue'
 import { useRouter } from 'vue-router'
 import pb from '../pocketbase' // Import PocketBase instance
 import { ref, onMounted, onUnmounted, computed } from 'vue'
@@ -8,22 +7,8 @@ import CartaoItem from './CartaoItem.vue'
 import EntryModal from './EntryModal.vue'
 import ChatFAB from './ChatFAB.vue'
 import type { CartaoData } from '../types'
-import {
-  DASHBOARD_URL,
-  DASHBOARD_LANCAMENTOS_URL,
-  DASHBOARD_CATEGORIAS_URL,
-  DASHBOARD_CONTAS_URL,
-  DASHBOARD_CELULAR_URL,
-} from '../config'
 
 const router = useRouter()
-
-// Navigation URLs (derivadas em config.ts baseado em import.meta.env.DEV)
-const dashboardUrl = DASHBOARD_URL
-const lancamentosUrl = DASHBOARD_LANCAMENTOS_URL
-const categoriasUrl = DASHBOARD_CATEGORIAS_URL
-const contasUrl = DASHBOARD_CONTAS_URL
-const celularUrl = DASHBOARD_CELULAR_URL
 
 // PWA Install related states
 const deferredPrompt = ref<any>(null)
@@ -588,6 +573,16 @@ const appVersion = import.meta.env.APP_VERSION || ''
       <p class="page-description">Essa é nossa extensão para celular onde é possível enviar comprovantes, incluir lançamentos em linguagem natural usando
         agentes de IA.</p>
 
+      <!-- Sessão de chat com o agente (página /agent) -->
+      <router-link to="/agent" class="agent-entry">
+        <span class="agent-entry-icon" aria-hidden="true">🤖</span>
+        <span class="agent-entry-text">
+          <strong>Falar com o agente</strong>
+          <small>Abrir a sessão de chat</small>
+        </span>
+        <span class="agent-entry-arrow" aria-hidden="true">›</span>
+      </router-link>
+
 
 
       <div v-if="isSharedContentPresent()" class="shared-content-card">
@@ -685,30 +680,6 @@ const appVersion = import.meta.env.APP_VERSION || ''
       </div>
     </template>
   </div>
-
-  <!-- Bottom Navigation Menu -->
-  <nav class="bottom-nav">
-    <a :href="dashboardUrl" class="nav-link" title="Dashboard">
-      <span class="nav-icon">🏠</span>
-      <span class="nav-text">Dashboard</span>
-    </a>
-    <a :href="lancamentosUrl" class="nav-link" title="Lançamentos">
-      <span class="nav-icon">📋</span>
-      <span class="nav-text">Lançamentos</span>
-    </a>
-    <a :href="categoriasUrl" class="nav-link" title="Categorias">
-      <span class="nav-icon">🏷️</span>
-      <span class="nav-text">Categorias</span>
-    </a>
-    <a :href="contasUrl" class="nav-link" title="Contas">
-      <span class="nav-icon">🏦</span>
-      <span class="nav-text">Contas</span>
-    </a>
-    <a :href="celularUrl" class="nav-link active" title="Celular">
-      <span class="nav-icon">📱</span>
-      <span class="nav-text">Celular</span>
-    </a>
-  </nav>
 </template>
 
 <style scoped>
@@ -1051,6 +1022,45 @@ const appVersion = import.meta.env.APP_VERSION || ''
   margin-top: 0.5rem;
 }
 
+/* Atalho pra sessão de chat com o agente (/agent) */
+.agent-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  margin-bottom: 1.5rem;
+  background-color: var(--color-card-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text-dark);
+  text-decoration: none;
+}
+
+.agent-entry:hover {
+  border-color: var(--color-primary);
+  text-decoration: none;
+}
+
+.agent-entry-icon {
+  font-size: 1.5rem;
+}
+
+.agent-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1;
+}
+
+.agent-entry-text small {
+  color: var(--color-text-light);
+}
+
+.agent-entry-arrow {
+  color: var(--color-primary);
+  font-size: 1.25rem;
+}
+
 /* Responsive adjustments */
 @media (min-width: 768px) {
   .home-page {
@@ -1060,67 +1070,5 @@ const appVersion = import.meta.env.APP_VERSION || ''
   .page-title {
     font-size: 2.25rem;
   }
-}
-</style>
-
-<style>
-/* Global styles for bottom nav (not scoped) */
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  width: 100%;
-  height: 70px;
-  background-color: var(--color-card-background);
-  border-top: 1px solid var(--color-border);
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  /* 5 itens (Dashboard | Lançamentos | Categorias | Contas | Celular):
-     o gap é apertado pra caber em tela de 375px sem estourar */
-  gap: 0.25rem;
-  z-index: 9999;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
-  padding: 0.5rem 0;
-  box-sizing: border-box;
-}
-
-.bottom-nav .nav-link {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0.4rem 0.25rem;
-  text-decoration: none;
-  color: var(--color-text-light);
-  transition: color 0.2s ease, background-color 0.2s ease;
-  border-radius: 8px;
-  width: 64px;
-  height: 56px;
-  flex-shrink: 0;
-}
-
-.bottom-nav .nav-icon {
-  font-size: 1.5rem;
-  display: block;
-}
-
-.bottom-nav .nav-text {
-  font-size: 0.7rem;
-  font-weight: 500;
-  white-space: nowrap;
-  line-height: 1;
-}
-
-.bottom-nav .nav-link:hover {
-  color: var(--color-primary);
-  background-color: rgba(59, 130, 246, 0.1);
-}
-
-.bottom-nav .nav-link.active {
-  color: var(--color-primary);
-  background-color: rgba(59, 130, 246, 0.15);
 }
 </style>
