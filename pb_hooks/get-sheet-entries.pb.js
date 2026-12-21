@@ -20,6 +20,8 @@
  *   - dataInicio   str  "YYYY-MM-DD"
  *   - dataFim      str  "YYYY-MM-DD"
  *   - tipo         str  'todos' (default) | 'consolidado' | 'futuro' | 'nenhum'
+ *   - tipoCategoria str tipo da categoria da aba Categorias
+ *                          ('QUERO' | 'PRECISO' | 'RENDA' | ...; case-insensitive)
  *   - sort         str  'original' (default) | 'date' | 'budget_date'
  *   - hoje         str  "YYYY-MM-DD" dia local do cliente (define as datas-chave
  *                            sugeridas nos formulários). Sem ele, usa o dia do
@@ -117,7 +119,7 @@ routerAdd('GET', '/get-sheet-entries', (c) => {
         meta: meta,
         resumo: { receitas: 0, despesas: 0, saldo: 0, count: 0 },
         filtros: {
-          q: '', conta: '', categoria: '', orcamento: '',
+          q: '', conta: '', categoria: '', tipoCategoria: '', orcamento: '',
           dataInicio: '', dataFim: '', tipo: 'todos', sort: 'original',
           ativos: []
         }
@@ -133,10 +135,19 @@ routerAdd('GET', '/get-sheet-entries', (c) => {
       dataInicio: query.dataInicio ? String(query.dataInicio) : '',
       dataFim: query.dataFim ? String(query.dataFim) : '',
       tipo: query.tipo ? String(query.tipo) : 'todos',
+      tipoCategoria: query.tipoCategoria ? String(query.tipoCategoria) : '',
       sort: query.sort ? String(query.sort) : 'original'
     };
 
-    const filtered = domain.applyFilters(allEntries, filtros);
+    // O filtro por tipo de categoria (QUERO/PRECISO/...) precisa do mapa
+    // categoria -> tipo da aba Categorias; so le a aba quando o filtro vem.
+    let categoriasCompletas = [];
+    if (filtros.tipoCategoria) {
+      const catResult = gsheets.getCategoriasCompletas(googleInfo, { fresh: fresh });
+      categoriasCompletas = catResult.ok ? catResult.categorias : [];
+    }
+
+    const filtered = domain.applyFilters(allEntries, filtros, categoriasCompletas);
     const sorted = domain.sortEntries(filtered, filtros.sort);
 
     // O resumo é a última camada da pilha de filtros: soma exatamente o que
