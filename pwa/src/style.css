@@ -26,6 +26,17 @@ body {
   color: var(--color-text-dark);
 }
 
+/*
+ * Reserva o espaço da barra de rolagem vertical SEMPRE.
+ *
+ * Sem isso, rolar (ou a página crescer quando um card é selecionado) faz a
+ * barra aparecer/desaparecer e o viewport muda de largura -> o layout reflowa
+ * e a tela "pula" de tamanho. Com a reserva fixa, a largura nunca muda.
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
 #app {
   min-height: 100vh;
   display: flex;

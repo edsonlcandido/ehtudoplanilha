@@ -189,6 +189,16 @@ const isLoggedIn = computed(() => {
 .app-content {
   flex-grow: 1;
   padding: 1rem;
+  /*
+   * Largura FIXA (não fit-content): como `.app-content` é um item de um
+   * flex-column, o `margin: 0 auto` do desktop desliga o `stretch` e a caixa
+   * passa a se dimensionar pelo CONTEÚDO. Aí a largura mudava a cada clique
+   * num card de orçamento (o card selecionado cresce e a barra de rolagem
+   * aparece) — a tela encolhia e depois voltava a crescer sozinha.
+   * Com `width: 100%` + `box-sizing: border-box` a largura fica estável.
+   */
+  width: 100%;
+  box-sizing: border-box;
   /* Adjust max-width for larger screens if needed, but start full-width for mobile */
 }
 

@@ -101,6 +101,14 @@ ehtudoplanilha/
 - **Build**: `pwa/pwa/` → copiado para `pb_public/pwa/` pelo Dockerfile
 - **Dev**: roda em `:5174` (porta fixa), proxy `/api` e os 30 custom
   endpoints do PB → PB em `:8090` (vide `vite.config.js`)
+- **Shell com largura FIXA**: `.app-content` (`App.vue`) tem `width: 100%` +
+  `box-sizing: border-box` e o `html` (`style.css`) tem
+  `scrollbar-gutter: stable`. **NÃO remover nenhum dos dois**: `.app-content`
+  é item de um flex-column, então o `margin: 0 auto` do desktop desliga o
+  `stretch` e a caixa passa a ser **fit-content** — a largura virava
+  dependente do conteúdo e clicar num card de orçamento (que cresce e rola a
+  página) fazia a tela **encolher e depois crescer sozinha** no desktop
+  (corrigido em 2026-12-19, branch `fix/pwa-dashboard-cards-click`).
 
 #### Migração das telas do dashboard para dentro do PWA
 
@@ -1631,6 +1639,7 @@ Frontend faz **DOIS POSTs** sequenciais em `/append-entry`:
 | **`$os.dirFS` (minúsculo)** | O binding do JSVM é `$os.dirFS(dir)`. `$os.DirFS` não existe → `TypeError` → 400. |
 | **`$apis.static` usa o wildcard** | O handler do PB resolve o arquivo pelo **parâmetro `{path...}` da rota**, não pela URL. Rota sem wildcard → 404/301 errado. |
 | **`pwa/pwa/` commitado** | Output do build do PWA. Commitado pra rodar dev sem buildar, mas em prod o Dockerfile regenera. |
+| **Largura do shell do PWA** | `.app-content` é item de um flex-column: com `margin: 0 auto` a largura vira **fit-content** (depende do conteúdo) e a tela "pula" de largura quando um card de orçamento é clicado. Fix: `width: 100%` + `box-sizing: border-box` em `.app-content` e `scrollbar-gutter: stable` no `html` (a barra de rolagem também não pode mudar a largura do viewport). |
 | **Excel Serial** | Desde 2026-11-25 o **backend converte e devolve o DTO pronto** (`dataLabel`, `dataInput`, `orcamentoSerial`...). Frontend não converte mais nada (§6.1). |
 | **Orçamento = DATA** | O orçamento é a **data-chave** (serial do dia). **Não existe chave de mês "MM/YYYY"** — nem no DTO, nem nos filtros, nem nas agregações. Duas datas no mesmo mês são DOIS orçamentos. Antes de 2026-11-25 a coluna Orçamento usava `excelSerialToMonthLabel` e mostrava "11/2026" — não voltar atrás disso. |
 | **`hoje` do cliente** | Toda chamada que dependa de "hoje" manda `hoje=YYYY-MM-DD` (dia local). O fuso do servidor não pode decidir data-chave nem intervalo. |
