@@ -260,14 +260,22 @@ function renderContas(): void {
   const container = document.getElementById('contasContainer');
   if (!container) return;
 
+  const addCardHTML = `
+    <button class="contas__add-card" data-action="add">
+      <span class="contas__add-card-icon">➕</span>
+      <span>Nova Conta</span>
+    </button>
+  `;
+
   if (state.contas.length === 0) {
-    container.innerHTML = `
+    container.innerHTML = addCardHTML + `
       <div class="contas__empty" style="grid-column: 1 / -1;">
         <div class="contas__empty-icon">🏦</div>
         <p class="contas__empty-text">Nenhuma conta cadastrada</p>
         <p>Clique em "Nova Conta" para adicionar a primeira.</p>
       </div>
     `;
+    setupActionHandlers();
     return;
   }
 
@@ -303,14 +311,7 @@ function renderContas(): void {
     </div>
   `).join('');
 
-  const addCardHTML = `
-    <button class="contas__add-card" data-action="add">
-      <span class="contas__add-card-icon">➕</span>
-      <span>Nova Conta</span>
-    </button>
-  `;
-
-  container.innerHTML = cardsHTML + addCardHTML;
+  container.innerHTML = addCardHTML + cardsHTML;
 
   setupActionHandlers();
 }
@@ -1061,11 +1062,6 @@ async function init(): Promise<void> {
         refreshBtn.innerHTML = originalText;
       }
     });
-  }
-
-  const addBtn = document.getElementById('addContaBtn');
-  if (addBtn) {
-    addBtn.addEventListener('click', openAddModal);
   }
 
   const createTabBtn = document.getElementById('createTabBtn');
