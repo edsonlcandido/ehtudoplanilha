@@ -11,6 +11,14 @@
   --color-hover-blue: #2563EB; /* Darker blue for hover states */
   --color-hover-green: #059669; /* Darker green for hover states */
   --color-hover-red: #DC2626; /* Darker red for hover states */
+
+  /*
+   * Altura do menu inferior (`BottomNav`). Ele é `position: fixed`, ou seja,
+   * flutua POR CIMA do conteúdo: as telas que usam a altura inteira da
+   * janela (o chat do Agente) precisam reservar esse espaço pra não
+   * esconder o campo de texto atrás do menu.
+   */
+  --bottom-nav-height: 70px;
 }
 
 /* Base styles for a mobile-first approach */
@@ -38,7 +46,15 @@ html {
 }
 
 #app {
+  /*
+   * `100dvh` (altura dinâmica) em vez de `100vh`: no celular a janela real
+   * encolhe quando a barra de endereço some ou o teclado abre. Com `100vh` o
+   * app ficaria mais alto que a área visível e o campo de texto (tela do
+   * Agente) ficaria escondido embaixo do teclado. O `100vh` fica como
+   * fallback para navegadores sem `dvh`.
+   */
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }

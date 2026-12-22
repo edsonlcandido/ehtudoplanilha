@@ -14,6 +14,7 @@ import { ref, nextTick, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import pb, { renewSessionIfNeeded } from '../pocketbase'
 import { renderMarkdown } from '../utils/markdown'
+import { lerConversa, salvarConversa, limparConversa } from '../services/agent-cache'
 
 interface Mensagem {
   id: number
@@ -50,6 +51,9 @@ const lista = ref<HTMLElement | null>(null)
 /**
  * 1ª mensagem, enviada automaticamente ao abrir a página — o usuário NÃO
  * vê o que foi enviado, só a resposta do agente.
+ *
+ * ⚠️ Só é enviada quando NÃO há conversa em cache (ver `onMounted`): com o
+ * cache do dia, abrir o chat não chama o backend.
  */
 const MENSAGEM_INICIAL = 'Olá se apresente e me mostre o que você pode fazer.'
 
@@ -68,6 +72,24 @@ const temMensagemDoUsuario = computed(() =>
 
 let proximoId = 1
 
+/**
+ * Usuário dono da conversa — a chave do cache. Duas contas no mesmo aparelho
+ * não compartilham a mesma conversa.
+ */
+const userIdAtual = (): string => pb.authStore.record?.id || 'anon'
+
+/**
+ * Grava a conversa do dia no dispositivo — assim a próxima abertura do chat
+ * restaura a tela sem chamar o backend.
+ */
+const salvarCache = () => {
+  salvarConversa(
+    userIdAtual(),
+    conversationId.value,
+    mensagens.value.map((m) => ({ id: m.id, papel: m.papel, texto: m.texto }))
+  )
+}
+
 const rolarParaFim = async () => {
   await nextTick()
   if (lista.value) {
@@ -81,6 +103,9 @@ const novaConversa = () => {
   conversationId.value = ''
   erro.value = null
   texto.value = ''
+  // "Nova conversa" descarta o cache do dia: a próxima abertura do chat já
+  // começa do zero (com o agente se apresentando de novo).
+  limparConversa(userIdAtual())
 }
 
 /** Mensagem de erro amigável a partir do erro do SDK. */
@@ -124,12 +149,23 @@ const enviar = async (opcoes?: { oculto?: boolean; mensagem?: string }) => {
       // 401 = o token da sessão foi recusado. Tenta renovar o token e reenvia
       // UMA vez (o `authRefresh()` do PocketBase só funciona com o token ainda
       // válido — com o token morto o usuário precisa entrar de novo).
-      if (e?.status !== 401) throw e
+      if (e?.status === 401) {
+        const renovou = await renewSessionIfNeeded(true)
+        if (!renovou) throw e
 
-      const renovou = await renewSessionIfNeeded(true)
-      if (!renovou) throw e
+        resposta = await pb.send('/agent-chat', { method: 'POST', body: corpo })
+      } else if (e?.status >= 400 && e?.status < 500 && corpo.conversation) {
+        // O agente não reconhece mais a conversa (a memória dele reiniciou no
+        // n8n). Começa uma conversa NOVA e tenta de novo, UMA vez — senão o
+        // chat ficava travado num erro que não tinha recuperação.
+        console.warn('[Agente] Conversa não reconhecida pelo agente — começando outra:', e?.status)
+        conversationId.value = ''
+        limparConversa(userIdAtual())
 
-      resposta = await pb.send('/agent-chat', { method: 'POST', body: corpo })
+        resposta = await pb.send('/agent-chat', { method: 'POST', body: { message: msg } })
+      } else {
+        throw e
+      }
     }
 
     const reply = typeof resposta?.reply === 'string' ? resposta.reply.trim() : ''
@@ -148,6 +184,10 @@ const enviar = async (opcoes?: { oculto?: boolean; mensagem?: string }) => {
       texto: reply,
       html: renderMarkdown(reply)
     })
+
+    // Conversa do dia salva no dispositivo: a próxima abertura do chat
+    // restaura a tela sem chamar o backend.
+    salvarCache()
   } catch (e: any) {
     console.error('[Agente] erro ao enviar mensagem:', e?.status, e?.message)
     erro.value = mensagemDeErro(e)
@@ -172,9 +212,28 @@ const enviarSugestao = (sugestao: string) => {
   enviar()
 }
 
-onMounted(() => {
-  // Ao abrir a página o agente já se apresenta — sem mostrar a pergunta.
-  enviar({ oculto: true, mensagem: MENSAGEM_INICIAL })
+onMounted(async () => {
+  // Cache do dia: a conversa volta como estava e o backend NÃO é chamado.
+  const cache = lerConversa(userIdAtual())
+  if (cache) {
+    mensagens.value = cache.mensagens.map((m) => ({
+      id: m.id,
+      papel: m.papel,
+      texto: m.texto,
+      // O cache guarda só o texto: o HTML é re-renderizado na hora
+      // (mesmo caminho do `marked` + DOMPurify da resposta ao vivo).
+      html: m.papel === 'agent' ? renderMarkdown(m.texto) : undefined,
+    }))
+    conversationId.value = cache.conversationId
+    proximoId = cache.mensagens.reduce((maior, m) => Math.max(maior, m.id), 0) + 1
+    conectando.value = false
+    await rolarParaFim()
+    return
+  }
+
+  // Sem cache (primeira vez do dia, ou "Nova conversa"): o agente se
+  // apresenta — sem mostrar a pergunta.
+  await enviar({ oculto: true, mensagem: MENSAGEM_INICIAL })
 })
 </script>
 
@@ -258,8 +317,21 @@ onMounted(() => {
 .agent-page {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 4.5rem);
-  min-height: 320px;
+  /*
+   * Altura CHEIA, sem "chutar" a altura do cabeçalho do app: a coluna cresce
+   * até o fim do espaço que o shell deixa (`.app-content` já desconta o menu
+   * inferior — ver `App.vue`). Assim a lista de mensagens rola por dentro e o
+   * campo de texto fica pinado no rodapé, ACIMA do menu de navegação.
+   */
+  flex: 1;
+  min-height: 0;
+  /*
+   * `width: 100%` + `max-width`: como `.app-content` agora é flex column, o
+   * `margin: 0 auto` desligaria o `stretch` e a caixa viraria fit-content
+   * (a largura passaria a depender do conteúdo).
+   */
+  width: 100%;
+  box-sizing: border-box;
   max-width: 720px;
   margin: 0 auto;
 }
@@ -299,6 +371,12 @@ onMounted(() => {
 
 .agent-messages {
   flex: 1;
+  /*
+   * `min-height: 0`: sem isso o tamanho mínimo automático do flex item (a
+   * altura do conteúdo) estica a página inteira e o campo de texto acaba
+   * embaixo do menu de navegação.
+   */
+  min-height: 0;
   overflow-y: auto;
   padding: 1rem 0;
   display: flex;

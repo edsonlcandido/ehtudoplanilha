@@ -56,7 +56,7 @@ const isAtivo = (caminho: string) => route.path === caminho
   left: 0;
   right: 0;
   width: 100%;
-  height: 70px;
+  height: var(--bottom-nav-height);
   background-color: var(--color-card-background);
   border-top: 1px solid var(--color-border);
   display: flex;

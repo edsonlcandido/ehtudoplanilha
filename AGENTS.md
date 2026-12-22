@@ -109,6 +109,35 @@ ehtudoplanilha/
   dependente do conteúdo e clicar num card de orçamento (que cresce e rola a
   página) fazia a tela **encolher e depois crescer sozinha** no desktop
   (corrigido em 2026-12-19, branch `fix/pwa-dashboard-cards-click`).
+- **Tela do Agente com altura DEFINIDA**: o `BottomNav` é `position: fixed`
+  (70px, token `--bottom-nav-height`), então ele flutua POR CIMA do conteúdo.
+  A rota `/agent` (chat) recebe duas classes no `App.vue`:
+  `.app-container--agent` (`height: 100dvh` + `overflow: hidden` — sem altura
+  DEFINIDA o container cresce com o conteúdo e a conversa longa empurrava o
+  campo de texto para baixo do menu) e `.app-content--agent` (flex column +
+  `min-height: 0` + `padding-bottom` que reserva a altura do menu).
+  **NÃO voltar a usar `height: calc(100dvh - 4.5rem)` na `.agent-page`**: o
+  "4.5rem" chutava a altura do cabeçalho e não descontava o menu. Medido em
+  2026-12-22: o campo termina 8px acima do menu, com a lista rolando por
+  dentro (branch `fix/pwa-agent-input-acima-da-nav`).
+- **`100dvh` no shell**: `#app` (`style.css`) e `#app-container` (`App.vue`)
+  usam `min-height: 100vh` + `min-height: 100dvh` (fallback). Com só `100vh`
+  o app fica mais alto que a área visível no celular (barra de endereço /
+  teclado) e o campo de texto do Agente fica escondido.
+- **Cache da conversa do Agente (por DIA)**: `pwa/src/services/agent-cache.ts`
+  guarda a conversa do chat no `localStorage` **do dispositivo**, com a chave
+  por usuário (`agentChat:<id do user>`). Regras:
+  - abrir o chat no mesmo dia → restaura a conversa e **não** chama
+    `POST /agent-chat` (a mensagem de apresentação só sai quando não há
+    cache);
+  - virou o dia → o cache é descartado e o agente se apresenta de novo;
+  - "Nova conversa" → limpa o cache na hora;
+  - o `conversationId` (memória do agente no n8n) é guardado junto — se o
+    agente não reconhece mais a conversa (memória reiniciou no n8n), o app
+    começa uma conversa nova e tenta de novo **uma vez**.
+  ⚠️ O cache guarda só o **texto** das mensagens: o HTML é re-renderizado na
+  hora (`marked` + DOMPurify). Limite de 80 mensagens (a conversa inteira
+  continua no n8n).
 
 #### Migração das telas do dashboard para dentro do PWA
 
@@ -1642,6 +1671,7 @@ Frontend faz **DOIS POSTs** sequenciais em `/append-entry`:
 | **`$apis.static` usa o wildcard** | O handler do PB resolve o arquivo pelo **parâmetro `{path...}` da rota**, não pela URL. Rota sem wildcard → 404/301 errado. |
 | **`pwa/pwa/` commitado** | Output do build do PWA. Commitado pra rodar dev sem buildar, mas em prod o Dockerfile regenera. |
 | **Largura do shell do PWA** | `.app-content` é item de um flex-column: com `margin: 0 auto` a largura vira **fit-content** (depende do conteúdo) e a tela "pula" de largura quando um card de orçamento é clicado. Fix: `width: 100%` + `box-sizing: border-box` em `.app-content` e `scrollbar-gutter: stable` no `html` (a barra de rolagem também não pode mudar a largura do viewport). |
+| **Menu fixo por cima do conteúdo** | O `BottomNav` é `position: fixed` (70px): ele **flutua sobre** o conteúdo, não empurra ele. Qualquer tela de altura cheia precisa reservar a altura dele (`--bottom-nav-height` + `env(safe-area-inset-bottom)`) — foi assim que o campo de texto do Agente sumiu atrás do menu (2026-12-22). E o container precisa de altura **definida** (`height`, não só `min-height`): com `min-height` a altura fica indeterminada e o container cresce junto com o conteúdo, levando o campo de texto para baixo do menu quando a conversa é longa. |
 | **Excel Serial** | Desde 2026-11-25 o **backend converte e devolve o DTO pronto** (`dataLabel`, `dataInput`, `orcamentoSerial`...). Frontend não converte mais nada (§6.1). |
 | **Orçamento = DATA** | O orçamento é a **data-chave** (serial do dia). **Não existe chave de mês "MM/YYYY"** — nem no DTO, nem nos filtros, nem nas agregações. Duas datas no mesmo mês são DOIS orçamentos. Antes de 2026-11-25 a coluna Orçamento usava `excelSerialToMonthLabel` e mostrava "11/2026" — não voltar atrás disso. |
 | **`hoje` do cliente** | Toda chamada que dependa de "hoje" manda `hoje=YYYY-MM-DD` (dia local). O fuso do servidor não pode decidir data-chave nem intervalo. |
