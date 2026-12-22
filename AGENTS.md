@@ -531,7 +531,9 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 `limit` (100 default, 0 = todas), `offset`, `q`, `conta`, `categoria`,
 `orcamento` (serial da data-chave: "45991" — aceita também "30/11/2025" e
 "2025-11-30"), `dataInicio`, `dataFim` (`YYYY-MM-DD`),
-`tipo` (`todos|consolidado|futuro|nenhum`), `sort` (`original|date|budget_date`),
+`tipo` (`todos|consolidado|futuro|nenhum`), `tipoCategoria`
+(`QUERO|PRECISO|RENDA|...`, tipo da categoria na aba Categorias —
+case-insensitive; nao confundir com `tipo`), `sort` (`original|date|budget_date`),
 `hoje` (`YYYY-MM-DD`, dia local do cliente), `fresh=1` (ignora o cache do
 servidor).
 

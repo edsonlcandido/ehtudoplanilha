@@ -633,6 +633,26 @@ check('filtro por tipo (consolidado/futuro) funciona', () => {
   assert.ok(consolidados.every((e) => !e.isFuturo));
 });
 
+check('filtro por tipo de categoria (QUERO/PRECISO) usa o mapa da aba Categorias', () => {
+  const categoriasCompletas = [
+    { categoria: 'Alimentação', tipo: 'PRECISO' },
+    { categoria: 'Lazer', tipo: 'QUERO' },
+    { categoria: 'Salário', tipo: 'RENDA' }
+  ];
+  const quero = domain.applyFilters(normalized, { tipoCategoria: 'quero' }, categoriasCompletas);
+  assert.ok(quero.length > 0);
+  assert.ok(quero.every((e) => e.categoria === 'Lazer'));
+  const preciso = domain.applyFilters(normalized, { tipoCategoria: 'PRECISO' }, categoriasCompletas);
+  assert.ok(preciso.every((e) => e.categoria === 'Alimentação'));
+  assert.equal(domain.applyFilters(normalized, { tipoCategoria: 'QUERO' }).length, 0);
+  const queroFuturo = domain.applyFilters(
+    normalized, { tipoCategoria: 'QUERO', tipo: 'futuro' }, categoriasCompletas
+  );
+  assert.ok(queroFuturo.every((e) => e.isFuturo && e.categoria === 'Lazer'));
+  const ativos = domain.buildActiveFilters({ tipoCategoria: 'quero' }, { orcamentos: [] });
+  assert.deepEqual(ativos, [{ tipo: 'tipoCategoria', rotulo: 'Tipo', valor: 'QUERO' }]);
+});
+
 check('busca textual bate com o legado', () => {
   ['mercado', 'salário', 'CARTEIRA', 'cafe', 'compras', 'luz'].forEach((termo) => {
     const legacy = legacyFilterEntries(LEGACY_ENTRIES, termo).map((e) => e.rowIndex);

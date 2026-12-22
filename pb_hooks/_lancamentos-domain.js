@@ -402,9 +402,14 @@ function filterByType(entries, tipo) {
  *
  * @param {Array<object>} entries
  * @param {{q?:string,conta?:string,categoria?:string,orcamento?:string,
- *          dataInicio?:string,dataFim?:string,tipo?:string}} filters
+ *          dataInicio?:string,dataFim?:string,tipo?:string,
+ *          tipoCategoria?:string}} filters
+ * @param {Array<{categoria:string,tipo:string}>} [categoriasCompletas]
+ *        aba Categorias (nome -> tipo); necessaria so pro filtro
+ *        tipoCategoria (QUERO/PRECISO/RENDA/...). Sem ela, o filtro nao
+ *        casa nada (melhor vazio que somar errado).
  */
-function applyFilters(entries, filters) {
+function applyFilters(entries, filters, categoriasCompletas) {
   const f = filters || {};
   let out = entries;
 
@@ -429,6 +434,27 @@ function applyFilters(entries, filters) {
         return e.orcamentoSerial === serial;
       });
     }
+  }
+
+  if (f.tipoCategoria) {
+    // Tipo da CATEGORIA (QUERO/PRECISO/RENDA/...), nao confundir com o
+    // filtro `tipo` (consolidado/futuro). O mapa vem da aba Categorias.
+    const alvo = String(f.tipoCategoria).trim().toUpperCase();
+    const tipoPorCategoria = new Map();
+    (categoriasCompletas || []).forEach(function (c) {
+      if (c && c.categoria) {
+        tipoPorCategoria.set(
+          String(c.categoria).trim().toLowerCase(),
+          String(c.tipo || '').trim().toUpperCase()
+        );
+      }
+    });
+    out = out.filter(function (e) {
+      const tipo = tipoPorCategoria.get(
+        String(e.categoria || '').trim().toLowerCase()
+      );
+      return tipo === alvo;
+    });
   }
 
   out = filterByPeriod(out, f.dataInicio, f.dataFim);
@@ -912,6 +938,14 @@ function buildActiveFilters(filtros, meta) {
 
   if (f.categoria) {
     ativos.push({ tipo: 'categoria', rotulo: 'Categoria', valor: String(f.categoria) });
+  }
+
+  if (f.tipoCategoria) {
+    ativos.push({
+      tipo: 'tipoCategoria',
+      rotulo: 'Tipo',
+      valor: String(f.tipoCategoria).trim().toUpperCase()
+    });
   }
 
   if (f.orcamento) {
