@@ -79,7 +79,7 @@ function renderTable(entries: SheetEntry[]): string {
       ? 'lancamentos__table-cell--expense'
       : 'lancamentos__table-cell--income';
     const obs = entry.obs
-      ? `<div class="lancamentos__table-obs" title="${escapeHtml(entry.obs)}">${escapeHtml(entry.obs)}</div>`
+      ? `<div class="lancamentos__table-obs">${escapeHtml(entry.obs)}</div>`
       : '';
 
     return `
