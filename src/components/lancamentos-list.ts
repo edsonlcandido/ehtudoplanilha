@@ -50,28 +50,23 @@ function renderActions(entry: SheetEntry): string {
   `;
 }
 
-/**
- * Botão tracejado estilo card de novo lançamento (acima da tabela/lista,
- * mesmo padrão das páginas de contas e categorias). Abre o modal de
- * receita/despesa; o FAB com as 4 opções continua como está.
- */
-function renderAddCard(): string {
-  return `
-    <button type="button" class="lancamentos__add-card" onclick="window.newEntry()" title="Novo lançamento">
-      <span class="lancamentos__add-card-icon">➕</span>
-      <span>Novo Lançamento</span>
-    </button>
-  `;
-}
-
 function renderEmpty(): string {
   return `
     <div class="lancamentos__empty">
       <div class="lancamentos__empty-icon">📋</div>
       <p class="lancamentos__empty-text">Nenhum lançamento encontrado</p>
-      <p>Ajuste os filtros ou use o botão "➕ Novo Lançamento" acima para adicionar um lançamento.</p>
+      <p>Ajuste os filtros ou use o botão "+" no canto inferior direito para adicionar um lançamento.</p>
     </div>
   `;
+}
+
+/** Data e hora em duas linhas, para a hora não invadir a coluna seguinte */
+function renderDateCell(label?: string | null): string {
+  if (!label) return 'Sem data';
+  const [date, time] = label.split(' ');
+  return time
+    ? `<span class="lancamentos__table-date">${escapeHtml(date)}</span><span class="lancamentos__table-time">${escapeHtml(time)}</span>`
+    : escapeHtml(label);
 }
 
 /**
@@ -84,13 +79,13 @@ function renderTable(entries: SheetEntry[]): string {
       ? 'lancamentos__table-cell--expense'
       : 'lancamentos__table-cell--income';
     const obs = entry.obs
-      ? `<div class="lancamentos__table-obs">${escapeHtml(entry.obs)}</div>`
+      ? `<div class="lancamentos__table-obs" title="${escapeHtml(entry.obs)}">${escapeHtml(entry.obs)}</div>`
       : '';
 
     return `
       <div class="lancamentos__table-row">
         <div class="lancamentos__table-cell lancamentos__table-cell--row">${entry.rowIndex || '-'}</div>
-        <div class="lancamentos__table-cell lancamentos__table-cell--date">${escapeHtml(entry.dataLabel || 'Sem data')}</div>
+        <div class="lancamentos__table-cell lancamentos__table-cell--date">${renderDateCell(entry.dataLabel)}</div>
         <div class="lancamentos__table-cell lancamentos__table-cell--description">
           <div class="lancamentos__table-description">${escapeHtml(entry.descricao || 'Sem descrição')}</div>
           ${renderBadges(entry)}
@@ -169,17 +164,13 @@ function renderList(entries: SheetEntry[]): string {
   `;
 }
 
-/** Renderiza visualização completa (botão card + tabela desktop + cards mobile) */
+/** Renderiza visualização completa (tabela desktop + cards mobile) */
 export function renderEntries(entries: SheetEntry[]): string {
   if (entries.length === 0) {
-    return `
-      ${renderAddCard()}
-      ${renderEmpty()}
-    `;
+    return renderEmpty();
   }
 
   return `
-    ${renderAddCard()}
     ${renderTable(entries)}
     ${renderList(entries)}
   `;

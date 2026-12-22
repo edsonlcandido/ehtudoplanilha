@@ -575,7 +575,6 @@ function deleteEntry(rowIndex: number): void {
 }
 
 // Expõe funções globalmente para uso nos botões
-(window as any).newEntry = () => openEntryModal();
 (window as any).editEntry = editEntry;
 (window as any).copyEntry = copyEntry;
 (window as any).deleteEntry = deleteEntry;
