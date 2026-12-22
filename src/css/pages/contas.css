@@ -348,7 +348,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 10000;
+  z-index: 99999;
   padding: 1rem;
   box-sizing: border-box;
   overflow-y: auto;
@@ -898,12 +898,15 @@
   }
 
   .conta-modal {
-    align-items: flex-start;
-    padding-top: calc(env(safe-area-inset-top, 0) + 1rem);
+    align-items: center;
+    padding: calc(env(safe-area-inset-top, 0px) + 1.5rem) 1rem
+      calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
   }
 
   .conta-modal__content {
-    max-height: none;
+    margin: auto;
+    max-height: calc(100dvh - 3rem);
+    overflow-y: auto;
   }
 
   .conta-modal__grid {
