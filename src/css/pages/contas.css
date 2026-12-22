@@ -1,71 +1,141 @@
 /* ===================================
    CONTAS PAGE
-   Estilos específicos da página de contas
+   Visual alinhado aos componentes do PWA
+   (pwa/src/pages/ContasPage.vue +
+    pwa/src/components/contas/*.vue):
+   mesmos tokens de cor, cards de borda fina,
+   badges em pílula e modais do PWA.
    Nomenclatura BEM: contas__* / conta-card__* / conta-modal__*
    =================================== */
 
+/*
+ * Tokens do PWA (pwa/src/style.css), escopados nesta página:
+ * este CSS só é carregado pelo contas.html, então não vaza
+ * pras outras telas do dashboard.
+ */
+:root {
+  --color-primary: #3b82f6;
+  --color-secondary: #10b981;
+  --color-accent: #ef4444;
+  --color-background-light: #f9fafb;
+  --color-card-background: #ffffff;
+  --color-text-dark: #1f2937;
+  --color-text-light: #6b7280;
+  --color-border: #d1d5db;
+  --color-hover-blue: #2563eb;
+}
+
 /* ===================================
-   HEADER DA PÁGINA
+   HEADER DA PÁGINA (ContasPage.vue)
    =================================== */
 .contas__header {
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
 }
 
 .contas__title {
-  font-size: 1.75rem;
-  font-weight: 600;
-  color: var(--secondary-color, #2c3e50);
-  margin-bottom: 0.5rem;
+  font-size: 1.5rem;
+  margin: 0 0 0.25rem 0;
+  color: var(--color-text-dark);
 }
 
 .contas__description {
-  color: var(--text-light);
-  margin-bottom: 1rem;
+  margin: 0 0 0.75rem 0;
+  color: var(--color-text-light);
+  font-size: 0.95rem;
   max-width: 640px;
   line-height: 1.6;
 }
 
 /* ===================================
    AÇÕES DO HEADER
+   (botões no padrão do PWA: borda fina,
+   fundo de card; primário azul)
    =================================== */
 .contas__actions {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
-  margin-top: 1rem;
+  align-items: center;
+}
+
+.contas__actions .button {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card-background);
+  color: var(--color-text-dark);
+  font-size: 0.9rem;
+  box-shadow: none;
+}
+
+.contas__actions .button:hover {
+  border-color: var(--color-primary);
+  color: var(--color-hover-blue);
+  box-shadow: none;
+}
+
+.contas__actions .button.primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 500;
+}
+
+.contas__actions .button.primary:hover {
+  background: var(--color-hover-blue);
+  color: #fff;
 }
 
 /* ===================================
    PROMPT "CRIAR ABA CONTAS"
+   (aviso âmbar do ContasPage.vue)
    =================================== */
 .contas__prompt {
-  display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 0.75rem;
-  padding: 2.5rem 1.5rem;
-  background: var(--light-gray, #f5f5f5);
-  border: 2px dashed var(--border-light, #e6e6e6);
-  border-radius: 12px;
-  max-width: 560px;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.9rem;
+  margin-bottom: 1rem;
+  max-width: 800px;
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid rgba(245, 158, 11, 0.7);
+  border-radius: 6px;
+  box-sizing: border-box;
 }
 
 .contas__prompt-icon {
-  font-size: 2.5rem;
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .contas__prompt-title {
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 600;
-  color: var(--secondary-color, #2c3e50);
+  color: var(--color-text-dark);
+  margin: 0;
 }
 
 .contas__prompt-text {
-  color: var(--text-light);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  color: var(--color-text-dark);
   line-height: 1.6;
-  margin-bottom: 0.5rem;
+  margin: 0;
+}
+
+.contas__prompt .button.primary {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.contas__prompt .button.primary:hover {
+  background: var(--color-hover-blue);
+  box-shadow: none;
 }
 
 /* ===================================
@@ -75,192 +145,186 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 3rem 1rem;
+  padding: 2rem 0;
   text-align: center;
+  color: var(--color-text-light);
 }
 
 .contas__spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #f3f3f3;
-  border-top: 3px solid var(--primary-color, #3498db);
+  width: 34px;
+  height: 34px;
+  border: 4px solid rgba(0, 0, 0, 0.1);
   border-radius: 50%;
+  border-top-color: var(--color-primary);
   animation: contas-spin 1s linear infinite;
-  margin-bottom: 1rem;
+  margin-bottom: 0.6rem;
 }
 
 @keyframes contas-spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  to { transform: rotate(360deg); }
 }
 
+/* Estado vazio: card como o .empty do PWA */
 .contas__empty {
   text-align: center;
-  padding: 3rem 1rem;
-  color: #999;
+  color: var(--color-text-light);
+  padding: 2rem 1rem;
+  background: var(--color-card-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
 }
 
 .contas__empty-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-  opacity: 0.5;
-}
-
-.contas__empty-text {
-  font-size: 1.1rem;
+  font-size: 2rem;
   margin-bottom: 0.5rem;
 }
 
+.contas__empty-text {
+  font-weight: 600;
+  color: var(--color-text-dark);
+  margin-bottom: 0.25rem;
+}
+
 /* ===================================
-   LISTA DE CONTAS (CARDS)
+   LISTA DE CONTAS (AccountList.vue)
    =================================== */
 .contas__list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-top: 1.5rem;
+  gap: 0.6rem;
+  margin-top: 1rem;
   max-width: 800px;
 }
 
-/* ===================================
-   CARD DE CONTA
-   =================================== */
 .conta-card {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
+  gap: 0.7rem;
+  background: var(--color-card-background);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: white;
-  border: 2px solid var(--border-light, #e6e6e6);
-  transition: all 0.2s ease;
+  padding: 0.75rem;
   box-sizing: border-box;
-  position: relative;
   width: 100%;
 }
 
-.conta-card:hover {
-  border-color: var(--primary-color, #0074d9);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-
-/* Cartão de crédito: destaque com borda sólida, sem gradiente */
+/* Cartão de crédito: faixa azul à esquerda, como no PWA */
 .conta-card--cartao {
-  border-color: var(--primary-color, #0074d9);
-  background: rgba(0, 116, 217, 0.03);
+  border-left: 3px solid var(--color-primary);
 }
 
 .conta-card__icon {
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   line-height: 1.2;
   flex-shrink: 0;
 }
 
-/* ===================================
-   CONTEÚDO DO CARD
-   =================================== */
 .conta-card__content {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.3rem;
+  flex: 1;
   min-width: 0;
 }
 
 .conta-card__name {
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 600;
-  color: var(--text-color, #333);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--color-text-dark);
+  overflow-wrap: anywhere;
 }
 
 .conta-card__type {
-  font-size: 0.85rem;
-  color: var(--text-light, #666);
   display: flex;
   align-items: center;
-  gap: 0.25rem;
 }
 
-/* Badge de tipo */
+/* Badge de tipo em pílula (AccountList.vue) */
 .conta-card__type-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.15rem 0.5rem;
-  border-radius: 12px;
-  font-size: 0.75rem;
+  align-self: flex-start;
+  font-size: 0.7rem;
   font-weight: 600;
-  letter-spacing: 0.3px;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
 }
 
 .conta-card__type-badge--conta {
-  background: rgba(127, 140, 141, 0.12);
-  color: var(--text-muted, #7f8c8d);
+  background: var(--color-background-light);
+  border-color: var(--color-border);
+  color: var(--color-text-light);
 }
 
 .conta-card__type-badge--cartao {
-  background: rgba(0, 116, 217, 0.12);
-  color: var(--primary-color, #0074d9);
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: var(--color-hover-blue);
 }
 
-/* Detalhes de fatura */
 .conta-card__fatura {
-  font-size: 0.8rem;
-  color: var(--text-muted, #7f8c8d);
-  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--color-text-light);
 }
 
-/* Aviso "fora do saldo total" */
 .conta-card__note {
-  font-size: 0.78rem;
-  color: var(--text-muted, #7f8c8d);
-  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--color-text-light);
   font-style: italic;
 }
 
-/* ===================================
-   AÇÕES DO CARD
-   =================================== */
+/* Ações do card: botões com borda, como no PWA */
 .conta-card__actions {
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.25rem;
   flex-shrink: 0;
 }
 
 .conta-card__action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  cursor: pointer;
-  transition: all 0.2s ease;
   font-size: 1rem;
-  padding: 0;
+  line-height: 1;
+  padding: 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card-background);
+  cursor: pointer;
 }
 
 .conta-card__action:hover {
-  background: var(--light-gray, #f5f5f5);
+  border-color: var(--color-primary);
 }
 
-.conta-card__action--edit:hover {
-  background: rgba(52, 152, 219, 0.1);
-  color: var(--primary-color, #3498db);
+.conta-card__action--delete {
+  color: var(--color-accent);
 }
 
-.conta-card__action--delete:hover {
-  background: rgba(231, 76, 60, 0.1);
-  color: var(--expense-color, #e74c3c);
+/* Botão tracejado de nova conta (fim da lista) */
+.contas__add-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--color-card-background);
+  border: 1px dashed var(--color-border);
+  cursor: pointer;
+  color: var(--color-text-light);
+  font-size: 0.95rem;
+}
+
+.contas__add-card:hover {
+  border-color: var(--color-primary);
+  color: var(--color-hover-blue);
+}
+
+.contas__add-card-icon {
+  font-size: 1.1rem;
 }
 
 /* ===================================
-   MODAL DE EDIÇÃO/ADIÇÃO
+   MODAIS (AccountModal.vue /
+   DeleteAccountModal.vue / PayInvoiceModal.vue)
    =================================== */
 .conta-modal {
   position: fixed;
@@ -268,11 +332,11 @@
   display: none;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.6);
-  z-index: 99999;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 10000;
   padding: 1rem;
   box-sizing: border-box;
-  backdrop-filter: blur(2px);
+  overflow-y: auto;
 }
 
 .conta-modal--visible {
@@ -280,93 +344,83 @@
 }
 
 .conta-modal__content {
-  background: white;
-  border-radius: 12px;
-  max-width: 450px;
-  width: 100%;
-  padding: 1.5rem;
   position: relative;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  background: var(--color-card-background);
+  padding: 1.5rem;
+  border-radius: 8px;
+  max-width: 480px;
+  width: 100%;
+  max-height: 90vh;
+  overflow: auto;
+  box-sizing: border-box;
 }
 
 .conta-modal__close {
   position: absolute;
   top: 1rem;
   right: 1rem;
-  background: transparent;
+  background: none;
   border: none;
   font-size: 1.5rem;
+  line-height: 1;
   cursor: pointer;
-  color: var(--text-muted, #999);
+  color: var(--color-text-light);
   padding: 0;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  transition: all 0.2s ease;
-}
-
-.conta-modal__close:hover {
-  background: var(--light-gray, #f5f5f5);
-  color: var(--text-color, #333);
 }
 
 .conta-modal__title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin-bottom: 1.5rem;
+  margin: 0 0 1rem 0;
   padding-right: 2rem;
+  font-size: 1.1rem;
+  color: var(--color-text-dark);
 }
 
 .conta-modal__form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
 }
 
 .conta-modal__field {
+  margin-bottom: 0.85rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.3rem;
 }
 
 .conta-modal__label {
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: var(--secondary-color, #2c3e50);
+  font-size: 0.85rem;
+  color: var(--color-text-light);
 }
 
 .conta-modal__input,
 .conta-modal__select {
   /*
    * O framework (picnic.css) fixa `height` nos inputs (2.1em) e no select
-   * (2.2em). Com o `box-sizing: border-box` global, o padding do modal
-   * esmaga a caixa de texto e o RÓTULO DO SELECT FICA CORTADO.
-   * Aqui a altura é explícita e igual pros dois controles.
+   * (2.2em). Com o `box-sizing: border-box` global, o padding esmaga a
+   * caixa de texto e o RÓTULO DO SELECT FICA CORTADO.
+   * Altura explícita e igual pros dois controles (padrão .control do PWA).
    */
   height: 2.75rem;
   line-height: 1.5;
-  padding: var(--spacing-sm, 0.5rem) var(--spacing-md, 1rem);
-  border: 1px solid var(--border-color-alt, #ddd);
-  border-radius: 8px;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
   font-size: 1rem;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   width: 100%;
   box-sizing: border-box;
+  background: var(--color-card-background);
+  color: var(--color-text-dark);
 }
 
 .conta-modal__input:focus,
 .conta-modal__select:focus {
   outline: none;
-  border-color: var(--primary-color, #3498db);
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+  border-color: var(--color-primary);
 }
 
 .conta-modal__hint {
-  font-size: 0.78rem;
-  color: var(--text-muted, #7f8c8d);
+  font-size: 0.75rem;
+  color: var(--color-text-light);
   line-height: 1.5;
 }
 
@@ -374,9 +428,10 @@
 .conta-modal__cartao-fields {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1rem;
-  background: var(--light-gray, #f5f5f5);
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.85rem;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
 }
 
@@ -387,352 +442,334 @@
 }
 
 .conta-modal__note {
-  font-size: 0.78rem;
-  color: var(--text-muted, #7f8c8d);
+  font-size: 0.75rem;
+  color: var(--color-text-light);
   line-height: 1.5;
   margin: 0;
 }
 
+/* Ações do modal: botões do PWA */
 .conta-modal__actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.75rem;
+  gap: 0.5rem;
   margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-light, #e6e6e6);
 }
 
-/* ===================================
-   MODAL DE CONFIRMAÇÃO DE DELEÇÃO
-   =================================== */
+.conta-modal__actions .button {
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card-background);
+  color: var(--color-text-dark);
+  font-size: 0.95rem;
+  box-shadow: none;
+}
+
+.conta-modal__actions .button:hover {
+  border-color: var(--color-primary);
+  box-shadow: none;
+}
+
+.conta-modal__actions .button.primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.conta-modal__actions .button.primary:hover {
+  background: var(--color-hover-blue);
+}
+
+.conta-modal__actions .button.danger {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+
+.conta-modal__actions .button.danger:hover {
+  background: #dc2626;
+}
+
+.conta-modal__actions .button:disabled {
+  opacity: 0.6;
+}
+
+/* Modal de exclusão (DeleteAccountModal.vue) */
 .conta-delete-modal__warning {
   display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem;
-  background: #fff3cd;
-  border-left: 3px solid #ffc107;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--color-text-light);
+  margin: 0 0 0.85rem 0;
+  padding: 0.7rem;
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid rgba(245, 158, 11, 0.7);
   border-radius: 4px;
-  margin-bottom: 1.5rem;
-}
-
-.conta-delete-modal__warning-icon {
-  font-size: 1.25rem;
-  flex-shrink: 0;
-}
-
-.conta-delete-modal__warning-text {
-  font-size: 0.9rem;
-  color: #856404;
   line-height: 1.5;
 }
 
+.conta-delete-modal__warning-icon {
+  flex-shrink: 0;
+}
+
 .conta-delete-modal__name {
-  font-weight: 700;
-  color: var(--text-color, #333);
-  padding: 0.75rem;
-  background: var(--light-gray, #f5f5f5);
-  border-radius: 6px;
-  margin-bottom: 1rem;
-  text-align: center;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-dark);
+  overflow-wrap: anywhere;
 }
 
 /* ===================================
    STATUS DE SALVAMENTO
+   (feedback success/error do PWA)
    =================================== */
 .contas__status {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
   border-radius: 6px;
+  padding: 0.5rem 0.75rem;
   font-size: 0.85rem;
-  background: var(--light-gray, #f5f5f5);
-  color: var(--text-muted, #666);
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-light);
 }
 
 .contas__status--saving {
-  background: rgba(52, 152, 219, 0.1);
-  color: var(--primary-color, #3498db);
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: var(--color-hover-blue);
 }
 
 .contas__status--saved {
-  background: rgba(39, 174, 96, 0.1);
-  color: var(--income-color, #27ae60);
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #047857;
 }
 
 .contas__status--error {
-  background: rgba(231, 76, 60, 0.1);
-  color: var(--expense-color, #e74c3c);
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #b91c1c;
 }
 
 /* ===================================
-   BOTÃO DE ADICIONAR CONTA
-   =================================== */
-.contas__add-card {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 1rem;
-  border-radius: 8px;
-  background: transparent;
-  border: 2px dashed var(--border-light, #e6e6e6);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  color: var(--text-muted, #999);
-  font-size: 1rem;
-  min-height: 72px;
-}
-
-.contas__add-card:hover {
-  border-color: var(--primary-color, #0074d9);
-  color: var(--primary-color, #0074d9);
-  background: rgba(0, 116, 217, 0.02);
-}
-
-.contas__add-card-icon {
-  font-size: 1.5rem;
-}
-
-/* ===================================
-   FATURAS DOS CARTÕES (PRD-014, Fase 2)
+   FATURAS DOS CARTÕES (InvoicesSection.vue)
    Nomenclatura BEM: faturas__* / fatura-cartao__* / fatura-item__*
    =================================== */
 .faturas {
-  margin-top: 2.5rem;
-  padding-top: 1.5rem;
-  border-top: 2px solid var(--border-light, #e6e6e6);
+  margin-top: 1.5rem;
   max-width: 800px;
 }
 
 .faturas__header {
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.75rem;
 }
 
 .faturas__title {
-  font-size: 1.35rem;
-  font-weight: 600;
-  color: var(--secondary-color, #2c3e50);
-  margin-bottom: 0.5rem;
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem 0;
+  color: var(--color-text-dark);
 }
 
 .faturas__description {
-  color: var(--text-light, #666);
-  font-size: 0.9rem;
+  color: var(--color-text-light);
+  font-size: 0.85rem;
   line-height: 1.6;
   max-width: 640px;
+  margin: 0;
 }
 
 .faturas__list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
 }
 
 /* Cartão de fatura (um por cartão de crédito) */
 .fatura-cartao {
-  background: white;
-  border: 2px solid var(--border-light, #e6e6e6);
+  background: var(--color-card-background);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  padding: 1.25rem;
+  padding: 0.9rem;
+  margin-bottom: 0.75rem;
   box-sizing: border-box;
 }
 
 .fatura-cartao__topo {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.6rem;
 }
 
 .fatura-cartao__nome {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 600;
-  color: var(--text-color, #333);
+  color: var(--color-text-dark);
 }
 
 .fatura-cartao__meta {
-  font-size: 0.8rem;
-  color: var(--text-muted, #7f8c8d);
+  font-size: 0.78rem;
+  color: var(--color-text-light);
+  margin-top: 0.15rem;
 }
 
 /* Resumo: total em aberto + limite disponível */
 .fatura-cartao__resumo {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background: var(--light-gray, #f5f5f5);
+  flex-direction: column;
+  gap: 0.25rem;
+  background: var(--color-background-light);
   border-radius: 6px;
-  margin-bottom: 1rem;
+  padding: 0.65rem 0.8rem;
+  margin-bottom: 0.7rem;
 }
 
 .fatura-cartao__em-aberto {
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 0.5rem;
 }
 
 .fatura-cartao__em-aberto-label {
   font-size: 0.8rem;
-  color: var(--text-muted, #7f8c8d);
+  color: var(--color-text-light);
 }
 
 .fatura-cartao__em-aberto-valor {
-  font-size: 1.2rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: var(--text-color, #333);
+  color: var(--color-text-dark);
 }
 
 .fatura-cartao__resumo-meta {
-  font-size: 0.8rem;
-  color: var(--text-muted, #7f8c8d);
+  font-size: 0.78rem;
+  color: var(--color-text-light);
 }
 
 .fatura-cartao__faturas {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
 }
 
 .fatura-cartao__vazio {
   font-size: 0.85rem;
-  color: var(--text-muted, #7f8c8d);
-  font-style: italic;
+  color: var(--color-text-light);
+  padding: 0.5rem 0;
 }
 
 /* Cartão sem dia de fechamento */
 .fatura-cartao__sem-fechamento {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  background: #fff3cd;
-  border-left: 3px solid #ffc107;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--color-text-dark);
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid rgba(245, 158, 11, 0.7);
   border-radius: 4px;
-  font-size: 0.85rem;
-  color: #856404;
+  padding: 0.7rem;
   line-height: 1.5;
 }
 
 .fatura-cartao__editar {
-  background: transparent;
-  border: 1px solid #ffc107;
-  color: #856404;
+  padding: 0.4rem 0.8rem;
   border-radius: 6px;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.8rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-card-background);
+  color: var(--color-primary);
+  font-size: 0.85rem;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .fatura-cartao__editar:hover {
-  background: rgba(255, 193, 7, 0.15);
+  border-color: var(--color-primary);
 }
 
-/* Cada fatura */
+/* Cada fatura: linha separada por borda, como no PWA */
 .fatura-item {
+  border-top: 1px solid var(--color-border);
+  padding: 0.7rem 0 0.2rem;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--border-light, #e6e6e6);
-  border-left: 4px solid var(--border-light, #e6e6e6);
-  border-radius: 6px;
-  background: white;
 }
 
-.fatura-item--aberta {
-  border-left-color: var(--primary-color, #0074d9);
-}
-
-.fatura-item--aguardando {
-  border-left-color: #f39c12;
-}
-
-.fatura-item--vencida {
-  border-left-color: var(--expense-color, #e74c3c);
-}
-
-.fatura-item--paga {
-  border-left-color: var(--income-color, #27ae60);
-  background: var(--light-gray, #f5f5f5);
+.fatura-item:first-child {
+  border-top: none;
+  padding-top: 0;
 }
 
 .fatura-item__info {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
 }
 
 .fatura-item__titulo {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
   flex-wrap: wrap;
-  font-size: 0.95rem;
+  gap: 0.4rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  color: var(--text-color, #333);
+  color: var(--color-text-dark);
 }
 
 .fatura-item__badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.1rem 0.5rem;
-  border-radius: 12px;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.2px;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
 }
 
 .fatura-item__badge--aberta {
-  background: rgba(0, 116, 217, 0.12);
-  color: var(--primary-color, #0074d9);
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: var(--color-hover-blue);
 }
 
 .fatura-item__badge--aguardando {
-  background: rgba(243, 156, 18, 0.14);
-  color: #b9770e;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #b45309;
 }
 
 .fatura-item__badge--vencida {
-  background: rgba(231, 76, 60, 0.12);
-  color: var(--expense-color, #e74c3c);
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #b91c1c;
 }
 
 .fatura-item__badge--paga {
-  background: rgba(39, 174, 96, 0.12);
-  color: var(--income-color, #27ae60);
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #047857;
 }
 
 .fatura-item__valores {
-  font-size: 0.85rem;
-  color: var(--text-color, #333);
+  font-size: 0.82rem;
+  color: var(--color-text-dark);
+  margin-top: 0.25rem;
 }
 
 .fatura-item__fechamento {
-  font-size: 0.8rem;
-  color: var(--text-muted, #7f8c8d);
+  font-size: 0.75rem;
+  color: var(--color-text-light);
 }
 
+.fatura-item__adiantamento,
 .fatura-item__credito {
-  font-size: 0.8rem;
-  color: var(--income-color, #27ae60);
-}
-
-.fatura-item__adiantamento {
-  font-size: 0.8rem;
-  color: var(--text-muted, #7f8c8d);
+  font-size: 0.75rem;
+  color: var(--color-text-light);
+  margin-top: 0.2rem;
 }
 
 .fatura-item__acoes {
@@ -740,96 +777,89 @@
 }
 
 .fatura-item__pagar {
-  background: var(--primary-color, #0074d9);
-  color: white;
-  border: none;
-  border-radius: 6px;
+  margin-top: 0.5rem;
   padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .fatura-item__pagar:hover {
-  filter: brightness(0.92);
+  background: var(--color-hover-blue);
 }
 
 /* Compras da fatura (recolhível) */
 .fatura-item__detalhes {
-  margin-top: 0.35rem;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--color-text-light);
 }
 
 .fatura-item__detalhes summary {
   cursor: pointer;
-  font-size: 0.8rem;
-  color: var(--text-muted, #7f8c8d);
-  list-style: revert;
-}
-
-.fatura-item__detalhes summary:hover {
-  color: var(--primary-color, #0074d9);
 }
 
 .fatura-item__compras {
   list-style: none;
-  margin: 0.5rem 0 0;
+  margin: 0.4rem 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.3rem;
 }
 
 .fatura-item__compra {
   display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-  font-size: 0.8rem;
-  color: var(--text-light, #666);
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--color-text-dark);
+  background: var(--color-background-light);
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
 }
 
 .fatura-item__compra-data {
+  color: var(--color-text-light);
   flex-shrink: 0;
-  width: 5.5rem;
 }
 
 .fatura-item__compra-desc {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .fatura-item__compra-valor {
+  font-weight: 600;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 
 /* Aviso: contas fora do registro */
 .faturas__aviso {
-  margin-top: 1rem;
-  padding: 0.85rem 1rem;
-  background: rgba(243, 156, 18, 0.1);
-  border-left: 3px solid #f39c12;
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid rgba(245, 158, 11, 0.7);
   border-radius: 4px;
-  font-size: 0.85rem;
-  color: var(--text-light, #666);
+  padding: 0.7rem 0.9rem;
+  font-size: 0.8rem;
+  color: var(--color-text-dark);
+  margin-bottom: 0.75rem;
   line-height: 1.6;
-}
-
-.faturas__aviso strong {
-  color: var(--text-color, #333);
 }
 
 /* Erro na carga das faturas */
 .faturas__erro {
-  padding: 0.85rem 1rem;
-  background: rgba(231, 76, 60, 0.1);
-  border-left: 3px solid var(--expense-color, #e74c3c);
-  border-radius: 4px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #b91c1c;
+  border-radius: 6px;
+  padding: 0.7rem 0.9rem;
   font-size: 0.85rem;
-  color: var(--text-light, #666);
   line-height: 1.6;
 }
 
@@ -837,29 +867,9 @@
    RESPONSIVIDADE
    =================================== */
 @media (max-width: 768px) {
-  .contas__header {
-    margin-bottom: 1.5rem;
-  }
-
-  .contas__title {
-    font-size: 1.5rem;
-  }
-
-  .contas__list {
-    gap: 0.75rem;
-  }
-
-  .conta-card {
-    padding: 0.875rem;
-  }
-
-  .faturas {
-    margin-top: 1.75rem;
-  }
-
   .fatura-item {
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.4rem;
   }
 
   .fatura-item__acoes,
@@ -867,19 +877,12 @@
     width: 100%;
   }
 
-  .fatura-cartao {
-    padding: 1rem;
-  }
-
   .conta-modal {
-    padding: 0.5rem;
     align-items: flex-start;
     padding-top: calc(env(safe-area-inset-top, 0) + 1rem);
-    overflow-y: auto;
   }
 
   .conta-modal__content {
-    margin-top: 0;
     max-height: none;
   }
 

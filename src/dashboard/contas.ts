@@ -286,12 +286,14 @@ function renderContas(): void {
       </div>
       <div class="conta-card__actions">
         <button class="conta-card__action conta-card__action--edit"
+                aria-label="Editar conta"
                 title="Editar conta"
                 data-action="edit"
                 data-index="${index}">
           ✏️
         </button>
         <button class="conta-card__action conta-card__action--delete"
+                aria-label="Excluir conta"
                 title="Excluir conta"
                 data-action="delete"
                 data-index="${index}">
