@@ -78,7 +78,7 @@ function hideLoading(): void {
   const indicator = document.getElementById('loadingIndicator');
   const container = document.getElementById('categoriesContainer');
   if (indicator) indicator.style.display = 'none';
-  if (container) container.style.display = 'grid';
+  if (container) container.style.display = 'flex';
 }
 
 /**
@@ -131,7 +131,7 @@ function renderTypeBadge(tipo: string): string {
     label = 'Despesa';
   }
   
-  return `<span class="categoria-card__type-badge ${badgeClass}">${label}</span>`;
+  return `<span class="categoria-card__type-badge ${badgeClass}">${escapeHtml(label)}</span>`;
 }
 
 /**
@@ -141,14 +141,23 @@ function renderCategories(): void {
   const container = document.getElementById('categoriesContainer');
   if (!container) return;
   
+  // Botão tracejado estilo card acima da lista (mesma ideia da página de contas)
+  const addCardHTML = `
+    <button class="categorias__add-card" data-action="add">
+      <span class="categorias__add-card-icon">➕</span>
+      <span>Nova Categoria</span>
+    </button>
+  `;
+
   if (state.categories.length === 0) {
-    container.innerHTML = `
-      <div class="categorias__empty" style="grid-column: 1 / -1;">
+    container.innerHTML = addCardHTML + `
+      <div class="categorias__empty">
         <div class="categorias__empty-icon">🏷️</div>
         <p class="categorias__empty-text">Nenhuma categoria encontrada</p>
         <p>Clique em "Nova Categoria" para adicionar a primeira.</p>
       </div>
     `;
+    setupActionHandlers();
     return;
   }
   
@@ -168,12 +177,14 @@ function renderCategories(): void {
       <div class="categoria-card__actions">
         <button class="categoria-card__action categoria-card__action--edit" 
                 title="Editar categoria"
+                aria-label="Editar categoria"
                 data-action="edit"
                 data-index="${index}">
           ✏️
         </button>
         <button class="categoria-card__action categoria-card__action--delete" 
                 title="Excluir categoria"
+                aria-label="Excluir categoria"
                 data-action="delete"
                 data-index="${index}">
           🗑️
@@ -182,15 +193,7 @@ function renderCategories(): void {
     </div>
   `).join('');
   
-  // Adiciona o card de adicionar no final
-  const addCardHTML = `
-    <button class="categorias__add-card" data-action="add">
-      <span class="categorias__add-card-icon">➕</span>
-      <span>Nova Categoria</span>
-    </button>
-  `;
-  
-  container.innerHTML = cardsHTML + addCardHTML;
+  container.innerHTML = addCardHTML + cardsHTML;
   
   // Configura drag and drop nos cards
   setupDragAndDrop();
@@ -763,12 +766,6 @@ async function init(): Promise<void> {
         refreshBtn.innerHTML = originalText;
       }
     });
-  }
-  
-  // Configura botão de adicionar (header)
-  const addBtn = document.getElementById('addCategoryBtn');
-  if (addBtn) {
-    addBtn.addEventListener('click', openAddModal);
   }
   
   // Configura modal de categoria
