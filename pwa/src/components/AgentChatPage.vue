@@ -258,8 +258,21 @@ onMounted(() => {
 .agent-page {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 4.5rem);
-  min-height: 320px;
+  /*
+   * Altura CHEIA, sem "chutar" a altura do cabeçalho do app: a coluna cresce
+   * até o fim do espaço que o shell deixa (`.app-content` já desconta o menu
+   * inferior — ver `App.vue`). Assim a lista de mensagens rola por dentro e o
+   * campo de texto fica pinado no rodapé, ACIMA do menu de navegação.
+   */
+  flex: 1;
+  min-height: 0;
+  /*
+   * `width: 100%` + `max-width`: como `.app-content` agora é flex column, o
+   * `margin: 0 auto` desligaria o `stretch` e a caixa viraria fit-content
+   * (a largura passaria a depender do conteúdo).
+   */
+  width: 100%;
+  box-sizing: border-box;
   max-width: 720px;
   margin: 0 auto;
 }
@@ -299,6 +312,12 @@ onMounted(() => {
 
 .agent-messages {
   flex: 1;
+  /*
+   * `min-height: 0`: sem isso o tamanho mínimo automático do flex item (a
+   * altura do conteúdo) estica a página inteira e o campo de texto acaba
+   * embaixo do menu de navegação.
+   */
+  min-height: 0;
   overflow-y: auto;
   padding: 1rem 0;
   display: flex;
