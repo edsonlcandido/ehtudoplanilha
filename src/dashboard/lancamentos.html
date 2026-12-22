@@ -229,30 +229,30 @@
             <h3 class="entry-modal__title">Confirmar Exclusão</h3>
             
             <div class="modal-body">
-                <p style="margin-top:0; margin-bottom:1rem; color: var(--text-color, #333);">Tem certeza que deseja excluir o lançamento abaixo?</p>
+                <p class="delete-modal__intro">Tem certeza que deseja excluir o lançamento abaixo?</p>
                 
-                <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-                    <div style="display: grid; gap: 0.5rem;">
-                        <div style="display: flex; gap: 0.5rem;">
-                            <strong style="color: #666; min-width: 80px;">#:</strong>
-                            <span id="deleteRowNumber" style="color: var(--text-color, #333);"></span>
+                <div class="delete-modal__card">
+                    <div class="delete-modal__rows">
+                        <div class="delete-modal__row">
+                            <strong class="delete-modal__label">#:</strong>
+                            <span id="deleteRowNumber"></span>
                         </div>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <strong style="color: #666; min-width: 80px;">Data:</strong>
-                            <span id="deleteDate" style="color: var(--text-color, #333);"></span>
+                        <div class="delete-modal__row">
+                            <strong class="delete-modal__label">Data:</strong>
+                            <span id="deleteDate"></span>
                         </div>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <strong style="color: #666; min-width: 80px;">Valor:</strong>
-                            <span id="deleteValue" style="color: var(--text-color, #333); font-weight: 600;"></span>
+                        <div class="delete-modal__row">
+                            <strong class="delete-modal__label">Valor:</strong>
+                            <span id="deleteValue" class="delete-modal__value"></span>
                         </div>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <strong style="color: #666; min-width: 80px;">Descrição:</strong>
-                            <span id="deleteDescription" style="color: var(--text-color, #333);"></span>
+                        <div class="delete-modal__row">
+                            <strong class="delete-modal__label">Descrição:</strong>
+                            <span id="deleteDescription"></span>
                         </div>
                     </div>
                 </div>
                 
-                <p style="font-size: 0.85rem; color: #999; margin: 0; padding: 0.75rem; background: #fff3cd; border-left: 3px solid #ffc107; border-radius: 4px;">
+                <p class="delete-modal__warning">
                     ⚠️ A operação limpa a linha correspondente na planilha Google Sheets. Não há como desfazer.
                 </p>
             </div>
