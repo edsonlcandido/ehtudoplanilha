@@ -124,6 +124,20 @@ ehtudoplanilha/
   usam `min-height: 100vh` + `min-height: 100dvh` (fallback). Com só `100vh`
   o app fica mais alto que a área visível no celular (barra de endereço /
   teclado) e o campo de texto do Agente fica escondido.
+- **Cache da conversa do Agente (por DIA)**: `pwa/src/services/agent-cache.ts`
+  guarda a conversa do chat no `localStorage` **do dispositivo**, com a chave
+  por usuário (`agentChat:<id do user>`). Regras:
+  - abrir o chat no mesmo dia → restaura a conversa e **não** chama
+    `POST /agent-chat` (a mensagem de apresentação só sai quando não há
+    cache);
+  - virou o dia → o cache é descartado e o agente se apresenta de novo;
+  - "Nova conversa" → limpa o cache na hora;
+  - o `conversationId` (memória do agente no n8n) é guardado junto — se o
+    agente não reconhece mais a conversa (memória reiniciou no n8n), o app
+    começa uma conversa nova e tenta de novo **uma vez**.
+  ⚠️ O cache guarda só o **texto** das mensagens: o HTML é re-renderizado na
+  hora (`marked` + DOMPurify). Limite de 80 mensagens (a conversa inteira
+  continua no n8n).
 
 #### Migração das telas do dashboard para dentro do PWA
 
