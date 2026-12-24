@@ -19,6 +19,7 @@ import type { LancamentosMeta } from '../../types/dashboard'
 import { appendEntry } from '../../services/lancamentos'
 import { agoraDataHora } from '../../utils/format'
 import { normalizeContaKey } from '../../utils/contas'
+import EntryTypeTabs, { type EntryType } from '../lancamentos/EntryTypeTabs.vue'
 
 const props = defineProps<{
   show: boolean
@@ -26,11 +27,14 @@ const props = defineProps<{
   meta: LancamentosMeta | null
   erro?: string | null
   salvando?: boolean
+  showTabs?: boolean
+  preserveOnReopen?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'saved'): void
+  (e: 'select-type', type: EntryType): void
 }>()
 
 const data = ref('')
@@ -45,10 +49,13 @@ const salvandoLocal = ref(false)
 /** Contas que aparecem nos lançamentos (mesma base do app web). */
 const contas = computed(() => props.meta?.contas || [])
 
+let jaInicializado = false
 watch(
   () => props.show,
   (visivel) => {
     if (!visivel) return
+    if (props.preserveOnReopen && jaInicializado) return
+    jaInicializado = true
 
     data.value = agoraDataHora()
     valor.value = ''
@@ -137,7 +144,8 @@ const salvar = async () => {
     <div v-if="show" class="modal" @click.self="emit('close')">
       <div class="modal__content">
         <button class="modal__close" aria-label="Fechar" @click="emit('close')">×</button>
-        <h3 class="modal__title">Transferência entre contas</h3>
+        <h3 class="modal__title">{{ showTabs ? 'Novo lançamento' : 'Transferência entre contas' }}</h3>
+        <EntryTypeTabs v-if="showTabs" active="transfer" @select="(t) => emit('select-type', t)" />
 
         <form class="modal__form" @submit.prevent="salvar">
           <div class="form-group">

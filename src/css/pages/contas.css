@@ -313,30 +313,6 @@
   color: var(--color-accent);
 }
 
-/* Botão tracejado de nova conta (fim da lista) */
-.contas__add-card {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  border-radius: 8px;
-  background: var(--color-card-background);
-  border: 1px dashed var(--color-border);
-  cursor: pointer;
-  color: var(--color-text-light);
-  font-size: 0.95rem;
-}
-
-.contas__add-card:hover {
-  border-color: var(--color-primary);
-  color: var(--color-hover-blue);
-}
-
-.contas__add-card-icon {
-  font-size: 1.1rem;
-}
-
 /* ===================================
    MODAIS (AccountModal.vue /
    DeleteAccountModal.vue / PayInvoiceModal.vue)

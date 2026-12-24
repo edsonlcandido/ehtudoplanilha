@@ -67,8 +67,10 @@ const state: CategoriasState = {
 function showLoading(): void {
   const indicator = document.getElementById('loadingIndicator');
   const container = document.getElementById('categoriesContainer');
+  const fab = document.getElementById('addCategoryFab');
   if (indicator) indicator.style.display = 'flex';
   if (container) container.style.display = 'none';
+  if (fab) fab.style.display = 'none';
 }
 
 /**
@@ -77,8 +79,10 @@ function showLoading(): void {
 function hideLoading(): void {
   const indicator = document.getElementById('loadingIndicator');
   const container = document.getElementById('categoriesContainer');
+  const fab = document.getElementById('addCategoryFab');
   if (indicator) indicator.style.display = 'none';
   if (container) container.style.display = 'flex';
+  if (fab) fab.style.display = 'flex';
 }
 
 /**
@@ -141,20 +145,13 @@ function renderCategories(): void {
   const container = document.getElementById('categoriesContainer');
   if (!container) return;
   
-  // Botão tracejado estilo card acima da lista (mesma ideia da página de contas)
-  const addCardHTML = `
-    <button class="categorias__add-card" data-action="add">
-      <span class="categorias__add-card-icon">➕</span>
-      <span>Nova Categoria</span>
-    </button>
-  `;
 
   if (state.categories.length === 0) {
-    container.innerHTML = addCardHTML + `
+    container.innerHTML = `
       <div class="categorias__empty">
         <div class="categorias__empty-icon">🏷️</div>
         <p class="categorias__empty-text">Nenhuma categoria encontrada</p>
-        <p>Clique em "Nova Categoria" para adicionar a primeira.</p>
+        <p>Toque no botão "+" no canto inferior direito para adicionar a primeira.</p>
       </div>
     `;
     setupActionHandlers();
@@ -193,7 +190,7 @@ function renderCategories(): void {
     </div>
   `).join('');
   
-  container.innerHTML = addCardHTML + cardsHTML;
+  container.innerHTML = cardsHTML;
   
   // Configura drag and drop nos cards
   setupDragAndDrop();
@@ -768,6 +765,11 @@ async function init(): Promise<void> {
     });
   }
   
+  const addCategoryFab = document.getElementById('addCategoryFab');
+  if (addCategoryFab) {
+    addCategoryFab.addEventListener('click', openAddModal);
+  }
+
   // Configura modal de categoria
   const closeCategoryModalBtn = document.getElementById('closeCategoryModal');
   const cancelCategoryBtn = document.getElementById('cancelCategoryBtn');

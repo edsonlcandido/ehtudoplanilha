@@ -2,17 +2,21 @@
 import { ref, watch, computed, onMounted } from 'vue'
 import type { CartaoData, GetEntriesResponse, GetCategoriesResponse } from '../types'
 import pb from '../pocketbase'
+import EntryTypeTabs, { type EntryType } from './lancamentos/EntryTypeTabs.vue'
 
 interface Props {
   show: boolean
   cartao: CartaoData | null
   contas: string[]
   categorias: string[]
+  /** abas de tipo no topo (modal aberto pelo FAB de lançamentos) */
+  showTabs?: boolean
 }
 
 interface Emits {
   (e: 'close'): void
   (e: 'save', cartao: CartaoData): void
+  (e: 'select-type', type: EntryType): void
 }
 
 const props = defineProps<Props>()
@@ -415,7 +419,8 @@ const orcamentoInput = computed({
           ×
         </button>
         
-        <h3 class="entry-modal__title">Lançamento de Despesa/Receita</h3>
+        <h3 class="entry-modal__title">{{ showTabs ? 'Novo lançamento' : 'Lançamento de Despesa/Receita' }}</h3>
+        <EntryTypeTabs v-if="showTabs" active="entry" @select="(t) => emit('select-type', t)" />
         
         <form @submit.prevent="handleSubmit" class="entry-modal__form">
           <fieldset>

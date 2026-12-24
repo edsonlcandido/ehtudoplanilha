@@ -172,15 +172,20 @@ function lerSaldoInicialDoForm(): LeituraSaldoInicial {
 function showLoading(): void {
   const indicator = document.getElementById('loadingIndicator');
   const container = document.getElementById('contasContainer');
+  const fab = document.getElementById('addContaFab');
   if (indicator) indicator.style.display = 'flex';
   if (container) container.style.display = 'none';
+  if (fab) fab.style.display = 'none';
 }
 
 function hideLoading(): void {
   const indicator = document.getElementById('loadingIndicator');
   const container = document.getElementById('contasContainer');
+  const fab = document.getElementById('addContaFab');
   if (indicator) indicator.style.display = 'none';
   if (container) container.style.display = 'flex';
+  // FAB só quando a aba Contas existe (sem ele no prompt de criar aba)
+  if (fab) fab.style.display = state.tabExists ? 'flex' : 'none';
 }
 
 function updateSaveStatus(status: 'saving' | 'saved' | 'error' | 'hidden'): void {
@@ -260,19 +265,12 @@ function renderContas(): void {
   const container = document.getElementById('contasContainer');
   if (!container) return;
 
-  const addCardHTML = `
-    <button class="contas__add-card" data-action="add">
-      <span class="contas__add-card-icon">➕</span>
-      <span>Nova Conta</span>
-    </button>
-  `;
-
   if (state.contas.length === 0) {
-    container.innerHTML = addCardHTML + `
+    container.innerHTML = `
       <div class="contas__empty" style="grid-column: 1 / -1;">
         <div class="contas__empty-icon">🏦</div>
         <p class="contas__empty-text">Nenhuma conta cadastrada</p>
-        <p>Clique em "Nova Conta" para adicionar a primeira.</p>
+        <p>Toque no botão "+" no canto inferior direito para adicionar a primeira.</p>
       </div>
     `;
     setupActionHandlers();
@@ -311,7 +309,7 @@ function renderContas(): void {
     </div>
   `).join('');
 
-  container.innerHTML = addCardHTML + cardsHTML;
+  container.innerHTML = cardsHTML;
 
   setupActionHandlers();
 }
@@ -655,6 +653,8 @@ async function createContasTab(): Promise<void> {
 
     updateTabPrompt();
     renderContas();
+    const fab = document.getElementById('addContaFab');
+    if (fab) fab.style.display = 'flex';
 
     showSuccessToast('Aba de contas criada na sua planilha');
   } catch (error: unknown) {
@@ -1067,6 +1067,11 @@ async function init(): Promise<void> {
   const createTabBtn = document.getElementById('createTabBtn');
   if (createTabBtn) {
     createTabBtn.addEventListener('click', createContasTab);
+  }
+
+  const addContaFab = document.getElementById('addContaFab');
+  if (addContaFab) {
+    addContaFab.addEventListener('click', openAddModal);
   }
 
   // --- modal de conta ---

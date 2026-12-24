@@ -16,3 +16,34 @@
 @import './components/tables.css';
 @import './components/fab.css';
 @import './components/actions.css';
+
+/* Botão Atualizar do dashboard: claro, igual às outras páginas
+   (o .button do Picnic é azul; aqui sobrescreve tudo que ele herda) */
+.dashboard__header .lancamentos__actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0;
+  min-height: 2.25rem;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: none;
+}
+.dashboard__header .lancamentos__actions .button:hover {
+  border-color: #3b82f6;
+  color: #2563eb;
+  box-shadow: none;
+}
+.dashboard__header .lancamentos__actions .button:disabled {
+  opacity: 0.6;
+}

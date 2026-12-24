@@ -21,6 +21,11 @@ import GroupedSummary from '../components/lancamentos/GroupedSummary.vue'
 import EditEntryModal from '../components/lancamentos/EditEntryModal.vue'
 import DeleteEntryModal from '../components/lancamentos/DeleteEntryModal.vue'
 import EntryModal from '../components/EntryModal.vue'
+import FutureEntryModal from '../components/dashboard/FutureEntryModal.vue'
+import TransferEntryModal from '../components/dashboard/TransferEntryModal.vue'
+import BalanceAdjustModal from '../components/dashboard/BalanceAdjustModal.vue'
+import type { EntryType } from '../components/lancamentos/EntryTypeTabs.vue'
+import { fetchDashboardData } from '../services/dashboard'
 
 // ============================================================================
 // Estado
@@ -165,6 +170,33 @@ const mostrarFeedback = (texto: string, tipo: 'success' | 'error') => {
 /** Modal de lançamento (reaproveitado do PWA) — novo ou cópia. */
 const showEntryModal = ref(false)
 const cartaoModal = ref<CartaoData | null>(null)
+/** true quando o EntryModal foi aberto pelo FAB (com abas de tipo) */
+const entryComAbas = ref(false)
+
+/**
+ * FAB: um clique abre o modal com abas de tipo no topo
+ * (Receita/Despesa | Futuro | Transferência | Ajuste), igual ao app web.
+ * Trocar de aba troca o formulário sem limpar o digitado; fechar e
+ * reabrir pelo FAB começa uma sessão nova (fabSession remonta os forms).
+ */
+const tipoAtivo = ref<EntryType>('entry')
+const fabAberto = ref(false)
+const fabSession = ref(0)
+const contasComSaldo = ref<{ conta: string; total: number }[]>([])
+
+const trocarTipo = (tipo: EntryType) => {
+  tipoAtivo.value = tipo
+}
+
+const fecharFab = () => {
+  fabAberto.value = false
+  showEntryModal.value = false
+}
+
+const onFabSalvo = async () => {
+  fecharFab()
+  await onLancamentoSalvo()
+}
 
 const dataDeAgora = () => {
   const agora = new Date()
@@ -172,7 +204,11 @@ const dataDeAgora = () => {
   return `${pad(agora.getDate())}/${pad(agora.getMonth() + 1)}/${agora.getFullYear()} ${pad(agora.getHours())}:${pad(agora.getMinutes())}`
 }
 
-const novoLancamento = () => {
+const novoLancamento = async () => {
+  fabSession.value += 1
+  tipoAtivo.value = 'entry'
+  entryComAbas.value = true
+  fabAberto.value = true
   cartaoModal.value = {
     data: dataDeAgora(),
     conta: '',
@@ -183,9 +219,18 @@ const novoLancamento = () => {
     observacao: '',
   }
   showEntryModal.value = true
+  // Saldos das contas pro modal de Ajuste (mesma fonte do dashboard)
+  try {
+    const dash = await fetchDashboardData(hojeLocal())
+    contasComSaldo.value = dash.accounts || []
+  } catch (error) {
+    console.warn('[Lancamentos] Não foi possível carregar saldos p/ ajuste:', error)
+  }
 }
 
 const copiarLancamento = (entry: SheetEntry) => {
+  entryComAbas.value = false
+  fabAberto.value = false
   cartaoModal.value = {
     data: dataDeAgora(),
     conta: entry.conta || '',
@@ -245,6 +290,10 @@ const confirmarExclusao = async () => {
 
 onMounted(() => {
   carregar()
+  // Saldos p/ aba Ajuste do FAB (não bloqueia a lista)
+  fetchDashboardData(hojeLocal())
+    .then((dash) => { contasComSaldo.value = dash.accounts || [] })
+    .catch(() => {})
 })
 
 onUnmounted(() => {
@@ -375,14 +424,49 @@ onUnmounted(() => {
       @confirmed="confirmarExclusao"
     />
 
-    <EntryModal
-      :show="showEntryModal"
-      :cartao="cartaoModal"
-      :contas="[]"
-      :categorias="[]"
-      @close="showEntryModal = false"
-      @save="onLancamentoSalvo"
-    />
+    <!-- Modal do FAB com abas de tipo (sessão nova a cada clique no +) -->
+    <div :key="fabSession">
+      <EntryModal
+        :show="fabAberto && tipoAtivo === 'entry' || (!fabAberto && showEntryModal)"
+        :cartao="cartaoModal"
+        :contas="[]"
+        :categorias="[]"
+        :show-tabs="entryComAbas"
+        @close="fecharFab"
+        @save="onFabSalvo"
+        @select-type="trocarTipo"
+      />
+      <FutureEntryModal
+        :show="fabAberto && tipoAtivo === 'future'"
+        :meta="meta"
+        show-tabs
+        preserve-on-reopen
+        @close="fecharFab"
+        @saved="onFabSalvo"
+        @select-type="trocarTipo"
+      />
+      <TransferEntryModal
+        :show="fabAberto && tipoAtivo === 'transfer'"
+        :meta="meta"
+        show-tabs
+        preserve-on-reopen
+        @close="fecharFab"
+        @saved="onFabSalvo"
+        @select-type="trocarTipo"
+      />
+      <BalanceAdjustModal
+        :show="fabAberto && tipoAtivo === 'balance'"
+        conta=""
+        :saldo-atual="0"
+        :orcamento-mes-atual="meta?.orcamentoMesAtual || ''"
+        :contas="contasComSaldo"
+        show-tabs
+        preserve-on-reopen
+        @close="fecharFab"
+        @saved="onFabSalvo"
+        @select-type="trocarTipo"
+      />
+    </div>
   </div>
 </template>
 

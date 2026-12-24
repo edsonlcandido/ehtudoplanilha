@@ -14,6 +14,7 @@ import { ref, computed, watch } from 'vue'
 import type { LancamentosMeta } from '../../types/dashboard'
 import { appendEntry } from '../../services/lancamentos'
 import { fetchCategorias } from '../../services/categorias'
+import EntryTypeTabs, { type EntryType } from '../lancamentos/EntryTypeTabs.vue'
 
 const props = defineProps<{
   show: boolean
@@ -21,11 +22,15 @@ const props = defineProps<{
   meta: LancamentosMeta | null
   erro?: string | null
   salvando?: boolean
+  showTabs?: boolean
+  /** trocar de aba não limpa o digitado (mesma sessão do FAB) */
+  preserveOnReopen?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'saved'): void
+  (e: 'select-type', type: EntryType): void
 }>()
 
 const valor = ref<number | string>('')
@@ -43,10 +48,13 @@ const descricoes = computed(() => props.meta?.descricoes || [])
 
 const carregandoSugestoes = ref(false)
 
+let jaInicializado = false
 watch(
   () => props.show,
   async (visivel) => {
     if (!visivel) return
+    if (props.preserveOnReopen && jaInicializado) return
+    jaInicializado = true
 
     valor.value = ''
     sinal.value = '-'
@@ -138,7 +146,8 @@ const salvar = async () => {
     <div v-if="show" class="modal" @click.self="emit('close')">
       <div class="modal__content">
         <button class="modal__close" aria-label="Fechar" @click="emit('close')">×</button>
-        <h3 class="modal__title">Lançamento futuro</h3>
+        <h3 class="modal__title">{{ showTabs ? 'Novo lançamento' : 'Lançamento futuro' }}</h3>
+        <EntryTypeTabs v-if="showTabs" active="future" @select="(t) => emit('select-type', t)" />
 
         <p class="modal__hint">
           Fica sem data e sem conta — você preenche depois, na tela de Lançamentos.
