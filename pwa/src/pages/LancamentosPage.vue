@@ -413,6 +413,7 @@ onUnmounted(() => {
     <EditEntryModal
       :show="showEditModal"
       :entry="entryEmEdicao"
+      :categorias="meta?.categorias || []"
       @close="showEditModal = false"
       @saved="onEdicaoSalva"
     />
