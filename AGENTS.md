@@ -454,6 +454,7 @@ disponíveis no módulo carregado. Ex.: `pb_hooks/_analyze-context.js` carrega
 | POST | `/analyze-upload` | `analyze.pb.js` | **Análise via n8n (OCR de comprovante)** — monta o contexto e chama o webhook (ver §6.2) |
 | POST | `/analyze-chat` | `analyze.pb.js` | **Análise via n8n (texto natural)** — monta o contexto e chama o webhook (ver §6.2) |
 | GET | `/agent-context` | `analyze.pb.js` | **Contexto completo do agente** — retorna o mesmo contexto usado pelo OCR, incluindo categorias completas |
+| GET | `/planejamento-proximo-mes` | `planejamento-proximo-mes.pb.js` | **Rascunho de previsões do próximo orçamento pro agente** — recorrentes do orçamento de origem, parcelas avançadas (final não repete), QUERO só o comprometido, anti-duplicado com o mês alvo. **Só leitura**: o agente apresenta no chat, o usuário aprova e só então grava via `/append-entry` sem data/conta (regra em `buildPlanejamentoProximoMes`, teste `tests/planejamento-proximo-mes.test.mjs`) |
 | POST | `/agent-chat` | `agent-chat.pb.js` | **Sessão de chat com o agente n8n (canal "API")** — repassa a mensagem com o token anexado e devolve a resposta (ver §6.2) |
 | GET | `/pwa/{path...}` | `pwa-spa-fallback.pb.js` | SPA fallback pro PWA |
 | GET | `/{$}`, rotas literais da raiz, `/dashboard/{path...}`, `/blog/{path...}` | `static-html-cache.pb.js` | HTMLs do site com `Cache-Control: no-cache` (vide §9) |
