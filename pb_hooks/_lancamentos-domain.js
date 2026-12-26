@@ -1143,6 +1143,431 @@ function buildAgentContext(entries, amostra) {
   };
 }
 
+// ===========================================================================
+// Planejamento do próximo mês (rascunho de previsões pro agente)
+// ===========================================================================
+
+/**
+ * Normaliza texto pra comparar descrições/categorias: minúsculas, sem
+ * acento (dobra por tabela — `String.prototype.normalize` NÃO existe no
+ * goja), espaços colapsados e pontuação das bordas removida.
+ */
+function normalizarTextoPlanejamento(raw) {
+  const mapa = {
+    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+    'ç': 'c', 'ñ': 'n'
+  };
+  let texto = String(raw || '').toLowerCase();
+  texto = texto.replace(/[áàâãäéèêëíìîïóòôõöúùûüçñ]/g, function (c) {
+    return mapa[c] || c;
+  });
+  return texto.replace(/\s+/g, ' ').replace(/^[\s\-–—:;,.]+|[\s\-–—:;,.]+$/g, '').trim();
+}
+
+/**
+ * Detecta parcela "n/total" na descrição (ou observação).
+ * Aceita "9/12", "09/12", "parcela 9 de 12" e "9x de 12"? Não: o "x"
+ * sozinho ("3x") não diz o total, então só os dois formatos com total.
+ * Ignora frações que são data ("12/2026") e total implausível (> 60).
+ *
+ * @returns {{atual:number,total:number,trecho:string,indice:number}|null}
+ */
+function detectarParcela(descricao, obs) {
+  const fontes = [String(descricao || ''), String(obs || '')];
+  for (let f = 0; f < fontes.length; f++) {
+    const texto = fontes[f];
+    let m = texto.match(/(\d{1,2})\s*\/\s*(\d{1,2})(?!\d)/);
+    if (!m) {
+      m = texto.match(/parcela\s+(\d{1,2})\s+de\s+(\d{1,2})(?!\d)/i);
+    }
+    if (!m) continue;
+    const atual = parseInt(m[1], 10);
+    const total = parseInt(m[2], 10);
+    if (atual >= 1 && total >= 2 && total <= 60 && atual <= total) {
+      return { atual: atual, total: total, trecho: m[0], indice: m.index, fonte: f };
+    }
+  }
+  return null;
+}
+
+/**
+ * Descrição-base sem o marcador de parcela: "Empréstimo caução 9/12" ->
+ * "Empréstimo caução". É a identidade do item entre meses (a parcela muda,
+ * a base não).
+ */
+function descricaoBasePlanejamento(descricao, obs) {
+  let texto = String(descricao || '');
+  const parcela = detectarParcela(texto, '');
+  if (parcela) {
+    texto = texto.slice(0, parcela.indice) + texto.slice(parcela.indice + parcela.trecho.length);
+  }
+  texto = texto.replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  texto = texto.replace(/[\s\-–—:;,]+$/, '').trim();
+  return texto || String(descricao || '').trim();
+}
+
+/**
+ * Avança o marcador de parcela na descrição preservando o formato:
+ * "9/12" -> "10/12", "09/12" -> "10/12", "parcela 9 de 12" ->
+ * "parcela 10 de 12". Se a parcela só estava na observação, a descrição
+ * ganha o marcador novo no fim (pra próxima rodada enxergar o avanço).
+ */
+function avancarDescricaoParcela(descricao, obs, parcela) {
+  const proxima = parcela.atual + 1;
+  const texto = String(descricao || '');
+  if (parcela.fonte === 0) {
+    const largura = parcela.trecho.match(/^\d+/)[0].length;
+    let numero = String(proxima);
+    while (numero.length < largura) numero = '0' + numero;
+    const novoTrecho = parcela.trecho.replace(/^\d+/, numero);
+    return texto.slice(0, parcela.indice) + novoTrecho +
+      texto.slice(parcela.indice + parcela.trecho.length);
+  }
+  return (texto + ' ' + proxima + '/' + parcela.total).trim();
+}
+
+/**
+ * Data-chave do mês seguinte mantendo o dia, com clamp no fim do mês:
+ * 31/12/2026 -> 31/01/2027; 31/01/2027 -> 28/02/2027.
+ */
+function proximoMesCivil(civil) {
+  let y = civil.y;
+  let m = civil.m + 1;
+  if (m > 12) { m = 1; y += 1; }
+  const ultimoDia = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { y: y, m: m, d: Math.min(civil.d, ultimoDia), hh: 0, mi: 0, ss: 0 };
+}
+
+/**
+ * Totais do rascunho por tipo de categoria. Receita prevista zerada nunca
+ * entra (valor 0 não é item); saldoBase = renda - preciso - quero - outros.
+ */
+function resumirPlanejamento(itens) {
+  let renda = 0;
+  let preciso = 0;
+  let quero = 0;
+  let outros = 0;
+  (itens || []).forEach(function (item) {
+    const valor = Number(item.valor) || 0;
+    const tipo = String(item.tipoCategoria || '').toUpperCase();
+    if (valor > 0) {
+      renda += valor;
+    } else if (tipo === 'PRECISO') {
+      preciso += Math.abs(valor);
+    } else if (tipo === 'QUERO') {
+      quero += Math.abs(valor);
+    } else {
+      outros += Math.abs(valor);
+    }
+  });
+  return {
+    rendaPrevista: round2(renda),
+    preciso: round2(preciso),
+    queroComprometido: round2(quero),
+    outros: round2(outros),
+    saldoBase: round2(renda - preciso - quero - outros),
+    quantidade: (itens || []).length
+  };
+}
+
+/**
+ * Monta o RASCUNHO de previsões do próximo orçamento a partir dos
+ * recorrentes do orçamento de origem. NÃO grava nada: quem grava é o
+ * agente (append-entry) depois da aprovação explícita do usuário no chat.
+ *
+ * Regras de recorrência (o orçamento é a data-chave, competência):
+ *  - Parcela "n/total" na descrição/obs: entra avançada (n+1/total);
+ *    parcela final (n == total) NÃO repete.
+ *  - RENDA/PRECISO: entra se a mesma descrição-base+categoria já apareceu
+ *    em pelo menos 1 orçamento anterior (recorrente de verdade).
+ *  - QUERO: só o comprometido — entra se apareceu em pelo menos 2
+ *    orçamentos anteriores com valor estável (±15%); QUERO do dia a dia
+ *    (restaurante, bar) não vira previsão item a item.
+ *  - Sem tipo conhecido: só entra como parcela; o resto vai pra
+ *    `duvidosos` pra o usuário decidir na conversa.
+ *  - Item sem evidência suficiente mas plausível (PRECISO/RENDA sem
+ *    histórico, QUERO repetido com valor instável) vai pra `duvidosos`,
+ *    fora dos totais do rascunho.
+ *  - Transferência, ajuste de saldo e valor zerado (receita zerada de
+ *    propósito NÃO é dinheiro disponível) ficam fora, listados em
+ *    `ignorados` com o motivo.
+ *  - Se o mês alvo já tem lançamento/previsão com a mesma base+categoria,
+ *    o item vai pra `jaExistentes` e não é duplicado no rascunho.
+ *
+ * @param {Array<object>} entries lançamentos normalizados (normalizeRows)
+ * @param {Array<{categoria:string,tipo:string}>} categoriasCompletas
+ * @param {{orcamentoOrigem?:string, orcamentoAlvo?:string, hoje?:string}} opts
+ *        datas em dd/mm/yyyy ou yyyy-mm-dd; alvo default = origem + 1 mês
+ */
+function buildPlanejamentoProximoMes(entries, categoriasCompletas, opts) {
+  const opcoes = opts || {};
+  const list = entries || [];
+
+  const tipoPorCategoria = new Map();
+  (categoriasCompletas || []).forEach(function (c) {
+    if (c && c.categoria) {
+      tipoPorCategoria.set(
+        normalizarTextoPlanejamento(c.categoria),
+        String(c.tipo || '').trim().toUpperCase()
+      );
+    }
+  });
+
+  // --- orçamento de origem -------------------------------------------------
+  let origemSerial = parseOrcamentoFiltro(opcoes.orcamentoOrigem);
+  if (origemSerial === null) {
+    // Default: a data-chave mais recente que já começou (<= hoje); se
+    // nenhuma começou, a mais antiga existente.
+    const hojeCivil = parseDateValue(opcoes.hoje) || civilToday();
+    const hojeSerial = civilToExcelSerialDia(hojeCivil);
+    const seriais = new Set();
+    list.forEach(function (e) {
+      if (e.orcamentoSerial !== null && e.orcamentoSerial !== undefined) {
+        seriais.add(e.orcamentoSerial);
+      }
+    });
+    const ordenados = Array.from(seriais).sort(function (a, b) { return a - b; });
+    const comecados = ordenados.filter(function (s) { return s <= hojeSerial; });
+    origemSerial = comecados.length > 0
+      ? comecados[comecados.length - 1]
+      : (ordenados.length > 0 ? ordenados[0] : hojeSerial);
+  }
+  const origemCivil = excelSerialToCivil(origemSerial);
+
+  // --- orçamento alvo ------------------------------------------------------
+  let alvoSerial = parseOrcamentoFiltro(opcoes.orcamentoAlvo);
+  if (alvoSerial === null) {
+    alvoSerial = civilToExcelSerialDia(proximoMesCivil(origemCivil));
+  }
+  const alvoCivil = excelSerialToCivil(alvoSerial);
+  const alvoLabel = formatDateLabel(alvoCivil);
+
+  // --- histórico: orçamentos anteriores (até 6, dentro de ~7 meses) -------
+  const seriaisAnteriores = new Set();
+  list.forEach(function (e) {
+    if (e.orcamentoSerial !== null && e.orcamentoSerial !== undefined &&
+        e.orcamentoSerial < origemSerial &&
+        e.orcamentoSerial >= origemSerial - 220) {
+      seriaisAnteriores.add(e.orcamentoSerial);
+    }
+  });
+  const anteriores = Array.from(seriaisAnteriores)
+    .sort(function (a, b) { return b - a; })
+    .slice(0, 6);
+  const temHistorico = anteriores.length > 0;
+
+  function chaveItem(e) {
+    const base = normalizarTextoPlanejamento(
+      descricaoBasePlanejamento(e.descricao, e.obs)
+    );
+    const categoria = normalizarTextoPlanejamento(e.categoria);
+    const sinal = (Number(e.valor) || 0) >= 0 ? '+' : '-';
+    return base + '|' + categoria + '|' + sinal;
+  }
+
+  // Evidência histórica por chave: em quantos orçamentos anteriores a
+  // chave apareceu e com quais valores.
+  const historico = new Map();
+  list.forEach(function (e) {
+    if (anteriores.indexOf(e.orcamentoSerial) === -1) return;
+    const chave = chaveItem(e);
+    let reg = historico.get(chave);
+    if (!reg) {
+      reg = { orcamentos: new Set(), valores: [] };
+      historico.set(chave, reg);
+    }
+    reg.orcamentos.add(e.orcamentoSerial);
+    reg.valores.push(Math.abs(Number(e.valor) || 0));
+  });
+
+  // O que já existe no mês alvo (previsão ou lançamento): anti-duplicado.
+  const existentesAlvo = new Map();
+  list.forEach(function (e) {
+    if (e.orcamentoSerial !== alvoSerial) return;
+    existentesAlvo.set(chaveItem(e), e);
+  });
+
+  // --- candidatos do mês de origem, agrupados por chave --------------------
+  const grupos = new Map();
+  list.forEach(function (e) {
+    if (e.orcamentoSerial !== origemSerial) return;
+    const chave = chaveItem(e);
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(e);
+  });
+
+  const itens = [];
+  const duvidosos = [];
+  const jaExistentes = [];
+  const ignorados = [];
+
+  grupos.forEach(function (grupo, chave) {
+    // Representante: o lançamento mais recente do grupo no mês de origem.
+    const ordenado = grupo.slice().sort(function (a, b) {
+      return (b.rowIndex || 0) - (a.rowIndex || 0);
+    });
+    const e = ordenado[0];
+    const valor = round2(Number(e.valor) || 0);
+    const categoria = String(e.categoria || '').trim();
+    const tipoCategoria = tipoPorCategoria.get(normalizarTextoPlanejamento(categoria)) || '';
+    const descricaoOriginal = String(e.descricao || '').trim();
+    const parcela = detectarParcela(descricaoOriginal, e.obs);
+    const reg = historico.get(chave);
+    const ocorrenciasAnteriores = reg ? reg.orcamentos.size : 0;
+
+    function registrarIgnorado(motivo) {
+      ignorados.push({
+        descricao: descricaoOriginal,
+        categoria: categoria,
+        tipoCategoria: tipoCategoria,
+        valor: valor,
+        motivo: motivo
+      });
+    }
+
+    if (e.isTransferencia || tipoCategoria === 'TRANSFERÊNCIA' ||
+        tipoCategoria === 'TRANSFERENCIA' || tipoCategoria === 'SALDO') {
+      registrarIgnorado('transferencia-ou-saldo');
+      return;
+    }
+    if (valor === 0) {
+      // Receita zerada de propósito não é dinheiro disponível; despesa
+      // zerada também não vira previsão.
+      registrarIgnorado('valor-zerado');
+      return;
+    }
+    if (parcela && parcela.atual >= parcela.total) {
+      registrarIgnorado('parcela-final');
+      return;
+    }
+    if (!parcela && grupo.length > 1) {
+      // Repetido várias vezes no mesmo mês = consumo variável, não conta
+      // fixa. (Parcela é exceção: compras parceladas distintas coexistem,
+      // mas aqui o grupo é a mesma base+categoria — fica a mais recente.)
+      registrarIgnorado('repetido-no-mes');
+      return;
+    }
+
+    const descricao = parcela
+      ? avancarDescricaoParcela(descricaoOriginal, e.obs, parcela)
+      : descricaoOriginal;
+
+    const item = {
+      data: '',
+      conta: '',
+      valor: valor,
+      descricao: descricao,
+      categoria: categoria,
+      orcamento: alvoLabel,
+      obs: 'Previsão planejada a partir do orçamento ' + formatDateLabel(origemCivil),
+      tipoCategoria: tipoCategoria,
+      motivo: parcela ? 'parcela' : 'recorrente',
+      parcela: parcela
+        ? { atual: parcela.atual, total: parcela.total, proxima: parcela.atual + 1 }
+        : null,
+      ocorrenciasAnteriores: ocorrenciasAnteriores
+    };
+
+    // Anti-duplicado: já existe no mês alvo com a mesma base+categoria.
+    if (existentesAlvo.has(chave)) {
+      const existente = existentesAlvo.get(chave);
+      jaExistentes.push({
+        descricao: String(existente.descricao || '').trim(),
+        categoria: categoria,
+        tipoCategoria: tipoCategoria,
+        valor: round2(Number(existente.valor) || 0),
+        orcamento: alvoLabel,
+        isFuturo: !!existente.isFuturo,
+        motivo: 'ja-existe-no-mes-alvo'
+      });
+      return;
+    }
+
+    if (parcela) {
+      itens.push(item);
+      return;
+    }
+
+    if (tipoCategoria === 'RENDA' || tipoCategoria === 'PRECISO') {
+      if (ocorrenciasAnteriores >= 1) {
+        itens.push(item);
+      } else if (!temHistorico) {
+        item.motivo = 'sem-historico';
+        duvidosos.push(item);
+      } else {
+        registrarIgnorado('sem-recorrencia');
+      }
+      return;
+    }
+
+    if (tipoCategoria === 'QUERO') {
+      const valores = reg ? reg.valores : [];
+      const estavel = valores.length > 0 && valores.every(function (v) {
+        const base = Math.max(Math.abs(valor), 0.01);
+        return Math.abs(v - Math.abs(valor)) / base <= 0.15;
+      });
+      if (ocorrenciasAnteriores >= 2 && estavel) {
+        item.motivo = 'quero-comprometido';
+        itens.push(item);
+      } else if (ocorrenciasAnteriores >= 2) {
+        item.motivo = 'quero-valor-instavel';
+        duvidosos.push(item);
+      } else {
+        registrarIgnorado('quero-dia-a-dia');
+      }
+      return;
+    }
+
+    // Categoria sem tipo conhecido: não chuta — pergunta na conversa.
+    item.motivo = 'categoria-sem-tipo';
+    duvidosos.push(item);
+  });
+
+  function ordenarItens(a, b) {
+    if ((a.valor > 0) !== (b.valor > 0)) return a.valor > 0 ? -1 : 1;
+    return Math.abs(b.valor) - Math.abs(a.valor);
+  }
+  itens.sort(ordenarItens);
+  duvidosos.sort(ordenarItens);
+  jaExistentes.sort(ordenarItens);
+
+  const avisos = [];
+  if (!temHistorico) {
+    avisos.push('Sem orçamentos anteriores para confirmar recorrência: itens sem parcela foram para duvidosos.');
+  }
+  if (jaExistentes.length > 0) {
+    avisos.push(jaExistentes.length + ' item(ns) já existiam no mês alvo e não foram duplicados.');
+  }
+  if (itens.length === 0 && duvidosos.length === 0) {
+    avisos.push('Nenhum recorrente encontrado no orçamento de origem.');
+  }
+
+  return {
+    orcamentoOrigem: {
+      label: formatDateLabel(origemCivil),
+      input: formatDateInput(origemCivil),
+      serial: origemSerial
+    },
+    orcamentoAlvo: {
+      label: alvoLabel,
+      input: formatDateInput(alvoCivil),
+      serial: alvoSerial
+    },
+    itens: itens,
+    duvidosos: duvidosos,
+    jaExistentes: jaExistentes,
+    ignorados: ignorados,
+    resumo: resumirPlanejamento(itens),
+    resumoDuvidosos: resumirPlanejamento(duvidosos),
+    resumoComExistentes: resumirPlanejamento(itens.concat(jaExistentes)),
+    avisos: avisos
+  };
+}
+
 // ============================================================================
 // Helpers internos
 // ============================================================================
@@ -1238,5 +1663,10 @@ module.exports = {
   buildDetails: buildDetails,
 
   // contexto pro agente de IA (n8n)
-  buildAgentContext: buildAgentContext
+  buildAgentContext: buildAgentContext,
+
+  // planejamento do próximo mês (rascunho pro agente)
+  buildPlanejamentoProximoMes: buildPlanejamentoProximoMes,
+  detectarParcela: detectarParcela,
+  descricaoBasePlanejamento: descricaoBasePlanejamento
 };
