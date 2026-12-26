@@ -92,7 +92,7 @@ function updateSheetInfo(): void {
   if (pageState.hasSheetId && pageState.sheetName) {
     // Tem planilha configurada
     elements.currentSheetName.textContent = pageState.sheetName;
-    elements.currentSheetName.style.color = '#27ae60';
+    elements.currentSheetName.style.color = '#059669';
     
     elements.currentSheetDescription.textContent = 
       'Sua planilha está pronta para uso. Clique no botão abaixo para abrir no Google Drive ou alterar a planilha vinculada.';
@@ -116,7 +116,7 @@ function updateSheetInfo(): void {
   } else {
     // Não tem planilha
     elements.currentSheetName.textContent = 'Nenhuma planilha configurada';
-    elements.currentSheetName.style.color = '#e74c3c';
+    elements.currentSheetName.style.color = '#dc2626';
     
     if (pageState.hasRefreshToken) {
       elements.currentSheetDescription.textContent = 
@@ -252,7 +252,7 @@ async function handleListSheets(): Promise<void> {
     if (sheets.length === 0) {
       showErrorToast('Nenhuma planilha encontrada no seu Google Drive.');
       if (elements.sheetsList) {
-        elements.sheetsList.innerHTML = '<p style="color: #999; text-align: center; padding: 1rem;">Nenhuma planilha encontrada. Crie uma nova ou verifique suas permissões no Google Drive.</p>';
+        elements.sheetsList.innerHTML = '<p style="color: #6b7280; text-align: center; padding: 1rem;">Nenhuma planilha encontrada. Crie uma nova ou verifique suas permissões no Google Drive.</p>';
         elements.sheetsList.style.display = 'block';
       }
     } else {
@@ -266,7 +266,7 @@ async function handleListSheets(): Promise<void> {
         sheets.forEach(sheet => {
           const sheetItem = document.createElement('button');
           sheetItem.className = 'button';
-          sheetItem.style.cssText = 'width: 100%; text-align: left; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; background-color: #f8f9fa; border: 1px solid #e0e0e0;';
+          sheetItem.style.cssText = 'width: 100%; text-align: left; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 6px;';
           
           // Formatar data de modificação
           let modifiedDateText = '';
@@ -283,10 +283,10 @@ async function handleListSheets(): Promise<void> {
           
           sheetItem.innerHTML = `
             <div style="flex: 1; overflow: hidden;">
-              <strong style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #333;">${sheet.name}</strong>
-              <small style="color: #666; display: block;">Modificado: ${modifiedDateText || 'N/A'}</small>
+              <strong style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #1f2937;">${sheet.name}</strong>
+              <small style="color: #6b7280; display: block;">Modificado: ${modifiedDateText || 'N/A'}</small>
             </div>
-            <span style="color: #27ae60; font-size: 1.2rem;">→</span>
+            <span style="color: #2563eb; font-size: 1.2rem;">→</span>
           `;
           
           sheetItem.addEventListener('click', () => handleSelectSheet(sheet.id, sheet.name));
