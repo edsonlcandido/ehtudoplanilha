@@ -1,8 +1,33 @@
 /* ===================================
    LANÇAMENTOS PAGE
-   Estilos específicos da página de lançamentos
+   Visual alinhado aos componentes do PWA
+   (pwa/src/pages/LancamentosPage.vue +
+    pwa/src/components/lancamentos/EntryList.vue):
+   mesmos tokens de cor, cards de borda fina,
+   chips/badges em pílula e modais do PWA.
+   A tabela desktop traduz o card do PWA:
+   descrição como coluna principal, ícones
+   🏦/🏷️, selos Futuro/Transferência e
+   valor à direita (vermelho/verde).
    Nomenclatura BEM: lancamentos__*
    =================================== */
+
+/*
+ * Tokens do PWA (pwa/src/style.css), escopados nesta página:
+ * este CSS só é carregado pelo lancamentos.html, então não vaza
+ * pras outras telas do dashboard.
+ */
+:root {
+  --color-primary: #3b82f6;
+  --color-secondary: #10b981;
+  --color-accent: #ef4444;
+  --color-background-light: #f9fafb;
+  --color-card-background: #ffffff;
+  --color-text-dark: #1f2937;
+  --color-text-light: #6b7280;
+  --color-border: #d1d5db;
+  --color-hover-blue: #2563eb;
+}
 
 /* Prevenir overflow horizontal no mobile */
 body {
@@ -11,51 +36,92 @@ body {
 }
 
 /* ===================================
-   HEADER DA PÁGINA
+   HEADER DA PÁGINA (LancamentosPage.vue)
    =================================== */
 .lancamentos__header {
-  margin-bottom: 2rem;
-}
-
-.lancamentos__title {
-  font-size: 1.75rem;
-  font-weight: 600;
-  color: var(--secondary-color, #2c3e50);
-  margin-bottom: 0.5rem;
-}
-
-.lancamentos__description {
-  color: var(--text-light);
   margin-bottom: 1rem;
 }
 
+.lancamentos__title {
+  font-size: 1.5rem;
+  margin: 0 0 0.25rem 0;
+  color: var(--color-text-dark);
+}
+
+.lancamentos__description {
+  margin: 0 0 0.75rem 0;
+  color: var(--color-text-light);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* Ações do header: botão no padrão do PWA, sem caixa alta do CSS global */
+.lancamentos__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.lancamentos__actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0;
+  min-height: 2.25rem;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card-background);
+  color: var(--color-text-dark);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: none;
+}
+
+.lancamentos__actions .button:hover {
+  border-color: var(--color-primary);
+  color: var(--color-hover-blue);
+  box-shadow: none;
+}
+
+.lancamentos__actions .button:disabled {
+  opacity: 0.6;
+}
+
 /* ===================================
-   BARRA DE PESQUISA
+   BARRA DE PESQUISA (LancamentosPage.vue .search)
    =================================== */
 .lancamentos__search {
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .lancamentos__search-wrapper {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
 }
 
 .lancamentos__search-input {
   flex: 1;
-  padding: 0.75rem 2.5rem 0.75rem 1rem;
-  border: 1px solid var(--border-color-alt);
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.7rem 2.2rem 0.7rem 0.9rem;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font-size: 1rem;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  background: var(--color-card-background);
+  color: var(--color-text-dark);
 }
 
 .lancamentos__search-input:focus {
   outline: none;
-  border-color: var(--primary-color, #3498db);
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+  border-color: var(--color-primary);
 }
 
 .lancamentos__search-clear {
@@ -63,35 +129,30 @@ body {
   right: 0.5rem;
   top: 50%;
   transform: translateY(-50%);
-  background: transparent;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 0;
+  padding: 0;
   border: none;
-  color: var(--text-muted-light);
-  font-size: 1.25rem;
-  cursor: pointer;
-  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--color-background-light);
+  color: var(--color-text-light);
+  font-size: 0.8rem;
   line-height: 1;
-  width: 1.75rem;
-  height: 1.75rem;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  transition: background-color 0.2s ease, color 0.2s ease;
-  margin: 0;
 }
 
 .lancamentos__search-clear:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-  color: var(--text-light);
+  color: var(--color-text-dark);
 }
 
 .lancamentos__search-results {
-  margin-top: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: var(--light-gray);
-  border-radius: 6px;
-  font-size: 0.9rem;
-  color: var(--text-light);
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--color-text-light);
   display: none;
 }
 
@@ -100,47 +161,51 @@ body {
 }
 
 /* ===================================
-   CONTROLES DE ORDENAÇÃO
+   CONTROLES DE ORDENAÇÃO (LancamentosPage.vue .controls)
    =================================== */
 .lancamentos__sorting {
-  margin-bottom: 1.5rem;
-  padding: 0.875rem 1rem;
-  background: var(--light-gray);
-  border-radius: 8px;
-  border: 1px solid var(--border-light);
+  margin-bottom: 1rem;
 }
 
 .lancamentos__sorting-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.25rem;
-  align-items: start;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
 }
 
 .lancamentos__sorting-group {
   display: flex;
-  align-items: start;
-  gap: 0.625rem;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0;
 }
 
 .lancamentos__sorting-label {
-  font-weight: 600;
-  color: var(--secondary-color, #2c3e50);
+  font-size: 0.85rem;
+  color: var(--color-text-light);
   white-space: nowrap;
-  font-size: 0.9rem;
   margin: 0;
 }
 
 .lancamentos__sorting-select {
-  height: 42px;
-  min-width: 180px;
-  padding: 0.5rem 2rem 0.5rem 0.75rem;
-  border: 1px solid var(--border-color-alt);
-  border-radius: 6px;
+  /* height/line-height explícitos: o picnic.css fixa height 2.2em no select
+     e, com o padding, o texto da opção ficava cortado */
+  height: 2.5rem;
+  min-height: 2.5rem;
+  line-height: 1.4;
+  font: inherit;
   font-size: 0.9rem;
-  background: white;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  box-sizing: border-box;
+  min-width: 220px;
+  width: auto;
+  margin: 0;
+  padding: 0.45rem 2rem 0.45rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-card-background);
+  color: var(--color-text-dark);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   background-size: 12px;
@@ -148,17 +213,11 @@ body {
   -webkit-appearance: none;
   -moz-appearance: none;
   cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.lancamentos__sorting-select:hover {
-  border-color: var(--text-muted);
 }
 
 .lancamentos__sorting-select:focus {
   outline: none;
-  border-color: var(--primary-color, #3498db);
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+  border-color: var(--color-primary);
 }
 
 .lancamentos__sorting-checkbox {
@@ -169,304 +228,456 @@ body {
   user-select: none;
   margin: 0;
   font-size: 0.9rem;
-  color: var(--secondary-color, #2c3e50);
+  color: var(--color-text-dark);
 }
 
 /* ===================================
-   LISTA DE LANÇAMENTOS
+   SELOS E CHIPS (EntryList.vue)
    =================================== */
-.lancamentos__list {
-  display: none;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.lancamentos__item {
-  background: white;
-  border: 1px solid #e6e6e6;
-  border-radius: 8px;
-  padding: 1rem;
-  transition: box-shadow 0.2s ease, transform 0.05s ease;
-}
-
-.lancamentos__item:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  transform: translateY(-1px);
-}
-
-.lancamentos__item-header {
+.lancamentos__badges {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 0.75rem;
-  gap: 1rem;
-}
-
-.lancamentos__item-info {
-  flex: 1;
-}
-
-.lancamentos__item-row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: baseline;
-  margin-bottom: 0.25rem;
-}
-
-.lancamentos__item-label {
-  font-weight: 600;
-  color: #666;
-  font-size: 0.85rem;
-  min-width: 80px;
-}
-
-.lancamentos__item-value {
-  color: var(--text-color, #333);
-  font-size: 0.95rem;
-}
-
-.lancamentos__item-value--valor {
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.lancamentos__item-value--expense {
-  color: var(--expense-color);
-}
-
-.lancamentos__item-value--income {
-  color: var(--income-color);
-}
-
-.lancamentos__item-actions {
-  display: flex;
-  gap: 0.5rem;
   flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+
+.lancamentos__badge,
+.lancamentos__chip {
+  font-size: 0.72rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+.lancamentos__badge--futuro,
+.lancamentos__chip--futuro {
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: var(--color-primary);
+}
+
+.lancamentos__badge--transferencia,
+.lancamentos__chip--transferencia {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: var(--color-secondary);
 }
 
 /* ===================================
-   TABELA (Desktop)
+   TABELA (Desktop) — card único de borda
+   fina traduzindo o card do PWA
    =================================== */
 .lancamentos__table {
   display: block;
   width: 100%;
-  background: white;
-  border: 1px solid #e6e6e6;
+  background: var(--color-card-background);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  overflow: hidden;
+  overflow-x: auto;
+  box-sizing: border-box;
 }
 
 .lancamentos__table-header {
-  background: #f8f9fa;
-  border-bottom: 2px solid #e6e6e6;
+  background: var(--color-background-light);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .lancamentos__table-row {
   display: grid;
-  grid-template-columns: 50px 110px 140px 100px minmax(150px, 1fr) 140px 110px 120px;
+  grid-template-columns: 44px 100px minmax(160px, 1fr) 120px 132px 100px 148px 128px;
+  min-width: 932px;
   align-items: center;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #f0f0f0;
-  transition: background-color 0.2s ease;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  transition: background-color 0.15s ease;
+}
+
+.lancamentos__table-row:last-child {
+  border-bottom: none;
+}
+
+.lancamentos__table-header .lancamentos__table-row {
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+  border-bottom: none;
 }
 
 .lancamentos__table-row:hover {
-  background-color: #f8f9fa;
+  background-color: var(--color-background-light);
+}
+
+.lancamentos__table-header .lancamentos__table-row:hover {
+  background-color: transparent;
 }
 
 .lancamentos__table-cell {
-  padding: 0.5rem;
-  color: var(--text-color, #333);
+  padding: 0.25rem 0.5rem;
+  color: var(--color-text-dark);
   font-size: 0.9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .lancamentos__table-cell--header {
   font-weight: 600;
-  color: #666;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  color: var(--color-text-light);
+  font-size: 0.8rem;
+}
+
+.lancamentos__table-cell--row,
+.lancamentos__table-cell--date {
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+.lancamentos__table-description {
+  font-size: 0.95rem;
+  color: var(--color-text-dark);
+  overflow-wrap: anywhere;
+}
+
+.lancamentos__table-obs {
+  /* Observação truncada em uma linha na tabela desktop;
+     o texto completo fica no title (tooltip) */
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--color-text-light);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.lancamentos__table-cell--description {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.lancamentos__table-date,
+.lancamentos__table-time {
+  display: block;
+  white-space: nowrap;
+}
+
+.lancamentos__table-time {
+  font-size: 0.8rem;
 }
 
 .lancamentos__table-cell--number {
   text-align: right;
-  font-weight: 600;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .lancamentos__table-cell--expense {
-  color: var(--expense-color);
+  color: var(--color-accent);
 }
 
 .lancamentos__table-cell--income {
-  color: var(--income-color);
+  color: var(--color-secondary);
 }
 
 .lancamentos__table-cell--actions {
+  padding-right: 0;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.35rem;
   justify-content: flex-end;
   flex-wrap: nowrap;
   align-items: center;
 }
 
-/* Botões de ação com apenas ícones - compactos e quadrados */
-.lancamentos__table-cell--actions .button {
-  min-width: auto;
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0.5rem;
+/* Ações da linha: ícones com borda fina, discretos mas sempre visíveis */
+.lancamentos__action {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: 1rem;
+  line-height: 1;
+  margin: 0;
+  padding: 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card-background);
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
 }
 
-.lancamentos__item-actions .button {
-  min-width: auto;
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0.5rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
+.lancamentos__table-row:hover .lancamentos__action,
+.lancamentos__action:focus-visible {
+  opacity: 1;
+}
+
+.lancamentos__action:hover {
+  border-color: var(--color-primary);
+  opacity: 1;
+}
+
+.lancamentos__action--danger:hover {
+  border-color: var(--color-accent);
 }
 
 /* ===================================
-   LOADING E MENSAGENS
+   LISTA MOBILE — card do PWA (EntryList.vue)
+   =================================== */
+.lancamentos__list {
+  display: none;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lancamentos__item {
+  background: var(--color-card-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  box-sizing: border-box;
+}
+
+.lancamentos__item-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.lancamentos__item-date {
+  font-size: 0.8rem;
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+.lancamentos__item-row {
+  font-weight: 600;
+}
+
+.lancamentos__item-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.lancamentos__item-value--expense {
+  color: var(--color-accent);
+}
+
+.lancamentos__item-value--income {
+  color: var(--color-secondary);
+}
+
+.lancamentos__item-description {
+  margin: 0.25rem 0 0.5rem 0;
+  font-size: 0.95rem;
+  color: var(--color-text-dark);
+  overflow-wrap: anywhere;
+}
+
+.lancamentos__item-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.lancamentos__item-obs {
+  margin: 0.5rem 0 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-light);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.lancamentos__item-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.lancamentos__item-action {
+  flex: 1;
+  margin: 0;
+  padding: 0.45rem 0.25rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-light);
+  color: var(--color-text-dark);
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.lancamentos__item-action:hover {
+  border-color: var(--color-primary);
+}
+
+.lancamentos__item-action--danger:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* ===================================
+   LOADING E ESTADO VAZIO (EntryList.vue .empty)
    =================================== */
 .lancamentos__loading {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 3rem 1rem;
+  padding: 2rem 0;
   text-align: center;
+  color: var(--color-text-light);
 }
 
 .lancamentos__spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #f3f3f3;
-  border-top: 3px solid var(--primary-color, #3498db);
+  width: 34px;
+  height: 34px;
+  border: 4px solid rgba(0, 0, 0, 0.1);
   border-radius: 50%;
+  border-top-color: var(--color-primary);
   animation: lancamentos-spin 1s linear infinite;
-  margin-bottom: 1rem;
+  margin-bottom: 0.6rem;
 }
 
 @keyframes lancamentos-spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  to { transform: rotate(360deg); }
 }
 
 .lancamentos__empty {
   text-align: center;
-  padding: 3rem 1rem;
-  color: #999;
+  padding: 2.5rem 1rem;
+  color: var(--color-text-light);
+  background: var(--color-card-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
 }
 
 .lancamentos__empty-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-  opacity: 0.5;
-}
-
-.lancamentos__empty-text {
-  font-size: 1.1rem;
+  font-size: 2.5rem;
   margin-bottom: 0.5rem;
 }
 
+.lancamentos__empty-text {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-dark);
+  margin: 0 0 0.25rem 0;
+}
+
 /* ===================================
-   RESPONSIVIDADE - MOBILE
+   RESUMO DOS FILTROS APLICADOS
+   (pills + total, no padrão do PWA)
    =================================== */
-@media (max-width: 768px) {
-  .lancamentos__header {
-    margin-bottom: 1.5rem;
-  }
-
-  .lancamentos__title {
-    font-size: 1.5rem;
-  }
-
-  .lancamentos__search-input {
-    font-size: 0.95rem;
-    padding: 0.6rem 2.5rem 0.6rem 0.75rem;
-  }
-
-  .lancamentos__sorting {
-    padding: 0.75rem;
-  }
-
-  .lancamentos__sorting-controls {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
-  .lancamentos__sorting-group {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.5rem;
-  }
-
-  .lancamentos__sorting-select {
-    width: 100%;
-  }
-
-  .lancamentos__table {
-    display: none;
-  }
-
-  .lancamentos__list {
-    display: flex;
-  }
-
-  .lancamentos__item {
-    padding: 0.75rem;
-  }
-
-  .lancamentos__item-header {
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .lancamentos__item-actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .lancamentos__item-actions .button {
-    flex: 1;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.85rem;
-  }
+.grouped-summary {
+  background: var(--color-card-background);
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  padding: 12px 16px;
+  margin-bottom: 0.75rem;
+  animation: grouped-summary-slide-down 0.25s ease;
 }
 
-/* Desktop: esconde lista mobile, mostra tabela */
-@media (min-width: 769px) {
-  .lancamentos__list {
-    display: none;
-  }
-
-  .lancamentos__table {
-    display: block;
-  }
+@keyframes grouped-summary-slide-down {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
+
+.grouped-summary__title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-light);
+  margin: 0 0 10px;
+}
+
+.grouped-summary__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.grouped-summary__filter-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--color-text-dark);
+}
+
+.grouped-summary__filter-pill strong {
+  font-weight: 700;
+  margin-left: 4px;
+}
+
+.grouped-summary__totals {
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.grouped-summary__total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.grouped-summary__total-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-light);
+  font-weight: 600;
+}
+
+.grouped-summary__total-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.grouped-summary__total-count {
+  font-size: 0.8rem;
+  color: var(--color-text-light);
+  font-weight: 500;
+}
+
+.grouped-summary__saldo--positive { color: var(--color-secondary); }
+.grouped-summary__saldo--negative { color: var(--color-accent); }
+.grouped-summary__saldo--neutral  { color: var(--color-text-light); }
 
 /* ===================================
    FILTER FAB BUTTON
+   (posição/tamanho como hoje; só a cor
+   acompanha o primário do PWA)
    =================================== */
 .filter-fab-button {
   position: fixed;
-  bottom: 7.5rem; /* Acima do FAB principal, alinhado verticalmente pelo centro */
+  bottom: 7.5rem;
   right: 2rem;
   width: 60px;
   height: 60px;
   border-radius: 50%;
   font-size: 1.5rem;
   line-height: 1;
-  background: var(--primary-color, #3498db);
-  color: white;
+  background: var(--color-primary);
+  color: #fff;
   border: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   z-index: 19999;
@@ -478,7 +689,7 @@ body {
 }
 
 .filter-fab-button:hover {
-  background: var(--primary-hover, #2980b9);
+  background: var(--color-hover-blue);
   transform: scale(1.1);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
 }
@@ -488,21 +699,11 @@ body {
 }
 
 .filter-fab-button.active {
-  background: var(--secondary-color, #2c3e50);
-}
-
-@media (max-width: 768px) {
-  .filter-fab-button {
-    bottom: 12rem; /* Acima do FAB no mobile, alinhado verticalmente pelo centro */
-    right: 1.5rem;
-    width: 56px;
-    height: 56px;
-    font-size: 1.25rem;
-  }
+  background: var(--color-text-dark);
 }
 
 /* ===================================
-   FILTER PANEL
+   PAINEL DE FILTROS
    =================================== */
 .filter-panel {
   position: fixed;
@@ -521,7 +722,6 @@ body {
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(2px);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -537,7 +737,7 @@ body {
   width: 100%;
   max-width: 400px;
   height: 100%;
-  background: white;
+  background: var(--color-card-background);
   box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
   display: flex;
   flex-direction: column;
@@ -553,23 +753,24 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem 1.5rem 1rem;
-  border-bottom: 2px solid #f0f0f0;
+  padding: 1.25rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .filter-panel__title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 600;
-  color: var(--secondary-color, #2c3e50);
+  color: var(--color-text-dark);
 }
 
 .filter-panel__close {
   background: transparent;
   border: none;
-  color: var(--text-muted);
-  font-size: 1.75rem;
+  color: var(--color-text-light);
+  font-size: 1.5rem;
   cursor: pointer;
+  margin: 0;
   padding: 0.25rem;
   line-height: 1;
   width: 2rem;
@@ -578,16 +779,15 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .filter-panel__close:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-  color: var(--text-color);
+  background-color: var(--color-background-light);
+  color: var(--color-text-dark);
 }
 
 .filter-panel__close:focus-visible {
-  outline: 2px solid var(--primary-color);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -599,21 +799,49 @@ body {
 
 .filter-panel__footer {
   padding: 1rem 1.5rem;
-  border-top: 2px solid #f0f0f0;
+  border-top: 1px solid var(--color-border);
   display: flex;
-  gap: 1rem;
-  background: #f8f9fa;
+  gap: 0.75rem;
+  background: var(--color-background-light);
 }
 
 .filter-panel__footer .button {
   flex: 1;
+  margin: 0;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card-background);
+  color: var(--color-text-dark);
+  box-shadow: none;
 }
 
-/* ===================================
-   FILTER FORM
-   =================================== */
+.filter-panel__footer .button:hover {
+  border-color: var(--color-primary);
+  box-shadow: none;
+}
+
+.filter-panel__footer .button.primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.filter-panel__footer .button.primary:hover {
+  background: var(--color-hover-blue);
+}
+
 .filter-form__group {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
 }
 
 .filter-form__group:last-child {
@@ -621,24 +849,24 @@ body {
 }
 
 .filter-form__label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 600;
-  color: var(--secondary-color, #2c3e50);
-  font-size: 0.95rem;
+  font-size: 0.85rem;
+  color: var(--color-text-light);
+  margin: 0;
 }
 
 .filter-form__input,
 .filter-form__select {
+  /* picnic.css fixa height nos inputs; altura explícita padrão .control do PWA */
+  height: 2.75rem;
+  line-height: 1.5;
   width: 100%;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--border-color-alt);
+  box-sizing: border-box;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   font-size: 1rem;
-  background: white;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  min-height: 44px;
-  line-height: 1.4;
+  background: var(--color-card-background);
+  color: var(--color-text-dark);
 }
 
 .filter-form__select {
@@ -646,7 +874,7 @@ body {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   background-size: 12px;
@@ -656,32 +884,323 @@ body {
 .filter-form__input:focus,
 .filter-form__select:focus {
   outline: none;
-  border-color: var(--primary-color, #3498db);
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+  border-color: var(--color-primary);
 }
 
 .filter-form__help {
-  display: block;
-  margin-top: 0.375rem;
-  color: #666;
-  font-size: 0.85rem;
-  font-style: italic;
+  font-size: 0.8rem;
+  color: var(--color-text-light);
 }
 
 /* ===================================
-   FILTER PANEL - MOBILE
+   MODAIS (novo/editar/futuro/transferência/
+   ajuste/excluir) — padrão dos modais do PWA.
+   Os modais são compartilhados com o dashboard,
+   então a harmonização é escopada nesta página
+   (seletores com `body` vencem o entry-modal.css,
+   que carrega depois deste arquivo).
+   =================================== */
+body .entry-modal {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: none;
+}
+
+body .entry-modal__content {
+  background: var(--color-card-background);
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  box-shadow: none;
+  max-width: 480px;
+  width: 100%;
+  max-height: 90vh;
+  margin-top: 0;
+  box-sizing: border-box;
+}
+
+body .entry-modal__title {
+  margin: 0 0 1rem 0;
+  padding: 0 2rem 0 0;
+  border-bottom: none;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-text-dark);
+}
+
+body .entry-modal__close {
+  top: 1rem;
+  right: 1rem;
+  width: auto;
+  height: auto;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--color-text-light);
+  font-size: 1.5rem;
+  font-weight: 400;
+  padding: 0;
+}
+
+body .entry-modal__close:hover {
+  background: none;
+  color: var(--color-text-dark);
+}
+
+body .entry-modal__form .form-group {
+  margin-bottom: 0.85rem;
+}
+
+body .entry-modal__form .form-group label {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--color-text-light);
+  margin-bottom: 0.3rem;
+}
+
+body .entry-modal__form .form-control {
+  /* picnic.css fixa height nos inputs; altura explícita padrão .control do PWA */
+  height: 2.75rem;
+  line-height: 1.5;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-card-background);
+  color: var(--color-text-dark);
+  font-size: 1rem;
+}
+
+body .entry-modal__form textarea.form-control {
+  height: auto;
+  min-height: 2.75rem;
+}
+
+body .entry-modal__form .form-control:hover {
+  border-color: var(--color-border);
+}
+
+body .entry-modal__form .form-control:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: var(--color-card-background);
+}
+
+body .entry-modal__form .form-hint {
+  color: var(--color-text-light);
+}
+
+body .entry-toggle {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  height: 2.75rem;
+}
+
+body .entry-toggle--expense {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+
+body .entry-toggle--expense:hover {
+  background-color: #dc2626;
+  border-color: #dc2626;
+  transform: none;
+}
+
+body .entry-toggle--income {
+  background-color: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: #fff;
+}
+
+body .entry-toggle--income:hover {
+  background-color: #059669;
+  border-color: #059669;
+  transform: none;
+}
+
+body .entry-modal__suggestions {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+body .entry-modal__suggestion {
+  color: var(--color-text-dark);
+}
+
+body .entry-modal__suggestion:hover,
+body .entry-modal__suggestion--highlighted {
+  background: var(--color-background-light);
+  color: var(--color-hover-blue);
+}
+
+body .balance-adjust__current {
+  background: var(--color-background-light);
+  color: var(--color-text-dark);
+}
+
+body .balance-adjust__preview {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+}
+
+body .balance-adjust__preview-title {
+  color: var(--color-text-dark);
+}
+
+body .balance-adjust__preview-line strong.is-negative {
+  color: var(--color-accent);
+}
+
+body .balance-adjust__preview-line strong.is-positive {
+  color: var(--color-secondary);
+}
+
+/* Botões dos modais: sem caixa alta do CSS global, primário azul do PWA */
+body .entry-modal .form-actions,
+body .entry-modal__form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0;
+  border-top: none;
+}
+
+body .entry-modal .form-actions .button,
+body .entry-modal__form-actions .button {
+  margin: 0;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card-background);
+  color: var(--color-text-dark);
+  box-shadow: none;
+}
+
+body .entry-modal .form-actions .button:hover,
+body .entry-modal__form-actions .button:hover {
+  border-color: var(--color-primary);
+  box-shadow: none;
+}
+
+body .entry-modal .form-actions .button.primary,
+body .entry-modal__form-actions .button.primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+body .entry-modal .form-actions .button.primary:hover,
+body .entry-modal__form-actions .button.primary:hover {
+  background: var(--color-hover-blue);
+}
+
+body .entry-modal .form-actions .button.danger,
+body .entry-modal__form-actions .button.danger {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+
+body .entry-modal .form-actions .button.danger:hover,
+body .entry-modal__form-actions .button.danger:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+body .entry-modal .form-actions .button:disabled,
+body .entry-modal__form-actions .button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Modal de exclusão (mesma casca .entry-modal) */
+#deleteModal .modal-body p {
+  color: var(--color-text-dark);
+}
+
+/* Larguras intermediárias: colunas mais enxutas, sem sobreposição
+   (abaixo do mínimo a tabela rola na horizontal em vez de invadir) */
+@media (max-width: 1180px) {
+  .lancamentos__table-row {
+    grid-template-columns: 40px 92px minmax(130px, 1fr) 104px 116px 92px 128px 116px;
+    min-width: 818px;
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+
+  .lancamentos__table-cell {
+    font-size: 0.85rem;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+
+  .lancamentos__table-cell--actions {
+    padding-right: 0;
+    gap: 0.3rem;
+  }
+
+  .lancamentos__action {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+    padding: 0.35rem;
+  }
+}
+
+/* ===================================
+   RESPONSIVIDADE - MOBILE
    =================================== */
 @media (max-width: 768px) {
+  .lancamentos__sorting-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .lancamentos__sorting-select {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .lancamentos__table {
+    display: none;
+  }
+
+  .lancamentos__list {
+    display: flex;
+  }
+
+  .grouped-summary__total-value {
+    font-size: 1.4rem;
+  }
+
+  .filter-fab-button {
+    bottom: 12rem;
+    right: 1.5rem;
+    width: 56px;
+    height: 56px;
+    font-size: 1.25rem;
+  }
+
+  /* Painel de filtros vira bottom sheet, como no PWA */
   .filter-panel__content {
     max-width: 100%;
     bottom: 0;
     top: auto;
     height: auto;
-    max-height: 85vh;
+    max-height: 85dvh;
     border-radius: 16px 16px 0 0;
     transform: translateY(100%);
-    display: flex;
-    flex-direction: column;
   }
 
   .filter-panel[aria-hidden="false"] .filter-panel__content {
@@ -693,202 +1212,115 @@ body {
     flex-shrink: 0;
   }
 
-  .filter-panel__title {
-    font-size: 1.25rem;
-  }
-
   .filter-panel__body {
     padding: 0.75rem 1rem 1rem;
-    flex: 1;
-    overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
 
   .filter-panel__footer {
     padding: 1rem;
-    gap: 0.75rem;
     flex-shrink: 0;
-    border-top: 2px solid #f0f0f0;
-    background: #f8f9fa;
   }
 
   .filter-panel__footer .button {
-    flex: 1;
     min-height: 44px;
-    font-size: 0.95rem;
   }
 
-  .filter-form__group {
-    margin-bottom: 1.25rem;
-  }
-
-  .filter-form__input,
-  .filter-form__select {
-    padding: 0.625rem 0.875rem;
-    font-size: 1rem;
-    min-height: 48px;
-    line-height: 1.4;
-  }
-}
-
-/* ===================================
-   MODAIS - Delete e Split
-   =================================== */
-#deleteModal,
-#splitModal {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.6);
-  z-index: 99999;
-  padding: 1rem;
-  box-sizing: border-box;
-  backdrop-filter: blur(2px);
-}
-
-/* Adiciona suporte para form-actions no deleteModal */
-.entry-modal__form-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-  border-top: 2px solid #f0f0f0;
-  gap: 1rem;
-}
-
-/* Estilo para botão danger */
-.button.danger {
-  background-color: var(--expense-color);
-  color: white;
-  border-color: var(--expense-color);
-}
-
-.button.danger:hover {
-  background-color: var(--danger-hover);
-  border-color: var(--danger-hover);
-}
-
-.button.danger:disabled {
-  background-color: #ffcdd2;
-  border-color: #ffcdd2;
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-@media (max-width: 768px) {
-  #deleteModal,
-  #splitModal {
-    padding: 0.5rem;
-    align-items: flex-start;
-    padding: calc(env(safe-area-inset-top, 0) + 0.75rem) 0.5rem 5rem 0.5rem;
+  /*
+   * Modais no mobile: centralizados com respiro (safe-area),
+   * altura máxima com rolagem interna — mesmo padrão de
+   * contas/categorias, sem colar no topo da view.
+   */
+  body .entry-modal {
+    z-index: 99999;
+    align-items: center;
+    padding: calc(env(safe-area-inset-top, 0px) + 1.5rem) 1rem
+      calc(env(safe-area-inset-bottom, 0px) + 1.5rem) 1rem;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
-  .entry-modal__form-actions {
+  body .entry-modal__content {
+    width: 100%;
+    max-width: 480px;
+    max-height: calc(100dvh - 3rem) !important;
+    overflow-y: auto !important;
+    margin: 0 auto;
+    padding: 1.25rem;
+  }
+
+  body .entry-modal__title {
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0;
+  }
+
+  body .entry-modal .form-actions,
+  body .entry-modal__form-actions {
     flex-direction: row;
-    gap: 0.75rem;
+    gap: 0.5rem;
     justify-content: space-between;
   }
 
-  .entry-modal__form-actions .button {
+  body .entry-modal .form-actions .button,
+  body .entry-modal__form-actions .button {
     flex: 1;
   }
 }
 
-/* ===================================
-   🆕 RESUMO DOS FILTROS APLICADOS
-   Mostra pills com filtros ativos + linha de totais
-   =================================== */
-.grouped-summary {
-  background: var(--card-bg, #fff);
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  padding: 12px 16px;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  animation: grouped-summary-slide-down 0.25s ease;
-}
-
-@keyframes grouped-summary-slide-down {
-  from { opacity: 0; transform: translateY(-4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.grouped-summary__title {
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-light, #666);
-  margin: 0 0 10px;
-}
-
-.grouped-summary__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.grouped-summary__filter-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  background: var(--light-gray, #f8f9fa);
-  border: 1px solid var(--border-color, #e1e4e8);
-  border-radius: 999px;
-  font-size: 0.78rem;
-  color: var(--text-color, #333);
-}
-
-.grouped-summary__filter-pill strong {
-  font-weight: 700;
-  margin-left: 4px;
-}
-
-.grouped-summary__totals {
-  padding-top: 10px;
-  border-top: 1px dashed var(--border-color, #e1e4e8);
-}
-
-.grouped-summary__total {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.grouped-summary__total-label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-light, #666);
-  font-weight: 600;
-}
-
-.grouped-summary__total-value {
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.grouped-summary__total-count {
-  font-size: 0.8rem;
-  color: var(--text-light, #777);
-  font-weight: 500;
-}
-
-.grouped-summary__saldo--positive { color: var(--success-color, #27ae60); }
-.grouped-summary__saldo--negative { color: var(--danger-color, #e74c3c); }
-.grouped-summary__saldo--neutral  { color: var(--text-light, #666); }
-
-@media (max-width: 768px) {
-  .grouped-summary__total-value {
-    font-size: 1.4rem;
+/* Desktop: esconde cards mobile, mostra tabela */
+@media (min-width: 769px) {
+  .lancamentos__list {
+    display: none;
   }
+
+  .lancamentos__table {
+    display: block;
+  }
+}
+
+/* Detalhes do modal de exclusão (aviso âmbar e card do lançamento) */
+.delete-modal__intro {
+  margin: 0 0 1rem 0;
+  color: var(--color-text-dark);
+}
+
+.delete-modal__card {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+.delete-modal__rows {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.delete-modal__row {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--color-text-dark);
+}
+
+.delete-modal__label {
+  color: var(--color-text-light);
+  min-width: 80px;
+  font-weight: 600;
+}
+
+.delete-modal__value {
+  font-weight: 700;
+}
+
+.delete-modal__warning {
+  font-size: 0.85rem;
+  color: var(--color-text-dark);
+  margin: 0;
+  padding: 0.75rem;
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid rgba(245, 158, 11, 0.7);
+  border-radius: 6px;
+  line-height: 1.5;
 }

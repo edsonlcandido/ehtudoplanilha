@@ -67,8 +67,10 @@ const state: CategoriasState = {
 function showLoading(): void {
   const indicator = document.getElementById('loadingIndicator');
   const container = document.getElementById('categoriesContainer');
+  const fab = document.getElementById('addCategoryFab');
   if (indicator) indicator.style.display = 'flex';
   if (container) container.style.display = 'none';
+  if (fab) fab.style.display = 'none';
 }
 
 /**
@@ -77,8 +79,10 @@ function showLoading(): void {
 function hideLoading(): void {
   const indicator = document.getElementById('loadingIndicator');
   const container = document.getElementById('categoriesContainer');
+  const fab = document.getElementById('addCategoryFab');
   if (indicator) indicator.style.display = 'none';
-  if (container) container.style.display = 'grid';
+  if (container) container.style.display = 'flex';
+  if (fab) fab.style.display = 'flex';
 }
 
 /**
@@ -131,7 +135,7 @@ function renderTypeBadge(tipo: string): string {
     label = 'Despesa';
   }
   
-  return `<span class="categoria-card__type-badge ${badgeClass}">${label}</span>`;
+  return `<span class="categoria-card__type-badge ${badgeClass}">${escapeHtml(label)}</span>`;
 }
 
 /**
@@ -141,14 +145,16 @@ function renderCategories(): void {
   const container = document.getElementById('categoriesContainer');
   if (!container) return;
   
+
   if (state.categories.length === 0) {
     container.innerHTML = `
-      <div class="categorias__empty" style="grid-column: 1 / -1;">
+      <div class="categorias__empty">
         <div class="categorias__empty-icon">🏷️</div>
         <p class="categorias__empty-text">Nenhuma categoria encontrada</p>
-        <p>Clique em "Nova Categoria" para adicionar a primeira.</p>
+        <p>Toque no botão "+" no canto inferior direito para adicionar a primeira.</p>
       </div>
     `;
+    setupActionHandlers();
     return;
   }
   
@@ -168,12 +174,14 @@ function renderCategories(): void {
       <div class="categoria-card__actions">
         <button class="categoria-card__action categoria-card__action--edit" 
                 title="Editar categoria"
+                aria-label="Editar categoria"
                 data-action="edit"
                 data-index="${index}">
           ✏️
         </button>
         <button class="categoria-card__action categoria-card__action--delete" 
                 title="Excluir categoria"
+                aria-label="Excluir categoria"
                 data-action="delete"
                 data-index="${index}">
           🗑️
@@ -182,15 +190,7 @@ function renderCategories(): void {
     </div>
   `).join('');
   
-  // Adiciona o card de adicionar no final
-  const addCardHTML = `
-    <button class="categorias__add-card" data-action="add">
-      <span class="categorias__add-card-icon">➕</span>
-      <span>Nova Categoria</span>
-    </button>
-  `;
-  
-  container.innerHTML = cardsHTML + addCardHTML;
+  container.innerHTML = cardsHTML;
   
   // Configura drag and drop nos cards
   setupDragAndDrop();
@@ -765,12 +765,11 @@ async function init(): Promise<void> {
     });
   }
   
-  // Configura botão de adicionar (header)
-  const addBtn = document.getElementById('addCategoryBtn');
-  if (addBtn) {
-    addBtn.addEventListener('click', openAddModal);
+  const addCategoryFab = document.getElementById('addCategoryFab');
+  if (addCategoryFab) {
+    addCategoryFab.addEventListener('click', openAddModal);
   }
-  
+
   // Configura modal de categoria
   const closeCategoryModalBtn = document.getElementById('closeCategoryModal');
   const cancelCategoryBtn = document.getElementById('cancelCategoryBtn');

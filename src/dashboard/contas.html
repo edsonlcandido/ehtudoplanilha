@@ -63,9 +63,6 @@
                             <button id="refreshContasBtn" class="button">
                                 🔄 Atualizar
                             </button>
-                            <button id="addContaBtn" class="button primary">
-                                ➕ Nova Conta
-                            </button>
                             <div id="saveStatus" class="contas__status" style="display: none;">
                                 <span id="saveStatusText">Salvando...</span>
                             </div>
@@ -118,6 +115,9 @@
             </section>
         </main>
     </div>
+
+    <!-- FAB: adicionar conta -->
+    <button id="addContaFab" class="fab-button" type="button" aria-label="Adicionar conta" title="Nova Conta" style="display: none;">+</button>
 
     <!-- Modal de adicionar/editar conta -->
     <div id="contaModal" class="conta-modal">

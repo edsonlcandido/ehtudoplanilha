@@ -15,6 +15,7 @@
  */
 import { ref, computed, watch } from 'vue'
 import { appendEntry, agoraDataHora, formatarMoeda, primeiroDiaDoMes } from '../../services/dashboard'
+import EntryTypeTabs, { type EntryType } from '../lancamentos/EntryTypeTabs.vue'
 
 const CATEGORIA_AJUSTE = 'Outras'
 
@@ -30,11 +31,14 @@ const props = defineProps<{
   orcamentoMesAtual: string
   /** contas do dashboard (nome + saldo), pra escolher quando vem do FAB */
   contas?: { conta: string; total: number }[]
+  showTabs?: boolean
+  preserveOnReopen?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'saved'): void
+  (e: 'select-type', type: EntryType): void
 }>()
 
 /** Conta escolhida dentro do modal (usada quando não vem pré-definida). */
@@ -60,16 +64,30 @@ const novoSaldo = ref<number | string>('')
 const erro = ref<string | null>(null)
 const salvando = ref(false)
 
+let jaInicializado = false
 watch(
   () => props.show,
   (visivel) => {
+    if (visivel && props.preserveOnReopen && jaInicializado) return
     if (visivel) {
+      jaInicializado = true
       contaSelecionada.value = props.conta || props.contas?.[0]?.conta || ''
       novoSaldo.value = ''
       erro.value = null
       salvando.value = false
     }
   }
+)
+
+// Contas podem chegar depois da abertura (busca assíncrona na página)
+watch(
+  () => props.contas,
+  (lista) => {
+    if (semContaPredefinida.value && !contaSelecionada.value && lista?.length) {
+      contaSelecionada.value = lista[0].conta
+    }
+  },
+  { immediate: true }
 )
 
 const delta = computed(() => {
@@ -139,7 +157,8 @@ const salvar = async () => {
     <div v-if="show" class="modal" @click.self="fechar">
       <div class="modal__content">
         <button class="modal__close" aria-label="Fechar" @click="fechar">×</button>
-        <h3 class="modal__title">Ajuste de saldo</h3>
+        <h3 class="modal__title">{{ showTabs ? 'Novo lançamento' : 'Ajuste de saldo' }}</h3>
+        <EntryTypeTabs v-if="showTabs" active="balance" @select="(t) => emit('select-type', t)" />
 
         <div class="modal__current">
           <span>Saldo atual de {{ contaSelecionada || '—' }}</span>

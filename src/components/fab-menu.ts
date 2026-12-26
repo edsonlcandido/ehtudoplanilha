@@ -1,66 +1,51 @@
 /**
- * Componente FAB Menu
- * Menu expansível do botão flutuante de adicionar lançamento
+ * Componente FAB + modal com abas de tipo de lançamento
+ *
+ * Um clique no botão flutuante (+) abre direto o modal de novo
+ * lançamento (sem menu expansível). Dentro do modal, abas no topo
+ * permitem trocar o tipo: Receita/Despesa | Futuro | Transferência |
+ * Ajuste. Cada aba corresponde ao formulário já existente daquele tipo
+ * (entry-modal, future-entry-modal, transfer-entry-modal e
+ * balance-adjust-modal), com sua lógica, validação e submit intactos;
+ * trocar de aba apenas esconde o formulário atual e mostra o do tipo
+ * escolhido, sem limpar o que já foi digitado.
  */
+
+type EntryType = 'entry' | 'future' | 'transfer' | 'balanceAdjust';
+
+interface TypeTab {
+  type: EntryType;
+  modalId: string;
+  label: string;
+  icon: string;
+}
+
+const TYPE_TABS: TypeTab[] = [
+  { type: 'entry', modalId: 'entryModal', label: 'Receita/Despesa', icon: '💲' },
+  { type: 'future', modalId: 'futureEntryModal', label: 'Futuro', icon: '📅' },
+  { type: 'transfer', modalId: 'transferEntryModal', label: 'Transferência', icon: '⇄' },
+  { type: 'balanceAdjust', modalId: 'balanceAdjustModal', label: 'Ajuste', icon: '⚖️' }
+];
 
 // Singleton instance
 let fabMenuInstance: FabMenu | null = null;
 
 /**
- * Classe do menu FAB expansível
+ * FAB que abre o modal de novo lançamento e injeta as abas de tipo
+ * no topo de cada formulário.
  */
 class FabMenu {
   private fabButton: HTMLElement | null = null;
-  private menuContainer: HTMLElement | null = null;
-  private isExpanded: boolean = false;
+  private openers: Record<EntryType, (() => void) | undefined> = {
+    entry: undefined,
+    future: undefined,
+    transfer: undefined,
+    balanceAdjust: undefined
+  };
 
   /**
-   * Template HTML do menu FAB
-   */
-  private getTemplate(): string {
-    return `
-      <div id="fabMenuContainer" class="fab-menu" style="display: none;">
-        <button 
-          id="fabOptionBalanceAdjust" 
-          class="fab-menu__option" 
-          aria-label="Ajuste de saldo"
-          title="Ajuste de saldo">
-          <span class="fab-menu__icon">⚖️</span>
-          <span class="fab-menu__label">Ajuste de saldo</span>
-        </button>
-
-        <button 
-          id="fabOptionTransfer" 
-          class="fab-menu__option" 
-          aria-label="Transferência"
-          title="Transferência">
-          <span class="fab-menu__icon">⇄</span>
-          <span class="fab-menu__label">Transferência</span>
-        </button>
-        
-        <button 
-          id="fabOptionFuture" 
-          class="fab-menu__option" 
-          aria-label="Lançamento futuro"
-          title="Lançamento futuro">
-          <span class="fab-menu__icon">📅</span>
-          <span class="fab-menu__label">Lançamento futuro</span>
-        </button>
-        
-        <button 
-          id="fabOptionEntry" 
-          class="fab-menu__option" 
-          aria-label="Receita/despesa"
-          title="Receita/despesa">
-          <span class="fab-menu__icon">💲</span>
-          <span class="fab-menu__label">Receita/despesa</span>
-        </button>
-      </div>
-    `;
-  }
-
-  /**
-   * Inicializa o menu FAB
+   * Inicializa o FAB e as abas de tipo nos modais já presentes no DOM
+   * (os modais são inicializados antes do FAB nas páginas).
    */
   init(
     onEntryClick: () => void,
@@ -70,98 +55,96 @@ class FabMenu {
   ): void {
     console.log('[FabMenu] Inicializando...');
 
-    // Injeta o template no body
-    document.body.insertAdjacentHTML('beforeend', this.getTemplate());
+    this.openers = {
+      entry: onEntryClick,
+      future: onFutureClick,
+      transfer: onTransferClick,
+      balanceAdjust: onBalanceAdjustClick
+    };
 
-    // Referências aos elementos
-    this.menuContainer = document.getElementById('fabMenuContainer');
     this.fabButton = document.getElementById('openEntryModal');
 
-    if (!this.menuContainer || !this.fabButton) {
-      throw new Error('[FabMenu] Elementos do FAB menu não encontrados');
+    if (!this.fabButton) {
+      throw new Error('[FabMenu] Botão FAB não encontrado');
     }
 
     // Substitui o texto do botão FAB por um ícone
     this.fabButton.innerHTML = '+';
 
-    // Event listeners
-    this.setupEventListeners(onEntryClick, onFutureClick, onTransferClick, onBalanceAdjustClick);
+    this.injectTypeTabs();
+    this.setupEventListeners();
 
     console.log('[FabMenu] ✅ Inicializado com sucesso');
   }
 
   /**
-   * Configura event listeners
+   * Injeta a barra de abas de tipo logo abaixo do título de cada
+   * formulário e unifica o título do modal.
    */
-  private setupEventListeners(
-    onEntryClick: () => void,
-    onFutureClick: () => void,
-    onTransferClick: () => void,
-    onBalanceAdjustClick?: () => void
-  ): void {
-    if (!this.fabButton || !this.menuContainer) return;
+  private injectTypeTabs(): void {
+    TYPE_TABS.forEach(({ type, modalId }) => {
+      const modal = document.getElementById(modalId);
+      const title = modal?.querySelector('.entry-modal__title');
+      if (!modal || !title || modal.querySelector('.entry-type-tabs')) return;
 
-    // Toggle do menu ao clicar no FAB
+      title.textContent = 'Novo lançamento';
+
+      const tabs = document.createElement('div');
+      tabs.className = 'entry-type-tabs';
+      tabs.setAttribute('role', 'tablist');
+      tabs.setAttribute('aria-label', 'Tipo de lançamento');
+
+      TYPE_TABS.forEach((tab) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'entry-type-tabs__tab';
+        button.dataset.entryType = tab.type;
+        button.setAttribute('role', 'tab');
+        const isActive = tab.type === type;
+        button.classList.toggle('entry-type-tabs__tab--active', isActive);
+        button.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        button.innerHTML = `<span aria-hidden="true">${tab.icon}</span> ${tab.label}`;
+        button.addEventListener('click', () => this.switchType(tab.type));
+        tabs.appendChild(button);
+      });
+
+      title.insertAdjacentElement('afterend', tabs);
+    });
+  }
+
+  /**
+   * Troca o formulário exibido dentro do modal: esconde o atual
+   * (sem limpar os campos) e abre o do tipo escolhido.
+   */
+  private switchType(type: EntryType): void {
+    const opener = this.openers[type];
+    if (!opener) return;
+
+    TYPE_TABS.forEach(({ modalId }) => {
+      const modal = document.getElementById(modalId);
+      if (modal && modal.style.display === 'flex') {
+        modal.style.display = 'none';
+        modal.setAttribute('aria-hidden', 'true');
+      }
+    });
+
+    opener();
+  }
+
+  private setupEventListeners(): void {
+    if (!this.fabButton) return;
+
+    // Um clique no FAB abre direto o modal (aba Receita/Despesa).
+    // Se já houver um modal aberto, o clique fecha (comportamento atual).
     this.fabButton.addEventListener('click', (e) => {
       e.stopPropagation();
-      
-      // Verifica se há um modal aberto e fecha
+
       if (this.hasOpenModal()) {
         this.closeOpenModals();
         return;
       }
-      
-      this.toggle();
-    });
 
-    // Opção: Receita/despesa
-    const optionEntry = document.getElementById('fabOptionEntry');
-    optionEntry?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.collapse();
-      onEntryClick();
-    });
-
-    // Opção: Lançamento futuro
-    const optionFuture = document.getElementById('fabOptionFuture');
-    optionFuture?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.collapse();
-      onFutureClick();
-    });
-
-    // Opção: Transferência
-    const optionTransfer = document.getElementById('fabOptionTransfer');
-    optionTransfer?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.collapse();
-      onTransferClick();
-    });
-
-    // Opção: Ajuste de saldo
-    const optionBalanceAdjust = document.getElementById('fabOptionBalanceAdjust');
-    optionBalanceAdjust?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.collapse();
-      onBalanceAdjustClick?.();
-    });
-
-    // Fecha o menu ao clicar fora
-    document.addEventListener('click', (e) => {
-      if (
-        this.isExpanded &&
-        !this.menuContainer?.contains(e.target as Node) &&
-        !this.fabButton?.contains(e.target as Node)
-      ) {
-        this.collapse();
-      }
-    });
-
-    // Fecha o menu com ESC
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isExpanded) {
-        this.collapse();
-      }
+      this.openers.entry?.();
     });
   }
 
@@ -169,89 +152,40 @@ class FabMenu {
    * Verifica se há algum modal aberto
    */
   private hasOpenModal(): boolean {
-    const modals = [
-      document.getElementById('entryModal'),
-      document.getElementById('futureEntryModal'),
-      document.getElementById('transferEntryModal'),
-      document.getElementById('editEntryModal'),
-      document.getElementById('balanceAdjustModal')
-    ];
-    
-    return modals.some(modal => modal && modal.style.display === 'flex');
+    return this.openModalIds().some((id) => {
+      const modal = document.getElementById(id);
+      return modal && modal.style.display === 'flex';
+    });
   }
 
   /**
    * Fecha todos os modais abertos
    */
   private closeOpenModals(): void {
-    const modals = [
-      { id: 'entryModal', closeBtn: 'closeEntryModal' },
-      { id: 'futureEntryModal', closeBtn: 'closeFutureEntryModal' },
-      { id: 'transferEntryModal', closeBtn: 'closeTransferEntryModal' },
-      { id: 'editEntryModal', closeBtn: 'closeEditEntryModal' },
-      { id: 'balanceAdjustModal', closeBtn: 'closeBalanceAdjustModal' }
-    ];
-    
-    modals.forEach(({ id, closeBtn }) => {
+    const closeButtons: Record<string, string> = {
+      entryModal: 'closeEntryModal',
+      futureEntryModal: 'closeFutureEntryModal',
+      transferEntryModal: 'closeTransferEntryModal',
+      editEntryModal: 'closeEditEntryModal',
+      balanceAdjustModal: 'closeBalanceAdjustModal'
+    };
+
+    this.openModalIds().forEach((id) => {
       const modal = document.getElementById(id);
       if (modal && modal.style.display === 'flex') {
-        // Tenta clicar no botão de fechar
-        const closeBtnEl = document.getElementById(closeBtn);
+        const closeBtnEl = document.getElementById(closeButtons[id]);
         if (closeBtnEl) {
           closeBtnEl.click();
-          console.log(`[FabMenu] Modal ${id} fechado`);
+        } else {
+          modal.style.display = 'none';
+          modal.setAttribute('aria-hidden', 'true');
         }
       }
     });
   }
 
-  /**
-   * Alterna a expansão do menu
-   */
-  toggle(): void {
-    if (this.isExpanded) {
-      this.collapse();
-    } else {
-      this.expand();
-    }
-  }
-
-  /**
-   * Expande o menu
-   */
-  expand(): void {
-    if (!this.menuContainer || !this.fabButton) return;
-
-    this.isExpanded = true;
-    this.menuContainer.style.display = 'flex';
-    this.fabButton.classList.add('fab-button--expanded');
-    
-    // Anima a entrada dos itens
-    setTimeout(() => {
-      this.menuContainer?.classList.add('fab-menu--visible');
-    }, 10);
-
-    console.log('[FabMenu] Menu expandido');
-  }
-
-  /**
-   * Colapsa o menu
-   */
-  collapse(): void {
-    if (!this.menuContainer || !this.fabButton) return;
-
-    this.isExpanded = false;
-    this.menuContainer.classList.remove('fab-menu--visible');
-    this.fabButton.classList.remove('fab-button--expanded');
-    
-    // Aguarda a animação antes de esconder
-    setTimeout(() => {
-      if (this.menuContainer) {
-        this.menuContainer.style.display = 'none';
-      }
-    }, 300);
-
-    console.log('[FabMenu] Menu colapsado');
+  private openModalIds(): string[] {
+    return [...TYPE_TABS.map((tab) => tab.modalId), 'editEntryModal'];
   }
 }
 
@@ -260,7 +194,7 @@ class FabMenu {
 // ============================================================================
 
 /**
- * Inicializa o menu FAB
+ * Inicializa o FAB com modal de abas de tipo de lançamento
  */
 export function initFabMenu(
   onEntryClick: () => void,
@@ -269,13 +203,12 @@ export function initFabMenu(
   onBalanceAdjustClick?: () => void
 ): FabMenu {
   if (fabMenuInstance) {
-    console.warn('[FabMenu] Menu já inicializado');
+    console.warn('[FabMenu] FAB já inicializado');
     return fabMenuInstance;
   }
 
   fabMenuInstance = new FabMenu();
   fabMenuInstance.init(onEntryClick, onFutureClick, onTransferClick, onBalanceAdjustClick);
-  
+
   return fabMenuInstance;
 }
-

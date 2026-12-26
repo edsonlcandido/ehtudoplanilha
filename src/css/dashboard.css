@@ -16,3 +16,211 @@
 @import './components/tables.css';
 @import './components/fab.css';
 @import './components/actions.css';
+
+/* Botão Atualizar do dashboard: claro, igual às outras páginas
+   (o .button do Picnic é azul; aqui sobrescreve tudo que ele herda) */
+.dashboard__header .lancamentos__actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0;
+  min-height: 2.25rem;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: none;
+}
+.dashboard__header .lancamentos__actions .button:hover {
+  border-color: #3b82f6;
+  color: #2563eb;
+  box-shadow: none;
+}
+.dashboard__header .lancamentos__actions .button:disabled {
+  opacity: 0.6;
+}
+
+/* ============================================================
+   MENU SUPERIOR (topbar) das páginas do dashboard
+   Mesmo padrão novo das outras páginas (tokens do PWA):
+   fundo branco, borda fina #d1d5db, texto #1f2937/#6b7280,
+   botões claros de borda fina sem caixa alta, ícones mantidos.
+   Escopado neste bundle: dashboard.css só carrega nas páginas
+   do dashboard, então landing/login/blog não mudam.
+   Sobrescreve o que Picnic + buttons.css + navigation.css +
+   user-menu.css herdavam (azul cheio, sombra, uppercase).
+   ============================================================ */
+nav {
+  background: #fff;
+  border-bottom: 1px solid #d1d5db;
+  box-shadow: none;
+  padding: 0 1rem;
+  color: #1f2937;
+  font: inherit;
+}
+
+nav .brand,
+nav a.brand,
+nav a.brand:hover,
+nav a.brand:focus,
+nav a.brand:active {
+  color: #1f2937;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: none;
+}
+
+/* Botão "menu" (burger) do mobile: claro, sem caixa alta */
+nav .burger.pseudo.button {
+  margin: 0;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: none;
+}
+nav .burger.pseudo.button:hover {
+  border-color: #3b82f6;
+  color: #2563eb;
+  box-shadow: none;
+}
+
+/* Itens do menu do usuário: mesma altura, alinhados */
+nav .menu.user-menu {
+  gap: 0.5rem;
+  align-items: center;
+}
+
+nav .user-menu__email {
+  min-height: 2.25rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #f9fafb;
+  color: #6b7280;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+nav .user-menu__email:hover {
+  background: #f9fafb;
+  color: #6b7280;
+}
+
+/* Botões do menu (Dashboard/Config/Sair e também os de
+   visitante, se aparecerem numa página do dashboard):
+   claros de borda fina, sem azul/vermelho cheio destoante */
+nav .user-menu__button,
+nav .menu a.button:not(.pseudo),
+nav .menu button.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: none;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+nav .user-menu__button:hover:not(:disabled),
+nav .menu a.button:not(.pseudo):hover,
+nav .menu button.button:hover:not(:disabled) {
+  border-color: #3b82f6;
+  background: #fff;
+  color: #2563eb;
+  box-shadow: none;
+}
+nav .user-menu__button:focus-visible,
+nav .menu a.button:focus-visible,
+nav .menu button.button:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+/* Sair mantém o alerta, mas no padrão novo: claro com texto
+   vermelho, preenchendo só no hover */
+nav .user-menu__button--danger,
+nav .menu button.button.error,
+nav .menu a.button.error {
+  border-color: #fecaca;
+  background: #fff;
+  color: #dc2626;
+}
+nav .user-menu__button--danger:hover:not(:disabled),
+nav .menu button.button.error:hover:not(:disabled),
+nav .menu a.button.error:hover {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* Burger do Picnic aparece em <= 60em (960px): o painel
+   acompanha o mesmo breakpoint pra não ficar sem o padrão novo */
+@media (max-width: 960px) {
+  nav {
+    padding: 0 0.75rem;
+  }
+
+  /* Menu aberto pelo burger: painel lateral branco de borda
+     fina, itens empilhados sem estourar a largura
+     (o Picnic põe margin-right nos filhos do menu) */
+  nav .burger ~ .menu.user-menu {
+    background: #fff;
+    border-left: 1px solid #d1d5db;
+    box-shadow: -8px 0 16px rgba(0, 0, 0, 0.08);
+    padding: 3.5rem 0.75rem 0.75rem;
+    gap: 0.5rem;
+    box-sizing: border-box;
+  }
+  nav .menu.user-menu > * {
+    margin: 0;
+    max-width: 100%;
+  }
+  nav .menu.user-menu .user-menu__item {
+    width: 100%;
+  }
+  nav .user-menu__email,
+  nav .user-menu__button {
+    width: 100%;
+    max-width: 100%;
+    justify-content: center;
+    white-space: normal;
+    word-break: break-word;
+    text-align: center;
+  }
+}
