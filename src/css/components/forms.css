@@ -114,3 +114,20 @@ small {
   font-size: var(--font-size-sm);
   color: var(--text-light);
 }
+
+/* Checkbox (Picnic): borda fina e check azul, sem o #0074d9 */
+[type="checkbox"] + .checkable:before,
+[type="radio"] + .checkable:before {
+  border-color: #d1d5db;
+}
+[type="checkbox"]:checked + .checkable:after {
+  color: #2563eb;
+  background: none;
+}
+[type="radio"]:checked + .checkable:after {
+  background: #2563eb;
+}
+[type="checkbox"]:focus + .checkable:before,
+[type="radio"]:focus + .checkable:before {
+  border-color: #3b82f6;
+}

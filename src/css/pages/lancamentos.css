@@ -991,26 +991,26 @@ body .entry-toggle {
 }
 
 body .entry-toggle--expense {
-  background-color: var(--color-accent);
-  border-color: var(--color-accent);
-  color: #fff;
+  background-color: var(--color-background-light);
+  border-color: var(--color-border);
+  color: var(--color-accent);
 }
 
 body .entry-toggle--expense:hover {
-  background-color: #dc2626;
-  border-color: #dc2626;
+  background-color: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
   transform: none;
 }
 
 body .entry-toggle--income {
-  background-color: var(--color-secondary);
-  border-color: var(--color-secondary);
-  color: #fff;
+  background-color: var(--color-background-light);
+  border-color: var(--color-border);
+  color: var(--color-secondary);
 }
 
 body .entry-toggle--income:hover {
-  background-color: #059669;
-  border-color: #059669;
+  background-color: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
   transform: none;
 }
 

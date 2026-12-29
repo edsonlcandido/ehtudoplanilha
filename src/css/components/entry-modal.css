@@ -14,11 +14,10 @@
     display: none;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(17, 24, 39, 0.45);
     z-index: 99999;
     padding: 1rem;
     box-sizing: border-box;
-    backdrop-filter: blur(2px);
 }
 
 @media (max-width: 768px) {
