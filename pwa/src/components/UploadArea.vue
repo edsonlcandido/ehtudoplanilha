@@ -632,29 +632,33 @@ const handleSubmitCartao = async (cartao: CartaoData) => {
 .status-message {
   margin-top: 1rem;
   padding: 1rem;
-  border-radius: 4px;
+  border-radius: 6px;
   text-align: center;
   font-weight: 500;
 }
 
 .upload-analyzing {
-  background-color: #e0f2fe;
-  color: #1e40af;
+  background-color: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #1d4ed8;
 }
 
 .upload-progress {
-  background-color: #e0f2fe;
-  color: #1e40af;
+  background-color: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #1d4ed8;
 }
 
 .upload-success {
-  background-color: #d1fae5;
-  color: #065f46;
+  background-color: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #047857;
 }
 
 .upload-error {
-  background-color: #fee2e2;
-  color: #991b1b;
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #b91c1c;
 }
 
 .analysis-result {
@@ -728,7 +732,7 @@ const handleSubmitCartao = async (cartao: CartaoData) => {
   align-items: center;
   margin-bottom: 1rem;
   padding-bottom: 0.75rem;
-  border-bottom: 2px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .cartoes-header h3 {

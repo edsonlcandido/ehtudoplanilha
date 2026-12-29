@@ -75,6 +75,9 @@ const emit = defineEmits<{
   text-align: center;
   padding: 2.5rem 1rem;
   color: var(--color-text-light);
+  background: var(--color-card-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
 }
 
 .empty__icon {

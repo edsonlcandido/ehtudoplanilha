@@ -586,15 +586,15 @@ const orcamentoInput = computed({
 
 /* Modal content */
 .entry-modal__content {
-  background: white;
+  background: var(--color-card-background);
   padding: 1.5rem;
-  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
   max-width: 480px;
   width: 90%;
   position: relative;
   max-height: 90vh;
   overflow: auto;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 /* Close button */
@@ -606,7 +606,7 @@ const orcamentoInput = computed({
   border: none;
   font-size: 1.5rem;
   line-height: 1;
-  color: #999;
+  color: var(--color-text-light);
   cursor: pointer;
   padding: 0;
   width: 1.5rem;
@@ -618,15 +618,15 @@ const orcamentoInput = computed({
 }
 
 .entry-modal__close:hover {
-  color: #333;
+  color: var(--color-text-dark);
 }
 
 /* Title */
 .entry-modal__title {
   margin: 0 0 1.5rem 0;
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: 600;
-  color: #2c3e50;
+  color: var(--color-text-dark);
 }
 
 /* Form */
@@ -650,7 +650,7 @@ fieldset {
   display: block;
   margin-bottom: 0.5rem;
   font-weight: 600;
-  color: #2c3e50;
+  color: var(--color-text-dark);
   font-size: 0.9rem;
 }
 
@@ -658,10 +658,10 @@ fieldset {
 .form-control {
   width: 100%;
   padding: 0.625rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
   font-size: 0.95rem;
-  color: #333;
+  color: var(--color-text-dark);
   background-color: white;
   box-sizing: border-box;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -670,12 +670,12 @@ fieldset {
 
 .form-control:focus {
   outline: none;
-  border-color: #3498db;
-  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
 }
 
 .form-control::placeholder {
-  color: #999;
+  color: var(--color-text-light);
 }
 
 textarea.form-control {
@@ -701,8 +701,9 @@ textarea.form-control {
   padding: 0.625rem;
   font-size: 1.25rem;
   font-weight: bold;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-background-light);
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
@@ -715,25 +716,25 @@ textarea.form-control {
 }
 
 .entry-toggle--expense {
-  background-color: #e74c3c;
-  color: white;
-  border-color: #e74c3c;
+  background-color: var(--color-background-light);
+  color: var(--color-accent);
+  border-color: var(--color-border);
 }
 
 .entry-toggle--expense:hover {
-  background-color: #c0392b;
-  border-color: #c0392b;
+  background-color: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
 }
 
 .entry-toggle--income {
-  background-color: #27ae60;
-  color: white;
-  border-color: #27ae60;
+  background-color: var(--color-background-light);
+  color: var(--color-secondary);
+  border-color: var(--color-border);
 }
 
 .entry-toggle--income:hover {
-  background-color: #229954;
-  border-color: #229954;
+  background-color: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
 }
 
 .valor-toggle-container .form-control {
@@ -746,8 +747,8 @@ textarea.form-control {
   top: 100%;
   left: 0;
   right: 0;
-  background-color: white;
-  border: 1px solid #ddd;
+  background-color: var(--color-card-background);
+  border: 1px solid var(--color-border);
   border-top: none;
   border-radius: 0 0 4px 4px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -762,15 +763,15 @@ textarea.form-control {
   cursor: pointer;
   transition: background-color 0.2s ease;
   font-size: 0.95rem;
-  color: #333;
+  color: var(--color-text-dark);
 }
 
 .autocomplete-item:hover {
-  background-color: #f8f9fa;
+  background-color: var(--color-background-light);
 }
 
 .autocomplete-item:not(:last-child) {
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 /* Form actions */
@@ -780,13 +781,13 @@ textarea.form-control {
   gap: 0.75rem;
   margin-top: 1.5rem;
   padding-top: 1.5rem;
-  border-top: 1px solid #ecf0f1;
+  border-top: 1px solid var(--color-border);
 }
 
 /* Buttons */
 .button {
   padding: 0.625rem 1.5rem;
-  border-radius: 4px;
+  border-radius: 6px;
   font-size: 0.95rem;
   font-weight: 500;
   cursor: pointer;
@@ -795,25 +796,25 @@ textarea.form-control {
 }
 
 .button.outline {
-  background-color: white;
-  color: #333;
-  border-color: #ddd;
+  background-color: var(--color-card-background);
+  color: var(--color-text-dark);
+  border-color: var(--color-border);
 }
 
 .button.outline:hover {
-  background-color: #f8f9fa;
-  border-color: #ccc;
+  background-color: var(--color-background-light);
+  border-color: var(--color-primary);
 }
 
 .button.primary {
-  background-color: #3498db;
+  background-color: var(--color-primary);
   color: white;
-  border-color: #3498db;
+  border-color: var(--color-primary);
 }
 
 .button.primary:hover {
-  background-color: #2980b9;
-  border-color: #2980b9;
+  background-color: var(--color-hover-blue);
+  border-color: var(--color-hover-blue);
 }
 
 /* Responsive */

@@ -357,7 +357,7 @@ const salvar = async () => {
 
 .modal__button {
   padding: 0.6rem 1rem;
-  border-radius: 4px;
+  border-radius: 6px;
   border: 1px solid var(--color-border);
   background: var(--color-card-background);
   color: var(--color-text-dark);

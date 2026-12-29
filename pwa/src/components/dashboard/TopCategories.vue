@@ -103,7 +103,7 @@ const selecionar = async (categoria: string) => {
   padding: 0.75rem;
   border-radius: 8px;
   background: var(--color-background-light);
-  border: 2px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--color-border);
   cursor: pointer;
   transition: all 0.2s ease;
   box-sizing: border-box;
@@ -156,7 +156,6 @@ const selecionar = async (categoria: string) => {
   text-align: center;
   padding: 1rem;
   color: var(--color-text-light);
-  font-style: italic;
 }
 
 .top__entries-list {
