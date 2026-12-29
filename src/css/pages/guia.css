@@ -19,7 +19,7 @@
 /* ========== Seções de Passo ========== */
 .step-section {
   padding: 3rem 0;
-  border-bottom: 2px solid #ecf0f1;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .step-section:last-child {
@@ -53,15 +53,15 @@
 
 /* ========== Estrutura da Planilha ========== */
 .sheet-structure {
-  background: #f8f9fa;
+  background: #f9fafb;
   padding: 1.5rem;
   border-radius: 8px;
   margin: 1.5rem 0;
-  border-left: 4px solid #3498db;
+  border-left: 4px solid #3b82f6;
 }
 
 .sheet-structure code {
-  background: #e9ecef;
+  background: #f3f4f6;
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
   font-family: 'Courier New', monospace;
@@ -69,15 +69,16 @@
 
 /* ========== Caixas de Exemplo ========== */
 .example-box {
-  background: #fffbea;
+  background: #fffbeb;
   padding: 1.5rem;
   border-radius: 8px;
-  border-left: 4px solid #f39c12;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-left: 4px solid #f59e0b;
   margin: 1.5rem 0;
 }
 
 .example-box h4 {
-  color: #d68910;
+  color: #b45309;
   margin-top: 0;
 }
 
@@ -91,7 +92,7 @@
 .comparison-table th,
 .comparison-table td {
   padding: 1rem;
-  border: 1px solid #ddd;
+  border: 1px solid #d1d5db;
   text-align: left;
 }
 
@@ -101,20 +102,21 @@
 }
 
 .comparison-table tr:nth-child(even) {
-  background: #f8f9fa;
+  background: #f9fafb;
 }
 
 /* ========== Caixa de Dicas ========== */
 .tip-box {
-  background: #e8f5e9;
+  background: #ecfdf5;
   padding: 1rem;
   border-radius: 8px;
-  border-left: 4px solid #4caf50;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-left: 4px solid #10b981;
   margin: 1rem 0;
 }
 
 .tip-box strong {
-  color: #2e7d32;
+  color: #047857;
 }
 
 /* ========== Placeholder de Screenshots ========== */
@@ -146,4 +148,27 @@
   .comparison-table td {
     padding: 0.5rem;
   }
+}
+
+/* Colunas de categorias/contas e tipos (primeiros-passos):
+   classes existiam no HTML sem regra nenhuma */
+.category-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.category-columns p,
+.category-type-chart p {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+}
+.category-type-chart {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
 }

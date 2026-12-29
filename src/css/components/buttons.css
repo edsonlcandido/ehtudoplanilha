@@ -1,86 +1,151 @@
 /**
  * Buttons
- * Extensões e customizações de botões do Picnic CSS
+ * Padrão novo (tokens do PWA), valendo pra todas as páginas via
+ * main.css — auditoria de CSS antigo do PR #178.
+ *
+ * Antes: o `.button` puro era o azul cheio do Picnic (#0074d9),
+ * o `.primary` era #3498db em CAIXA ALTA, `.warning` era amarelo
+ * forte (#ffc107), `.danger/.error` vermelho cheio, e o hover
+ * apagava a borda com um véu branco. Cada página nova precisava
+ * sobrescrever tudo isso na mão — e as que não sobrescreviam
+ * (onboarding, login, landing, modais de lançamento no dashboard)
+ * ficavam com o visual antigo.
+ *
+ * Agora: botão comum claro de borda fina #d1d5db sem caixa alta,
+ * primário azul #3b82f6, destrutivo claro com texto vermelho
+ * (preenche suave no hover, igual ao Sair da top bar e ao modal
+ * de confirmação). As páginas que já tinham override próprio
+ * (contas, categorias, lançamentos, configurações, navigation)
+ * continuam vencendo por especificidade — nada muda nelas.
  */
 
-/* ========== Remove estilos de link dos botões ========== */
+/* ========== Base: claro de borda fina, sem caixa alta ========== */
+.button {
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: none;
+  box-shadow: none;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.button:hover:not(:disabled) {
+  border-color: #3b82f6;
+  color: #2563eb;
+  box-shadow: none;
+}
+
+.button:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Remove estilos de link dos botões */
 a.button,
 a.button:hover,
 a.button:focus,
 a.button:active {
   text-decoration: none;
-  color: inherit; /* Mantém a cor definida pela classe do botão */
 }
 
-/* Garante que botões primary mantenham o texto branco ao passar o mouse */
-.button.primary,
-.button.primary:hover,
-.button.primary:focus,
-.button.primary:active {
-  color: var(--white-color);
-}
-
-/* Remove o box-shadow do Picnic CSS mas permite efeito de clarear */
-button:hover,
-.button:hover,
-[type="submit"]:hover,
-button:focus,
-.button:focus,
-[type="submit"]:focus {
-  box-shadow: inset 0 0 0 99em rgba(255, 255, 255, 0.15) !important;
-  border: 0;
-}
-
-/* ========== Primary Button ========== */
+/* ========== Primary: azul do PWA, sem caixa alta ========== */
 .button.primary {
-  background-color: var(--primary-color);
-  border-color: var(--primary-color);
-  color: var(--white-color);
-  font-weight: var(--font-weight-bold);
-  text-transform: uppercase;
-  padding: 0.8em 1.8em;
-  transition: background-color var(--transition-base);
+  border-color: #3b82f6;
+  background: #3b82f6;
+  color: #fff;
+  font-weight: 600;
 }
 
-.button.primary:hover {
-  background-color: var(--primary-hover);
-  border-color: var(--primary-hover);
+.button.primary:hover:not(:disabled) {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
 }
 
-/* ========== Button Sizes ========== */
-.button.large {
-  font-size: var(--font-size-lg);
-  padding: 1em 2.5em;
-}
-
-/* ========== Button Variants ========== */
+/* ========== Success: verde do PWA (ação positiva) ========== */
 .button.success {
-  background-color: var(--success-color);
-  border-color: var(--success-color);
-  color: var(--white-color);
+  border-color: #10b981;
+  background: #10b981;
+  color: #fff;
+  font-weight: 600;
 }
 
-a.button.success,
-a.button.success:hover,
-a.button.success:focus {
-  color: var(--white-color);
+.button.success:hover:not(:disabled) {
+  border-color: #059669;
+  background: #059669;
+  color: #fff;
 }
 
+/* ========== Warning: âmbar suave, sem amarelo forte ========== */
 .button.warning {
-  background-color: var(--warning-color);
-  border-color: var(--warning-color);
-  color: var(--text-color);
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #b45309;
 }
 
+.button.warning:hover:not(:disabled) {
+  border-color: #f59e0b;
+  background: #fef3c7;
+  color: #b45309;
+}
+
+/* ========== Danger/Error: claro com texto vermelho ========== */
 .button.danger,
 .button.error {
-  background-color: var(--danger-color);
-  border-color: var(--danger-color);
-  color: var(--white-color);
+  border-color: #fecaca;
+  background: #fff;
+  color: #dc2626;
 }
 
-.button.secondary {
-  background-color: var(--light-gray);
-  border-color: var(--border-color);
-  color: var(--text-color);
+.button.danger:hover:not(:disabled),
+.button.error:hover:not(:disabled) {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* ========== Secondary/Muted: mesmo claro da base ==========
+   `.muted` era classe legada sem regra nenhuma: o "Entenda mais"
+   da landing saía azul cheio do Picnic, competindo com o CTA. */
+.button.secondary,
+.button.muted {
+  border-color: #d1d5db;
+  background: #fff;
+  color: #1f2937;
+}
+
+.button.secondary:hover:not(:disabled),
+.button.muted:hover:not(:disabled) {
+  border-color: #3b82f6;
+  color: #2563eb;
+}
+
+/* ========== Tamanhos ==========
+   `.small` também não tinha regra: os CTAs "small" da landing
+   saíam no tamanho cheio do primário. */
+.button.small {
+  padding: 0.45rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.button.large {
+  padding: 0.75rem 1.5rem;
+  font-size: 1.05rem;
 }

@@ -87,19 +87,19 @@
 
 .onboarding__alert--error {
   background-color: var(--danger-bg);
-  border-color: var(--danger-color);
+  border-color: rgba(239, 68, 68, 0.3);
   color: var(--danger-text-dark);
 }
 
 .onboarding__alert--success {
   background-color: var(--success-bg);
-  border-color: var(--success-color);
+  border-color: rgba(16, 185, 129, 0.3);
   color: var(--success-text-dark);
 }
 
 .onboarding__alert--info {
   background-color: var(--info-bg);
-  border-color: var(--info-color);
+  border-color: rgba(59, 130, 246, 0.3);
   color: var(--info-text-dark);
 }
 
@@ -110,7 +110,6 @@
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   padding: var(--spacing-xl);
-  box-shadow: var(--shadow-sm);
 }
 
 .onboarding__card h2 {

@@ -597,8 +597,6 @@ body {
 .grouped-summary__title {
   font-size: 0.8rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--color-text-light);
   margin: 0 0 10px;
 }
@@ -640,8 +638,6 @@ body {
 
 .grouped-summary__total-label {
   font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--color-text-light);
   font-weight: 600;
 }

@@ -12,7 +12,7 @@
   max-width: 500px;
   padding: 1rem 1.5rem;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   animation: toast-slide-in 0.3s ease-out;
   word-wrap: break-word;
 }
@@ -45,27 +45,27 @@
 
 /* Tipos de toast */
 .toast--success {
-  background-color: var(--success-bg);
-  border: 2px solid var(--success-color);
-  color: var(--success-text);
+  background-color: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #047857;
 }
 
 .toast--error {
-  background-color: var(--danger-bg);
-  border: 2px solid var(--danger-color);
-  color: var(--danger-text);
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #b91c1c;
 }
 
 .toast--info {
-  background-color: var(--info-bg);
-  border: 2px solid var(--info-color);
-  color: var(--info-text);
+  background-color: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #1d4ed8;
 }
 
 .toast--warning {
-  background-color: var(--warning-bg);
-  border: 2px solid var(--warning-color);
-  color: var(--warning-text);
+  background-color: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #b45309;
 }
 
 /* Elementos do toast */

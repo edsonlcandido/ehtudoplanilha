@@ -7,14 +7,14 @@
   border-radius: 8px;
   padding: 1rem;
   margin-top: 1rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border: 1px solid #d1d5db;
 }
 
 .budget-chart__title {
   font-size: 1.1rem;
   font-weight: 600;
   margin: 0 0 1rem 0;
-  color: #333;
+  color: #1f2937;
 }
 
 .budget-chart__content {
@@ -61,7 +61,7 @@
 }
 
 .budget-chart__legend-item:hover {
-  background-color: #f5f5f5;
+  background-color: #f9fafb;
 }
 
 .budget-chart__legend-color {
@@ -81,12 +81,12 @@
 .budget-chart__legend-label {
   font-size: 0.875rem;
   font-weight: 500;
-  color: #333;
+  color: #1f2937;
 }
 
 .budget-chart__legend-value {
   font-size: 0.75rem;
-  color: #666;
+  color: #6b7280;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -100,22 +100,22 @@
 }
 
 .budget-chart__status--ok {
-  color: #28a745;
+  color: #10b981;
 }
 
 .budget-chart__status--warning {
-  color: #ffc107;
+  color: #f59e0b;
 }
 
 .budget-chart__status--over {
-  color: #dc3545;
+  color: #ef4444;
   font-weight: 600;
 }
 
 .budget-chart__summary {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid #e5e7eb;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -128,18 +128,18 @@
 }
 
 .budget-chart__summary-item span:first-child {
-  color: #666;
+  color: #6b7280;
 }
 
 .budget-chart__summary-item span:last-child {
   font-weight: 600;
-  color: #333;
+  color: #1f2937;
 }
 
 .budget-chart__empty {
   text-align: center;
   padding: 2rem 1rem;
-  color: #666;
+  color: #6b7280;
 }
 
 .budget-chart__empty p {
@@ -148,7 +148,7 @@
 
 .budget-chart__empty small {
   font-size: 0.75rem;
-  color: #999;
+  color: #9ca3af;
 }
 
 /* Responsivo */
