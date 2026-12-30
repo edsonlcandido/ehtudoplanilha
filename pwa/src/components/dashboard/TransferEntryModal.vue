@@ -17,6 +17,7 @@
 import { ref, computed, watch } from 'vue'
 import type { LancamentosMeta } from '../../types/dashboard'
 import { appendEntry } from '../../services/lancamentos'
+import { fetchContas } from '../../services/contas'
 import { agoraDataHora } from '../../utils/format'
 import { normalizeContaKey } from '../../utils/contas'
 import EntryTypeTabs, { type EntryType } from '../lancamentos/EntryTypeTabs.vue'
@@ -46,8 +47,22 @@ const nota = ref('')
 const erroLocal = ref<string | null>(null)
 const salvandoLocal = ref(false)
 
-/** Contas que aparecem nos lançamentos (mesma base do app web). */
-const contas = computed(() => props.meta?.contas || [])
+/** Contas cadastradas na aba "Contas" (inclusive sem lançamento ainda). */
+const contasDaPlanilha = ref<string[]>([])
+
+/**
+ * Sugestões de conta: as que aparecem nos lançamentos (meta.contas) mais
+ * as cadastradas na aba "Contas" — mesma fonte do criar/editar.
+ */
+const contas = computed(() => {
+  const vistas = new Set<string>()
+  return [...(props.meta?.contas || []), ...contasDaPlanilha.value].filter((nome) => {
+    const chave = normalizeContaKey(nome)
+    if (!chave || vistas.has(chave)) return false
+    vistas.add(chave)
+    return true
+  })
+})
 
 let jaInicializado = false
 watch(
@@ -68,6 +83,14 @@ watch(
     // A data-chave do mês corrente é a regra do backend
     // (`meta.orcamentoMesAtual`).
     orcamento.value = props.meta?.orcamentoMesAtual || ''
+
+    if (contasDaPlanilha.value.length === 0) {
+      fetchContas()
+        .then((resposta) => {
+          contasDaPlanilha.value = resposta.contas.map((item) => item.conta)
+        })
+        .catch((error) => console.warn('[TransferEntry] Não foi possível carregar as contas:', error))
+    }
   },
   { immediate: true }
 )

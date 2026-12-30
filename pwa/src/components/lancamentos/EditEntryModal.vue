@@ -9,6 +9,7 @@ import { ref, computed, watch } from 'vue'
 import type { SheetEntry } from '../../types/dashboard'
 import { editEntry } from '../../services/lancamentos'
 import { fetchCategorias } from '../../services/categorias'
+import { fetchContas } from '../../services/contas'
 
 const props = withDefaults(
   defineProps<{
@@ -16,8 +17,10 @@ const props = withDefaults(
     entry: SheetEntry | null
     /** Categorias já conhecidas pela página (meta.categorias). */
     categorias?: string[]
+    /** Contas já conhecidas pela página (meta.contas). */
+    contas?: string[]
   }>(),
-  { categorias: () => [] }
+  { categorias: () => [], contas: () => [] }
 )
 
 const emit = defineEmits<{
@@ -36,7 +39,9 @@ const sinal = ref<'-' | '+'>('-')
 const erro = ref<string | null>(null)
 const salvando = ref(false)
 const categoriasDaPlanilha = ref<string[]>([])
+const contasDaPlanilha = ref<string[]>([])
 const mostrarSugestoes = ref(false)
+const mostrarSugestoesConta = ref(false)
 
 /**
  * Autocomplete da categoria (mesmo comportamento da criação): sem isto o
@@ -75,14 +80,58 @@ const fecharSugestoes = () => {
   setTimeout(() => (mostrarSugestoes.value = false), 150)
 }
 
+/**
+ * Autocomplete da conta (mesmo comportamento da criação e da categoria
+ * acima): sem isto o campo era um input puro e a lista de contas não
+ * aparecia ao editar. A lista junta as contas que a página já conhece
+ * (meta.contas, vindas dos lançamentos) com as da aba Contas — inclusive
+ * as cadastradas que ainda não têm lançamento.
+ */
+const todasContas = computed(() => {
+  const vistas = new Set<string>()
+  return [...props.contas, ...contasDaPlanilha.value].filter((nome) => {
+    const chave = normalizar(nome.trim())
+    if (!chave || vistas.has(chave)) return false
+    vistas.add(chave)
+    return true
+  })
+})
+
+const sugestoesConta = computed(() => {
+  const busca = normalizar(conta.value.trim())
+  const lista = busca
+    ? todasContas.value.filter((nome) => normalizar(nome).includes(busca))
+    : todasContas.value
+  return lista.slice(0, 8)
+})
+
+const escolherConta = (nome: string) => {
+  conta.value = nome
+  mostrarSugestoesConta.value = false
+}
+
+const fecharSugestoesConta = () => {
+  // Atraso pra o clique na sugestão registrar antes de fechar.
+  setTimeout(() => (mostrarSugestoesConta.value = false), 150)
+}
+
 watch(
   () => props.show,
   async (aberto) => {
-    if (!aberto || categoriasDaPlanilha.value.length > 0) return
-    try {
-      categoriasDaPlanilha.value = (await fetchCategorias()).map((item) => item.categoria)
-    } catch (error) {
-      console.warn('[EditEntry] Não foi possível carregar as categorias:', error)
+    if (!aberto) return
+    if (categoriasDaPlanilha.value.length === 0) {
+      try {
+        categoriasDaPlanilha.value = (await fetchCategorias()).map((item) => item.categoria)
+      } catch (error) {
+        console.warn('[EditEntry] Não foi possível carregar as categorias:', error)
+      }
+    }
+    if (contasDaPlanilha.value.length === 0) {
+      try {
+        contasDaPlanilha.value = (await fetchContas()).contas.map((item) => item.conta)
+      } catch (error) {
+        console.warn('[EditEntry] Não foi possível carregar as contas:', error)
+      }
     }
   }
 )
@@ -165,14 +214,30 @@ const salvar = async () => {
 
           <div class="field">
             <label for="editConta">Conta</label>
-            <input
-              id="editConta"
-              v-model="conta"
-              type="text"
-              class="control"
-              placeholder="Ex: Nubank"
-              autocomplete="off"
-            />
+            <div class="autocomplete">
+              <input
+                id="editConta"
+                v-model="conta"
+                type="text"
+                class="control"
+                placeholder="Ex: Nubank"
+                autocomplete="off"
+                @focus="mostrarSugestoesConta = true"
+                @input="mostrarSugestoesConta = true"
+                @blur="fecharSugestoesConta"
+              />
+              <div v-if="mostrarSugestoesConta && sugestoesConta.length > 0" class="autocomplete__lista">
+                <button
+                  v-for="nome in sugestoesConta"
+                  :key="nome"
+                  type="button"
+                  class="autocomplete__item"
+                  @click="escolherConta(nome)"
+                >
+                  {{ nome }}
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="field">

@@ -414,6 +414,7 @@ onUnmounted(() => {
       :show="showEditModal"
       :entry="entryEmEdicao"
       :categorias="meta?.categorias || []"
+      :contas="meta?.contas || []"
       @close="showEditModal = false"
       @saved="onEdicaoSalva"
     />
@@ -430,8 +431,8 @@ onUnmounted(() => {
       <EntryModal
         :show="fabAberto && tipoAtivo === 'entry' || (!fabAberto && showEntryModal)"
         :cartao="cartaoModal"
-        :contas="[]"
-        :categorias="[]"
+        :contas="meta?.contas || []"
+        :categorias="meta?.categorias || []"
         :show-tabs="entryComAbas"
         @close="fecharFab"
         @save="onFabSalvo"

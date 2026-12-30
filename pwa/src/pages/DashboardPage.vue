@@ -8,8 +8,9 @@
  *   - `/get-dashboard-details`  → top 10 categorias, gráfico por tipo,
  *                                 lançamentos por categoria
  *
- * O menu do FAB (rodada 5) tem as 4 opções do app web: receita/despesa,
- * lançamento futuro, transferência e ajuste de saldo.
+ * O FAB abre direto o modal "Novo lançamento" com abas de tipo no topo
+ * (receita/despesa, futuro, transferência e ajuste) — igual à página de
+ * Lançamentos do PWA e ao app web.
  */
 import { ref, computed, onMounted } from 'vue'
 import type { CartaoData } from '../types'
@@ -26,7 +27,8 @@ import DonutChart from '../components/dashboard/DonutChart.vue'
 import TopCategories from '../components/dashboard/TopCategories.vue'
 import CustomCardsSection from '../components/dashboard/CustomCardsSection.vue'
 import BalanceAdjustModal from '../components/dashboard/BalanceAdjustModal.vue'
-import FabMenu, { type FabAction } from '../components/dashboard/FabMenu.vue'
+import FabMenu from '../components/dashboard/FabMenu.vue'
+import type { EntryType } from '../components/lancamentos/EntryTypeTabs.vue'
 import FutureEntryModal from '../components/dashboard/FutureEntryModal.vue'
 import TransferEntryModal from '../components/dashboard/TransferEntryModal.vue'
 import EntryModal from '../components/EntryModal.vue'
@@ -111,8 +113,31 @@ const alternarOrcamento = async (serial: number) => {
 // Ações
 // ============================================================================
 
-const showEntryModal = ref(false)
 const novoLancamento = ref<CartaoData | null>(null)
+
+/**
+ * FAB: um clique abre o modal com abas de tipo no topo
+ * (Receita/Despesa | Futuro | Transferência | Ajuste), igual à página de
+ * Lançamentos. Trocar de aba troca o formulário sem limpar o digitado;
+ * fechar e reabrir pelo FAB começa uma sessão nova (fabSession remonta
+ * os forms).
+ */
+const tipoAtivo = ref<EntryType>('entry')
+const fabAberto = ref(false)
+const fabSession = ref(0)
+
+const trocarTipo = (tipo: EntryType) => {
+  tipoAtivo.value = tipo
+}
+
+const fecharFab = () => {
+  fabAberto.value = false
+}
+
+const onFabSalvo = async () => {
+  fecharFab()
+  await atualizar()
+}
 
 const abrirLancamento = () => {
   const agora = new Date()
@@ -129,11 +154,9 @@ const abrirLancamento = () => {
     observacao: '',
   }
 
-  showEntryModal.value = true
-}
-
-const onLancamentoSalvo = async () => {
-  await atualizar()
+  fabSession.value += 1
+  tipoAtivo.value = 'entry'
+  fabAberto.value = true
 }
 
 const showAdjustModal = ref(false)
@@ -150,35 +173,12 @@ const onAjusteSalvo = async () => {
   await atualizar()
 }
 
-/** Lançamento futuro (sem data e sem conta). */
-const showFutureModal = ref(false)
-
-/** Transferência entre contas. */
-const showTransferModal = ref(false)
-
 /**
- * Menu do FAB: abre a opção escolhida.
- *
- * O "ajuste de saldo" pelo menu NÃO vem com conta pré-definida — o modal
- * deixa o usuário escolher (a conta também pode ser escolhida pelo card da
- * conta, na seção "Saldo e contas").
+ * O "ajuste de saldo" pela aba do FAB NÃO vem com conta pré-definida — o
+ * modal deixa o usuário escolher (a conta também pode ser escolhida pelo
+ * card da conta, na seção "Saldo e contas", que abre o ajuste direto,
+ * sem abas).
  */
-const abrirFab = (action: FabAction) => {
-  switch (action) {
-    case 'entry':
-      abrirLancamento()
-      break
-    case 'future':
-      showFutureModal.value = true
-      break
-    case 'transfer':
-      showTransferModal.value = true
-      break
-    case 'balance':
-      abrirAjuste('')
-      break
-  }
-}
 
 onMounted(() => {
   carregar()
@@ -244,9 +244,6 @@ onMounted(() => {
               @toggle="alternarOrcamento"
             />
 
-            <!-- Menu do FAB (rodada 5): receita/despesa, lançamento futuro,
-                 transferência e ajuste de saldo -->
-            <FabMenu @select="abrirFab" />
           </div>
           <div class="dashboard__col dashboard__col--right">
             <DonutChart :data="details?.grafico || []" />
@@ -260,17 +257,11 @@ onMounted(() => {
       </template>
     </template>
 
-    <!-- Modal de lançamento (reaproveitado do PWA) -->
-    <EntryModal
-      :show="showEntryModal"
-      :cartao="novoLancamento"
-      :contas="[]"
-      :categorias="[]"
-      @close="showEntryModal = false"
-      @save="onLancamentoSalvo"
-    />
+    <!-- FAB: um clique abre o modal com abas de tipo (também sem
+         lançamentos ainda, pra inserir o primeiro) -->
+    <FabMenu v-if="!isLoading" @open="abrirLancamento" />
 
-    <!-- Ajuste de saldo de uma conta -->
+    <!-- Ajuste de saldo pelo card da conta (direto, sem abas) -->
     <BalanceAdjustModal
       :show="showAdjustModal"
       :conta="contaAjustada"
@@ -281,21 +272,49 @@ onMounted(() => {
       @saved="onAjusteSalvo"
     />
 
-    <!-- Lançamento futuro (sem data e sem conta) -->
-    <FutureEntryModal
-      :show="showFutureModal"
-      :meta="data?.meta || null"
-      @close="showFutureModal = false"
-      @saved="onLancamentoSalvo"
-    />
-
-    <!-- Transferência entre contas -->
-    <TransferEntryModal
-      :show="showTransferModal"
-      :meta="data?.meta || null"
-      @close="showTransferModal = false"
-      @saved="onLancamentoSalvo"
-    />
+    <!-- Modal do FAB com abas de tipo (sessão nova a cada clique no +) -->
+    <div :key="fabSession">
+      <EntryModal
+        :show="fabAberto && tipoAtivo === 'entry'"
+        :cartao="novoLancamento"
+        :contas="data?.meta?.contas || []"
+        :categorias="data?.meta?.categorias || []"
+        show-tabs
+        @close="fecharFab"
+        @save="onFabSalvo"
+        @select-type="trocarTipo"
+      />
+      <FutureEntryModal
+        :show="fabAberto && tipoAtivo === 'future'"
+        :meta="data?.meta || null"
+        show-tabs
+        preserve-on-reopen
+        @close="fecharFab"
+        @saved="onFabSalvo"
+        @select-type="trocarTipo"
+      />
+      <TransferEntryModal
+        :show="fabAberto && tipoAtivo === 'transfer'"
+        :meta="data?.meta || null"
+        show-tabs
+        preserve-on-reopen
+        @close="fecharFab"
+        @saved="onFabSalvo"
+        @select-type="trocarTipo"
+      />
+      <BalanceAdjustModal
+        :show="fabAberto && tipoAtivo === 'balance'"
+        conta=""
+        :saldo-atual="0"
+        :orcamento-mes-atual="data?.meta?.orcamentoMesAtual || ''"
+        :contas="accounts"
+        show-tabs
+        preserve-on-reopen
+        @close="fecharFab"
+        @saved="onFabSalvo"
+        @select-type="trocarTipo"
+      />
+    </div>
   </div>
 </template>
 
