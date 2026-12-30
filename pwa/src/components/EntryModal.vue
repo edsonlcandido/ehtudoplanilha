@@ -3,6 +3,7 @@ import { ref, watch, computed, onMounted } from 'vue'
 import type { CartaoData, GetEntriesResponse, GetCategoriesResponse } from '../types'
 import pb from '../pocketbase'
 import EntryTypeTabs, { type EntryType } from './lancamentos/EntryTypeTabs.vue'
+import { fetchContas as fetchContasDaPlanilha } from '../services/contas'
 
 interface Props {
   show: boolean
@@ -24,6 +25,8 @@ const emit = defineEmits<Emits>()
 
 // Estados para dados das APIs
 const apiContas = ref<string[]>([])
+/** Contas cadastradas na aba "Contas" (inclusive sem lançamento ainda). */
+const contasDaPlanilha = ref<string[]>([])
 const apiCategorias = ref<string[]>([])
 const isLoadingContas = ref(false)
 const isLoadingCategorias = ref(false)
@@ -128,12 +131,19 @@ watch(() => props.show, (isShown) => {
     dataLoaded.value = true
     fetchContas()
     fetchCategorias()
+    // Paridade com a edição: conta cadastrada na aba "Contas" mas ainda
+    // sem lançamento também entra nas sugestões.
+    fetchContasDaPlanilha()
+      .then((resposta) => {
+        contasDaPlanilha.value = resposta.contas.map((item) => item.conta)
+      })
+      .catch((error) => console.warn('⚠️ Erro ao buscar contas da planilha:', error))
   }
 })
 
 // Combinar contas das props com contas da API
 const allContas = computed(() => {
-  const combined = [...props.contas, ...apiContas.value]
+  const combined = [...props.contas, ...apiContas.value, ...contasDaPlanilha.value]
   return Array.from(new Set(combined)).sort()
 })
 
@@ -172,18 +182,19 @@ const contaInput = ref<HTMLInputElement | null>(null)
 const categoriaInput = ref<HTMLInputElement | null>(null)
 
 // Filtered options for autocomplete
+const normalizarBusca = (texto: string) =>
+  texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 const filteredContas = computed(() => {
   if (!formData.value.conta) return allContas.value
-  return allContas.value.filter(conta => 
-    conta.toLowerCase().includes(formData.value.conta.toLowerCase())
-  )
+  const busca = normalizarBusca(formData.value.conta)
+  return allContas.value.filter(conta => normalizarBusca(conta).includes(busca))
 })
 
 const filteredCategorias = computed(() => {
   if (!formData.value.categoria) return allCategorias.value
-  return allCategorias.value.filter(categoria => 
-    categoria.toLowerCase().includes(formData.value.categoria.toLowerCase())
-  )
+  const busca = normalizarBusca(formData.value.categoria)
+  return allCategorias.value.filter(categoria => normalizarBusca(categoria).includes(busca))
 })
 
 // Toggle valor sign
