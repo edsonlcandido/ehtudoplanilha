@@ -84,8 +84,8 @@
   margin-bottom: 2rem;
   padding: 1.5rem;
   background: #fff;
+  border: 1px solid #d1d5db;
   border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.08);
   border-left: 4px solid var(--primary-color);
 }
 
@@ -141,8 +141,8 @@
   background: white;
   color: #333;
   padding: 2rem;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
 }
 
 .comparison-card .icon {
@@ -163,7 +163,7 @@
 
 .benefits-list li {
   padding: 0.5rem 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .benefits-list li:last-child {
@@ -171,7 +171,7 @@
 }
 
 .planilha-card {
-  border-top: 4px solid #3498db;
+  border-top: 4px solid #3b82f6;
 }
 
 .app-card {
@@ -217,8 +217,8 @@
 
 .solution-image {
   overflow: hidden;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
   max-height: 400px;
   display: flex;
   align-items: center;

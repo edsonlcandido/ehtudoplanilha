@@ -1,6 +1,10 @@
 /* ===================================
    CONFIGURAÇÃO PAGE
-   Estilos específicos da página de configuração
+   Visual alinhado ao CSS novo do PR #178 (contas/categorias):
+   tokens do PWA, cartões de borda fina, botões claros sem
+   caixa alta, primário #3b82f6, ícones emoji mantidos.
+   Tudo escopado em .config-page-wrapper / #revokeModal:
+   este CSS só carrega no configuracao.html.
    =================================== */
 
 /* Prevenir overflow horizontal no mobile */
@@ -9,129 +13,272 @@ body {
   overflow-x: hidden;
 }
 
-/* Wrapper para permitir padding lateral no mobile sem afetar outros .container globais */
 .config-page-wrapper {
   width: 100%;
+  color: #1f2937;
+  /* Respiro abaixo do menu superior fixo */
+  padding-top: 1.5rem;
+  box-sizing: border-box;
+}
+
+/* Título e descrição da página (inline styles do HTML ficam,
+   aqui só tipografia/cor no padrão novo) */
+.config-page-wrapper > h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #1f2937;
+  line-height: 1.25;
+}
+
+.config-page-wrapper > p {
+  color: #6b7280;
+  font-size: 0.95rem;
+  line-height: 1.6;
 }
 
 /* ===================================
-   MODAL DE SELEÇÃO DE PLANILHAS
+   CARTÕES (Autorização / Planilha)
+   Borda fina 1px, sem sombra pesada e
+   sem "pular" no hover (cards.css global)
    =================================== */
-.sheet-item {
-  padding: 1rem;
-  border: 2px solid var(--border-light);
+.config-page-wrapper .solution-card {
+  background: #fff;
+  border: 1px solid #d1d5db;
   border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  margin-bottom: 0.5rem;
-  background-color: white;
+  box-shadow: none;
+  padding: 1.5rem;
+  text-align: left;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease;
 }
 
-.sheet-item:hover {
-  border-color: var(--primary-color);
-  background-color: var(--light-gray-alt);
-  transform: translateY(-2px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+.config-page-wrapper .solution-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: #9ca3af;
 }
 
-.sheet-item strong {
-  display: block;
-  color: var(--text-color);
-  margin-bottom: 0.25rem;
+.config-page-wrapper .solution-card h3 {
+  color: #1f2937;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0 0 0.5rem 0;
 }
 
-.sheet-item small {
-  color: var(--text-light);
-  font-size: 0.85em;
+.config-page-wrapper .solution-card p {
+  color: #6b7280;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin: 0 0 0.5rem 0;
+  overflow-wrap: break-word;
 }
 
-/* Estado selecionado */
-.sheet-item.selected {
-  border-color: var(--primary-color);
-  background-color: var(--info-bg-light);
-}
-
-/* Scrollbar customizada para lista de planilhas */
-#sheetsList::-webkit-scrollbar {
-  width: 8px;
-}
-
-#sheetsList::-webkit-scrollbar-track {
-  background: var(--light-gray-alt);
-  border-radius: 4px;
-}
-
-#sheetsList::-webkit-scrollbar-thumb {
-  background: var(--text-muted);
-  border-radius: 4px;
-}
-
-#sheetsList::-webkit-scrollbar-thumb:hover {
-  background: var(--text-light);
+/* Nome da planilha atual: status continua colorido pelo JS,
+   aqui só peso/tamanho consistentes */
+.config-page-wrapper #current-sheet-name {
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 /* ===================================
-   BOTÕES DE AÇÃO
+   BOTÕES DA PÁGINA
+   Claros de borda fina sem caixa alta;
+   primário azul do PWA; sucesso/erro no
+   mesmo desenho, sem verde/vermelho antigo
    =================================== */
-.button.large {
-  padding: 0.875rem 1.5rem;
-  font-size: 1.05em;
+.config-page-wrapper .button,
+#revokeModal .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0;
+  min-height: 2.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: none;
+  box-shadow: none;
+  box-sizing: border-box;
+  white-space: normal;
+  text-align: center;
+}
+
+.config-page-wrapper .button:hover:not(:disabled),
+#revokeModal .button:hover:not(:disabled) {
+  border-color: #3b82f6;
+  background: #fff;
+  color: #2563eb;
+  box-shadow: none;
+}
+
+.config-page-wrapper .button:focus-visible,
+#revokeModal .button:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.config-page-wrapper .button.primary {
+  border-color: #3b82f6;
+  background: #3b82f6;
+  color: #fff;
   font-weight: 600;
 }
 
-.button:disabled {
+.config-page-wrapper .button.primary:hover:not(:disabled) {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+/* Criar planilha: ação positiva no verde do PWA */
+.config-page-wrapper .button.success {
+  border-color: #10b981;
+  background: #10b981;
+  color: #fff;
+  font-weight: 600;
+}
+
+.config-page-wrapper .button.success:hover:not(:disabled) {
+  border-color: #059669;
+  background: #059669;
+  color: #fff;
+}
+
+/* Revogar: claro com texto vermelho, preenche no hover */
+.config-page-wrapper .button.error,
+#revokeModal .button.error {
+  border-color: #fecaca;
+  background: #fff;
+  color: #dc2626;
+}
+
+.config-page-wrapper .button.error:hover:not(:disabled),
+#revokeModal .button.error:hover:not(:disabled) {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.config-page-wrapper .button.large {
+  min-height: 2.75rem;
+  padding: 0.75rem 1.25rem;
+  font-size: 1rem;
+}
+
+.config-page-wrapper .button:disabled,
+#revokeModal .button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.button.success {
-  background-color: var(--success-color);
-  border-color: var(--success-color);
-  color: white;
+/* ===================================
+   LISTA DE PLANILHAS (seleção)
+   Itens são .button com estilo inline no TS;
+   aqui o desenho no padrão novo
+   =================================== */
+.config-page-wrapper #sheets-list h4 {
+  color: #1f2937;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem 0;
 }
 
-.button.success:hover:not(:disabled) {
-  background-color: var(--success-hover);
-  border-color: var(--success-hover);
+.config-page-wrapper #sheets-list .button {
+  justify-content: space-between;
+  text-align: left;
+  background: #f9fafb;
 }
 
-.button.warning {
-  background-color: var(--warning-color);
-  border-color: var(--warning-color);
-  color: var(--text-color);
+.config-page-wrapper #sheets-list .button:hover:not(:disabled) {
+  background: #eff6ff;
 }
 
-.button.warning:hover:not(:disabled) {
-  background-color: var(--warning-hover);
-  border-color: var(--warning-hover);
+/* ===================================
+   MODAL DE REVOGAÇÃO
+   Mesmo respiro dos modais novos:
+   raio 8px, borda fina, mobile com
+   safe-area, altura máxima e rolagem
+   =================================== */
+#revokeModal.confirm-modal {
+  padding: 1rem;
+  box-sizing: border-box;
 }
 
-.button.error {
-  background-color: var(--danger-color);
-  border-color: var(--danger-color);
-  color: white;
+#revokeModal .confirm-modal__content {
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+  color: #1f2937;
 }
 
-.button.error:hover:not(:disabled) {
-  background-color: var(--danger-hover);
-  border-color: var(--danger-hover);
+#revokeModal .confirm-modal__title {
+  color: #1f2937;
+  font-size: 1.25rem;
+  font-weight: 600;
+  border-bottom: 1px solid #d1d5db;
+}
+
+#revokeModal .confirm-modal__close {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #6b7280;
+  box-shadow: none;
+}
+
+#revokeModal .confirm-modal__close:hover {
+  border-color: #3b82f6;
+  color: #2563eb;
+  background: #fff;
+}
+
+#revokeModal .confirm-modal__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* ===================================
    RESPONSIVE - MOBILE
    =================================== */
-
-/* Ações da planilha: desktop permanece como antes (linha única). Apenas mobile empilha. */
 @media (max-width: 680px) {
   .sheet-actions {
     flex-direction: column;
     gap: 0.75rem !important;
   }
 
-  .sheet-actions button {
+  .sheet-actions button,
+  .sheet-actions a.button {
     width: 100%;
     white-space: normal;
     word-break: break-word;
+  }
+
+  #revokeModal .confirm-modal__actions {
+    flex-direction: column-reverse;
+  }
+
+  #revokeModal .confirm-modal__actions .button {
+    width: 100%;
   }
 }
 
@@ -144,10 +291,26 @@ body {
   .config-page-wrapper .solution-card {
     margin-left: 0;
     margin-right: 0;
+    padding: 1.25rem;
   }
 
   /* Garante que nenhum elemento interno force overflow */
   .config-page-wrapper * {
     max-width: 100%;
+  }
+
+  /* Modal com respiro: longe do topo, acima da barra inferior */
+  #revokeModal.confirm-modal {
+    align-items: center;
+    padding: calc(env(safe-area-inset-top, 0px) + 1rem) 1rem
+      calc(var(--sidebar-mobile-height, 70px) + 1rem);
+  }
+
+  #revokeModal .confirm-modal__content {
+    max-height: calc(
+      100dvh - var(--sidebar-mobile-height, 70px) - 2.5rem -
+        env(safe-area-inset-top, 0px)
+    );
+    padding: 1.25rem;
   }
 }

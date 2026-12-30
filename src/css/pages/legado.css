@@ -1,0 +1,87 @@
+/**
+ * Páginas legadas (privacidade.html, termos.html, prints.html)
+ * Antes carregavam só picnic.css + um css/style.css inexistente:
+ * sem main.css, sem largura máxima, nav fixa sobrepondo o topo e
+ * links no azul do Picnic. Agora entram pelo main.css (top bar,
+ * rodapé e tokens novos) + este arquivo de página.
+ */
+
+body.page-interna main.container {
+  max-width: 860px;
+  padding-top: 1rem;
+  padding-bottom: 3rem;
+}
+
+body.page-interna h1 {
+  font-size: 2rem;
+  color: #1f2937;
+  margin-bottom: 0.5rem;
+}
+
+body.page-interna h2 {
+  font-size: 1.35rem;
+  color: #1f2937;
+  margin-top: 2rem;
+  text-align: left;
+}
+
+body.page-interna h3 {
+  font-size: 1.1rem;
+  color: #1f2937;
+}
+
+body.page-interna p,
+body.page-interna li {
+  color: #374151;
+  line-height: 1.65;
+}
+
+/* Prints: grade de capturas */
+.prints-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  margin-top: 1rem;
+}
+
+.print-card {
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.print-card figure {
+  margin: 0;
+}
+
+.print-card img {
+  width: 100%;
+  height: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #f9fafb;
+  object-fit: cover;
+}
+
+.print-card figcaption {
+  margin-top: 0.5rem;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.badge {
+  display: inline-block;
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #1d4ed8;
+  padding: 0.15rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.prints-nota {
+  font-size: 0.875rem;
+  color: #6b7280;
+}

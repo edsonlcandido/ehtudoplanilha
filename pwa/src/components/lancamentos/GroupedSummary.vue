@@ -97,8 +97,6 @@ const countLabel = computed(() =>
 .summary__total-label {
   font-size: 0.75rem;
   color: var(--color-text-light);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .summary__total-value {

@@ -366,9 +366,9 @@ onMounted(() => {
 }
 
 .dashboard__error {
-  color: var(--color-accent);
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
   border-radius: 6px;
   padding: 0.75rem 1rem;
   font-size: 0.9rem;

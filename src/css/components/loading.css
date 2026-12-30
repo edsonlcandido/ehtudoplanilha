@@ -45,26 +45,26 @@
 .error-message {
   background-color: var(--danger-bg);
   color: var(--danger-text-dark);
-  border: 1px solid var(--danger-color);
+  border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .success-message {
   background-color: var(--success-bg);
   color: var(--success-text-dark);
-  border: 1px solid var(--success-color);
+  border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .info-message {
   background-color: var(--info-bg-light);
   color: var(--info-text-dark);
-  border: 1px solid var(--info-color);
+  border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
 /* ========== Notice ========== */
 .notice {
   padding: var(--spacing-md);
   background-color: var(--warning-bg);
-  border: 1px solid var(--warning-color);
+  border: 1px solid rgba(245, 158, 11, 0.3);
   border-radius: var(--border-radius-sm);
   color: var(--warning-text);
   margin: var(--spacing-md) 0;

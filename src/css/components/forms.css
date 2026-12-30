@@ -26,8 +26,10 @@ textarea {
   width: 100%;
   padding: var(--spacing-sm) var(--spacing-md);
   border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-sm);
+  border-radius: 6px;
   font-size: var(--font-size-base);
+  color: #1f2937;
+  background: #fff;
   transition: border-color var(--transition-base);
 }
 
@@ -35,8 +37,8 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
 /* ========== Form Help Text ========== */
@@ -111,4 +113,21 @@ small {
   border-radius: var(--border-radius-sm);
   font-size: var(--font-size-sm);
   color: var(--text-light);
+}
+
+/* Checkbox (Picnic): borda fina e check azul, sem o #0074d9 */
+[type="checkbox"] + .checkable:before,
+[type="radio"] + .checkable:before {
+  border-color: #d1d5db;
+}
+[type="checkbox"]:checked + .checkable:after {
+  color: #2563eb;
+  background: none;
+}
+[type="radio"]:checked + .checkable:after {
+  background: #2563eb;
+}
+[type="checkbox"]:focus + .checkable:before,
+[type="radio"]:focus + .checkable:before {
+  border-color: #3b82f6;
 }

@@ -181,8 +181,6 @@ const handleSubmit = async (event: Event, cartao: CartaoData) => {
 .detail-item .label {
   font-size: 0.75rem;
   color: var(--color-text-light);
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
   margin-bottom: 0.25rem;
 }
 
@@ -205,11 +203,11 @@ const handleSubmit = async (event: Event, cartao: CartaoData) => {
 .cartao-error {
   margin-top: 0.75rem;
   padding: 0.75rem;
-  background-color: #fef2f2;
-  border: 1px solid var(--color-accent);
-  border-radius: 4px;
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 6px;
   font-size: 0.875rem;
-  color: var(--color-accent);
+  color: #b91c1c;
   line-height: 1.4;
   word-break: break-word;
 }

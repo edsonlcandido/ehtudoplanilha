@@ -91,13 +91,15 @@
 /* Button Variants */
 
 .user-menu__button--primary {
-  background: var(--color-primary, #4299e1);
-  color: white;
+  background: #fff;
+  color: #1f2937;
+  border: 1px solid #d1d5db;
 }
 
 .user-menu__button--primary:hover:not(:disabled) {
-  background: rgba(66, 153, 225, 0.8);
-  color: white;
+  background: #fff;
+  border-color: #3b82f6;
+  color: #2563eb;
 }
 
 .user-menu__button--secondary {
@@ -112,13 +114,15 @@
 }
 
 .user-menu__button--danger {
-  background: var(--color-danger, #dc2626);
-  color: white;
+  background: #fff;
+  color: #dc2626;
+  border: 1px solid #fecaca;
 }
 
 .user-menu__button--danger:hover:not(:disabled) {
-  background: rgba(220, 38, 38, 0.8);
-  color: white;
+  background: #fef2f2;
+  border-color: #dc2626;
+  color: #dc2626;
 }
 
 /* Button with Icon */

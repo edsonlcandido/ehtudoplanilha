@@ -40,7 +40,7 @@
     padding: 0.9rem 1rem;
     border-radius: 8px;
     background: var(--card-background, #ffffff);
-    border: 1px dashed rgba(0, 0, 0, 0.12);
+    border: 1px dashed #d1d5db;
     color: var(--text-light, #7f8c8d);
     font-size: 0.9rem;
 }
@@ -69,13 +69,13 @@
 
 /* Botão de remover o card */
 .custom-card__remove {
-    color: var(--expense-color, #d9534f);
+    color: #dc2626;
 }
 
 .custom-card__remove:hover {
-    background: var(--expense-color, #d9534f);
-    border-color: var(--expense-color, #d9534f);
-    color: #fff;
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #dc2626;
 }
 
 /* Controles do modal.

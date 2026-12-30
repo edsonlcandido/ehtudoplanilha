@@ -159,8 +159,9 @@ const handleKeyDown = (event: KeyboardEvent) => {
 
 .chat-input-container {
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   padding: 16px;
   width: 320px;
   max-width: calc(100vw - 80px);
@@ -168,7 +169,7 @@ const handleKeyDown = (event: KeyboardEvent) => {
 
 .chat-input {
   width: 100%;
-  border: 2px solid var(--color-border);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 12px;
   font-size: 14px;
@@ -185,12 +186,12 @@ const handleKeyDown = (event: KeyboardEvent) => {
 }
 
 .chat-input:disabled {
-  background-color: #f5f5f5;
+  background-color: var(--color-background-light);
   cursor: not-allowed;
 }
 
 .chat-input::placeholder {
-  color: #999;
+  color: var(--color-text-light);
 }
 
 .chat-actions {
@@ -222,22 +223,25 @@ const handleKeyDown = (event: KeyboardEvent) => {
 }
 
 .send-button:disabled {
-  background-color: #ccc;
+  opacity: 0.6;
   cursor: not-allowed;
   transform: none;
 }
 
 .send-button.sending {
-  background-color: #999;
+  opacity: 0.7;
 }
 
 .cancel-button {
-  background-color: #f5f5f5;
-  color: #666;
+  background-color: var(--color-card-background);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-dark);
 }
 
 .cancel-button:hover:not(:disabled) {
-  background-color: #e0e0e0;
+  background-color: var(--color-background-light);
+  border-color: var(--color-primary);
+  color: var(--color-hover-blue);
 }
 
 .cancel-button:disabled {
@@ -265,16 +269,18 @@ const handleKeyDown = (event: KeyboardEvent) => {
   box-shadow: 0 6px 16px rgba(34, 197, 94, 0.4);
 }
 
+/* Aberto: continua verde (o "×" já indica fechar) — vermelho
+   cheio fora de ação destrutiva destoava do padrão novo. */
 .fab-button.open {
-  background-color: #EF4444;
+  background-color: #16A34A;
 }
 
 .fab-button.open:hover {
-  background-color: #DC2626;
+  background-color: #15803D;
 }
 
 .fab-button:disabled {
-  background-color: #ccc;
+  opacity: 0.6;
   cursor: not-allowed;
   transform: none;
 }

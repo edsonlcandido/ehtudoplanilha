@@ -772,8 +772,9 @@ const appVersion = import.meta.env.APP_VERSION || ''
 }
 
 .installed-badge {
-  background-color: #10b981;
-  color: white;
+  background-color: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #047857;
   padding: 0.75rem 1.5rem;
   border-radius: 25px;
   font-size: 1rem;
@@ -851,7 +852,7 @@ const appVersion = import.meta.env.APP_VERSION || ''
 .shared-content-card {
   background-color: var(--color-card-background);
   border: 1px solid var(--color-border);
-  border-left: 5px solid var(--color-primary);
+  border-left: 4px solid var(--color-primary);
   /* Highlight with primary color */
   padding: 1rem;
   border-radius: 6px;
@@ -941,28 +942,31 @@ const appVersion = import.meta.env.APP_VERSION || ''
 .upload-status-message {
   margin-top: 1rem;
   padding: 0.75rem;
-  border-radius: 4px;
+  border-radius: 6px;
   font-weight: 500;
 }
 
 .upload-progress {
-  background-color: #e0f2fe;
+  background-color: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
   /* Light blue */
-  color: #1e40af;
+  color: #1d4ed8;
   /* Dark blue */
 }
 
 .upload-success {
-  background-color: #d1fae5;
+  background-color: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
   /* Light green */
-  color: #065f46;
+  color: #047857;
   /* Dark green */
 }
 
 .upload-error {
-  background-color: #fee2e2;
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
   /* Light red */
-  color: #991b1b;
+  color: #b91c1c;
   /* Dark red */
 }
 
@@ -993,7 +997,7 @@ const appVersion = import.meta.env.APP_VERSION || ''
 
 .cartoes-processados-section {
   background-color: var(--color-card-background);
-  border: 2px solid var(--color-border);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 1.5rem;
   margin-bottom: 2rem;

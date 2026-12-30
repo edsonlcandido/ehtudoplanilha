@@ -8,11 +8,17 @@
 import { ref, computed, watch } from 'vue'
 import type { SheetEntry } from '../../types/dashboard'
 import { editEntry } from '../../services/lancamentos'
+import { fetchCategorias } from '../../services/categorias'
 
-const props = defineProps<{
-  show: boolean
-  entry: SheetEntry | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    show: boolean
+    entry: SheetEntry | null
+    /** Categorias já conhecidas pela página (meta.categorias). */
+    categorias?: string[]
+  }>(),
+  { categorias: () => [] }
+)
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -29,6 +35,57 @@ const observacoes = ref('')
 const sinal = ref<'-' | '+'>('-')
 const erro = ref<string | null>(null)
 const salvando = ref(false)
+const categoriasDaPlanilha = ref<string[]>([])
+const mostrarSugestoes = ref(false)
+
+/**
+ * Autocomplete da categoria (mesmo comportamento da criação): sem isto o
+ * campo era um input puro e digitar "OUT" não sugeria "Outras".
+ * A lista junta as categorias que a página já conhece (meta) com as da aba
+ * Categorias — inclusive as que ainda não têm lançamento.
+ */
+const todasCategorias = computed(() => {
+  const vistas = new Set<string>()
+  return [...props.categorias, ...categoriasDaPlanilha.value].filter((nome) => {
+    const chave = nome.trim().toLowerCase()
+    if (!chave || vistas.has(chave)) return false
+    vistas.add(chave)
+    return true
+  })
+})
+
+const normalizar = (texto: string) =>
+  texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+const sugestoes = computed(() => {
+  const busca = normalizar(categoria.value.trim())
+  const lista = busca
+    ? todasCategorias.value.filter((nome) => normalizar(nome).includes(busca))
+    : todasCategorias.value
+  return lista.slice(0, 8)
+})
+
+const escolherCategoria = (nome: string) => {
+  categoria.value = nome
+  mostrarSugestoes.value = false
+}
+
+const fecharSugestoes = () => {
+  // Atraso pra o clique na sugestão registrar antes de fechar.
+  setTimeout(() => (mostrarSugestoes.value = false), 150)
+}
+
+watch(
+  () => props.show,
+  async (aberto) => {
+    if (!aberto || categoriasDaPlanilha.value.length > 0) return
+    try {
+      categoriasDaPlanilha.value = (await fetchCategorias()).map((item) => item.categoria)
+    } catch (error) {
+      console.warn('[EditEntry] Não foi possível carregar as categorias:', error)
+    }
+  }
+)
 
 watch(
   () => props.entry,
@@ -155,14 +212,30 @@ const salvar = async () => {
 
           <div class="field">
             <label for="editCategoria">Categoria</label>
-            <input
-              id="editCategoria"
-              v-model="categoria"
-              type="text"
-              class="control"
-              placeholder="Categoria"
-              autocomplete="off"
-            />
+            <div class="autocomplete">
+              <input
+                id="editCategoria"
+                v-model="categoria"
+                type="text"
+                class="control"
+                placeholder="Digite uma categoria"
+                autocomplete="off"
+                @focus="mostrarSugestoes = true"
+                @input="mostrarSugestoes = true"
+                @blur="fecharSugestoes"
+              />
+              <div v-if="mostrarSugestoes && sugestoes.length > 0" class="autocomplete__lista">
+                <button
+                  v-for="nome in sugestoes"
+                  :key="nome"
+                  type="button"
+                  class="autocomplete__item"
+                  @click="escolherCategoria(nome)"
+                >
+                  {{ nome }}
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="field">
@@ -260,6 +333,43 @@ const salvar = async () => {
 .control:focus {
   outline: none;
   border-color: var(--color-primary);
+}
+
+.autocomplete {
+  position: relative;
+}
+
+.autocomplete__lista {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--color-card-background);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 20;
+}
+
+.autocomplete__item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  background: none;
+  border: none;
+  font-size: 0.95rem;
+  color: var(--color-text-dark);
+}
+
+.autocomplete__item:hover {
+  background: var(--color-background-light);
+}
+
+.autocomplete__item:not(:last-child) {
+  border-bottom: 1px solid var(--color-border);
 }
 
 .valor {

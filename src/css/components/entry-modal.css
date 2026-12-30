@@ -14,11 +14,10 @@
     display: none;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(17, 24, 39, 0.45);
     z-index: 99999;
     padding: 1rem;
     box-sizing: border-box;
-    backdrop-filter: blur(2px);
 }
 
 @media (max-width: 768px) {
@@ -29,7 +28,7 @@
         align-items: flex-start;
         padding: calc(env(safe-area-inset-top, 0) + 0.75rem) 0.5rem 5rem 0.5rem;
         overflow-y: auto;
-        overscroll-behavior: contain;        
+        overscroll-behavior: contain;
     }
 }
 
@@ -40,6 +39,8 @@
     position: absolute;
     top: 1rem;
     right: 1rem;
+    margin: 0;
+    padding: 0;
     background: var(--white-color);
     border: 1px solid var(--border-light);
     color: var(--text-light);
@@ -57,15 +58,15 @@
 }
 
 #closeEntryModal:hover,
-.entry-modal__close:hover { 
+.entry-modal__close:hover {
     background: var(--light-gray-alt);
     color: var(--expense-color);
 }
 
 #closeEntryModal:focus,
-.entry-modal__close:focus { 
-    outline: none; 
-    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15); 
+.entry-modal__close:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
 /* === ELEMENTO: ENTRY-MODAL__CONTENT === */
@@ -74,14 +75,14 @@
 .entry-modal__content {
     background: var(--white-color, #fff);
     padding: 2rem;
-    border-radius: 12px;
+    border-radius: 8px;
     max-width: 480px;
     width: 90%;
     position: relative;
     max-height: 90vh;
     overflow: auto;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    border: 1px solid #d1d5db;
     z-index: 100000;
     margin-top: 0.5rem;
 }
@@ -117,10 +118,10 @@
     margin-bottom: 1.5rem;
     font-size: 1.5rem;
     font-weight: 600;
-    color: var(--secondary-color, #2c3e50);
+    color: #1f2937;
     text-align: left;
     padding-bottom: 0.75rem;
-    border-bottom: 2px solid var(--dark-gray);
+    border-bottom: 1px solid #e5e7eb;
 }
 
 /* === ELEMENTO: ENTRY-MODAL__FORM === */
@@ -149,7 +150,7 @@
     display: block;
     font-weight: 600;
     margin-bottom: 0.375rem;
-    color: var(--secondary-color, #2c3e50);
+    color: #1f2937;
     font-size: 0.9rem;
 }
 
@@ -162,11 +163,11 @@
 .modal-content textarea.form-control {
     width: 100%;
     padding: 0.75rem;
-    border: 2px solid var(--border-light);
+    border: 1px solid #d1d5db;
     border-radius: 8px;
     background: var(--white-color, #fff);
     font-size: 1rem;
-    color: var(--text-color, #333);
+    color: #1f2937;
     box-sizing: border-box;
     transition: all .2s ease;
 }
@@ -188,8 +189,9 @@
 #expenseForm .form-control:focus,
 .entry-modal__form .form-control:focus {
     outline: none;
-    border-color: var(--primary-color, #3498db);
-    background: var(--light-gray);
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    background: #fff;
 }
 
 /* === ELEMENTO: VALOR-TOGGLE-GROUP === */
@@ -217,9 +219,10 @@
 
 .entry-toggle,
 #expenseSignBtn {
-    background-color: var(--white-color, #fff);
+    background-color: #f9fafb;
     color: inherit;
-    border: 2px solid #e0e0e0;
+    border: 1px solid #d1d5db;
+    padding: 0;
     width: 2.75rem;
     height: 2.75rem;
     text-align: center;
@@ -245,28 +248,28 @@
 /* MODIFIER: --expense (Despesa - Negativo) */
 .entry-toggle--expense,
 #expenseSignBtn.entry-toggle--expense {
-    background-color: var(--expense-color);
-    color: var(--white-color);
-    border-color: var(--expense-color);
+    background-color: #f9fafb;
+    color: #ef4444;
+    border-color: #d1d5db;
 }
 
 .entry-toggle--expense:hover {
-    background-color: var(--danger-hover);
-    border-color: var(--danger-hover);
+    background-color: #fef2f2;
+    border-color: #fecaca;
     transform: translateY(-1px);
 }
 
 /* MODIFIER: --income (Receita - Positivo) */
 .entry-toggle--income,
 #expenseSignBtn.entry-toggle--income {
-    background-color: var(--income-color);
-    color: var(--white-color);
-    border-color: var(--income-color);
+    background-color: #f9fafb;
+    color: #10b981;
+    border-color: #d1d5db;
 }
 
 .entry-toggle--income:hover {
-    background-color: var(--success-hover);
-    border-color: var(--success-hover);
+    background-color: #ecfdf5;
+    border-color: #a7f3d0;
     transform: translateY(-1px);
 }
 
@@ -306,7 +309,7 @@
     position: absolute;
     z-index: 1200;
     background: var(--white-color, #fff);
-    border: 2px solid #e8e8e8;
+    border: 1px solid #d1d5db;
     border-radius: 8px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     max-height: 200px;
@@ -323,13 +326,13 @@
     border-radius: 6px;
     font-size: 0.95rem;
     transition: all .15s ease;
-    color: var(--text-color, #333);
+    color: #1f2937;
 }
 
 .entry-modal__suggestion:hover,
 .entry-modal__suggestion--highlighted {
-    background: var(--info-bg-light);
-    color: var(--primary-color, #3498db);
+    background: rgba(59, 130, 246, 0.1);
+    color: #2563eb;
 }
 
 /* === ELEMENTO: MODAL-FEEDBACK === */
@@ -347,19 +350,19 @@
 .modal-feedback--success {
     background-color: var(--success-bg-light);
     color: var(--success-text-dark);
-    border: 2px solid var(--income-color);
+    border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .modal-feedback--error {
     background-color: var(--danger-bg-light);
     color: var(--danger-text-dark);
-    border: 2px solid var(--expense-color);
+    border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .modal-feedback--info {
     background-color: var(--info-bg-light);
     color: var(--info-text-dark);
-    border: 2px solid var(--info-color);
+    border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
 /* === AJUSTE DE SALDO (balance-adjust-modal) === */
@@ -368,7 +371,7 @@
     display: block;
     font-size: 1.25rem;
     font-weight: 700;
-    color: var(--text-color, #333);
+    color: #1f2937;
     padding: 0.5rem 0.75rem;
     background: var(--light-gray, #f5f5f5);
     border-radius: 6px;
@@ -393,7 +396,7 @@
 .balance-adjust__preview-title {
     font-weight: 600;
     margin-bottom: 0.5rem;
-    color: var(--secondary-color, #2c3e50);
+    color: #1f2937;
 }
 
 .balance-adjust__preview-warning {
@@ -401,7 +404,7 @@
     padding: 0.4rem 0.6rem;
     border-radius: 6px;
     background: var(--info-bg-light, #eef4fb);
-    color: var(--text-color, #333);
+    color: #1f2937;
     font-size: 0.8rem;
 }
 
@@ -445,29 +448,29 @@
         max-height: calc(100vh - 120px);
         margin: 0 auto;
     }
-    
+
     #entryModal h3,
     .entry-modal__title {
         font-size: 1.25rem;
         margin-bottom: 1.5rem;
         padding-bottom: 0.75rem;
     }
-    
+
     .valor-toggle-container {
         gap: 0.5rem;
     }
-    
+
     .entry-toggle,
     #expenseSignBtn {
         width: 2.5rem;
         min-width: 2.5rem;
         font-size: 1.25rem;
     }
-    
+
     #expenseValue {
         font-size: 1rem;
     }
-    
+
     #closeEntryModal,
     .entry-modal__close {
         top: 0.75rem;
@@ -476,16 +479,45 @@
         height: 36px;
         font-size: 1.5rem;
     }
-    
+
     #entryModal .form-actions,
     .entry-modal__form .form-actions {
         flex-direction: row;
         gap: 0.75rem;
         justify-content: space-between;
     }
-    
+
     #entryModal .form-actions button,
     .entry-modal__form .form-actions button {
         flex: 1;
     }
+}
+
+/* === BOTÕES DO MODAL (auditoria PR #178) ===
+   Antes herdavam o buttons.css antigo: "Limpar"/"Cancelar" amarelo
+   forte (.warning #ffc107) e "Salvar" verde cheio (.success #28a745)
+   — no dashboard, onde não há override de página. Agora: secundário
+   claro de borda fina e Salvar no primário azul, igual aos modais de
+   contas/categorias e ao EntryModal do PWA. Vale pros 5 modais que
+   usam esta casca (novo, futuro, transferência, ajuste e editar). */
+.entry-modal .form-actions .button.warning {
+    border-color: #d1d5db;
+    background: #fff;
+    color: #1f2937;
+}
+.entry-modal .form-actions .button.warning:hover:not(:disabled) {
+    border-color: #3b82f6;
+    background: #fff;
+    color: #2563eb;
+}
+.entry-modal .form-actions .button.success {
+    border-color: #3b82f6;
+    background: #3b82f6;
+    color: #fff;
+    font-weight: 600;
+}
+.entry-modal .form-actions .button.success:hover:not(:disabled) {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
 }

@@ -226,9 +226,14 @@ onMounted(async () => {
 }
 
 .error-message {
-  color: var(--color-accent);
+  color: #b91c1c;
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 6px;
+  padding: 0.75rem;
   margin-top: 1rem;
   font-size: 0.875rem;
+  text-align: center;
 }
 
 .divider {

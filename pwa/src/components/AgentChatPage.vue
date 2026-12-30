@@ -526,10 +526,10 @@ onMounted(async () => {
 .agent-error {
   margin: 0 0 0.5rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-accent);
-  border-radius: 8px;
-  background-color: #FEF2F2;
-  color: var(--color-accent);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 6px;
+  background-color: rgba(239, 68, 68, 0.1);
+  color: #b91c1c;
   font-size: 0.875rem;
 }
 

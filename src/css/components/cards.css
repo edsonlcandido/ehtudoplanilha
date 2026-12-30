@@ -8,16 +8,14 @@
 .feature-card {
   background-color: var(--white-color);
   padding: var(--spacing-xl);
+  border: 1px solid #d1d5db;
   border-radius: var(--border-radius);
-  box-shadow: var(--shadow);
   text-align: center;
-  transition: transform var(--transition-base), box-shadow var(--transition-base);
 }
 
 .solution-card:hover,
 .feature-card:hover {
-  transform: translateY(-5px);
-  box-shadow: var(--shadow-md);
+  border-color: #3b82f6;
 }
 
 /* ========== Feature Card ========== */
@@ -68,14 +66,14 @@
 /* ========== Sheet Item (para seleção de planilhas) ========== */
 .sheet-item {
   padding: var(--spacing-md);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-sm);
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
   margin-bottom: var(--spacing-sm);
   cursor: pointer;
   transition: all var(--transition-base);
 }
 
 .sheet-item:hover {
-  background-color: var(--info-bg-light) !important;
-  border-color: var(--primary-light) !important;
+  background-color: rgba(59, 130, 246, 0.1) !important;
+  border-color: #3b82f6 !important;
 }
